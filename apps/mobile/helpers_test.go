@@ -28,8 +28,8 @@ const lang = "en"
 
 var msgs = locales.In(lang)
 
-// wait is how long a step waits for what a goroutine posts back: a request to the desktop on loopback, or the disk.
-const wait = 10 * time.Second
+// wait is how long a step waits for what a goroutine posts back: a request to the desktop on loopback, or the disk. Under the race detector, which runs the package for ten minutes on a busy CI machine, it is raceWaits times as long, so a slow step is not taken for a stuck one.
+const wait = 10 * time.Second * raceWaits
 
 // relayEvery is how often the tests' phones read a computer's state.json through its storage relay, away from its network.
 const relayEvery = 50 * time.Millisecond
