@@ -2,6 +2,12 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.5 - 2026-11-29
+
+### Fixes
+
+- Keep the Add sheet's Save choice inside its segments (#552)
+
 ## 0.78.4 - 2026-11-29
 
 ### Fixes
