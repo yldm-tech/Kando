@@ -101,9 +101,12 @@ type Config struct {
 	Dir string
 	// Name is the computer's name, which the pairing URL and the pairing's answer carry.
 	Name string
-	// Port is the port to listen on, the one used last time so a paired phone finds the desktop where it was; when it is taken, or 0, the system picks one.
-	Port   int
-	Source Source
+	// Port is the port to listen on, the one phones were paired with, so a paired phone finds the desktop where it was; 0 has the system pick one, which then stands in for it. When it is taken at the start, as by a Kando just quit that has not let go of it yet, the server tries it again for PortWait before it listens at one the system picks; while it listens there it tries Port again every PortRetry, and once it gets it listens there too (reclaim).
+	Port int
+	// PortWait and PortRetry are 0 for portWait and portRetry; tests shorten them.
+	PortWait  time.Duration
+	PortRetry time.Duration
+	Source    Source
 	// Jobs is the app's queue as protocol v2's calls act on it; nil answers only hello, with no operation but the reads.
 	Jobs psync.Service
 	// State is the libraries' learning state as protocol v2's calls read and write it; nil answers them unsupported.
@@ -147,6 +150,13 @@ type Config struct {
 // rescanEvery is how often the server looks at the computer's addresses again.
 const rescanEvery = 30 * time.Second
 
+// portWait is how long a start tries the port phones know again while it is taken, long enough for a Kando just quit to let go of it; portRetry is how often a server listening at another port tries it again; portStep is how often a start tries it within portWait.
+const (
+	portWait  = 5 * time.Second
+	portRetry = 5 * time.Second
+	portStep  = 50 * time.Millisecond
+)
+
 // sourceTimeout is how long a request waits for the app.
 const sourceTimeout = 30 * time.Second
 
@@ -161,9 +171,12 @@ type Server struct {
 
 	mu     sync.Mutex
 	closed bool
-	port   int
-	// listeners are the addresses listened on, in the order cfg.Addrs last gave them (order).
+	// port is the port listened on, and home the one phones know (cfg.Port, or the first the system picked): the same, but while home is taken.
+	port int
+	home int
+	// listeners are the addresses listened on at port, in the order cfg.Addrs last gave them (order). away are those at the port listened on before home was got back (reclaim), kept so a phone paired meanwhile still finds the desktop until it quits.
 	listeners map[netip.Addr]net.Listener
+	away      map[netip.Addr]net.Listener
 	order     []netip.Addr
 	offer     *offer
 	limit     limiter
@@ -203,6 +216,12 @@ func Start(cfg Config) (*Server, error) {
 	if cfg.Changed == nil {
 		cfg.Changed = func() {}
 	}
+	if cfg.PortWait == 0 {
+		cfg.PortWait = portWait
+	}
+	if cfg.PortRetry == 0 {
+		cfg.PortRetry = portRetry
+	}
 	cert, err := loadCert(cfg.Dir)
 	if err != nil {
 		return nil, err
@@ -211,7 +230,7 @@ func Start(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the paired phones: %w", err)
 	}
-	s := &Server{cfg: cfg, fingerprint: psync.Fingerprint(cert.Certificate[0]), devices: devs, stop: make(chan struct{}), port: cfg.Port, listeners: map[netip.Addr]net.Listener{}, listed: map[string]listing{}, making: map[string]listing{}}
+	s := &Server{cfg: cfg, fingerprint: psync.Fingerprint(cert.Certificate[0]), devices: devs, stop: make(chan struct{}), port: cfg.Port, home: cfg.Port, listeners: map[netip.Addr]net.Listener{}, away: map[netip.Addr]net.Listener{}, listed: map[string]listing{}, making: map[string]listing{}}
 	jobs := cfg.Jobs
 	if jobs == nil {
 		jobs = noJobs{}
@@ -227,7 +246,16 @@ func Start(cfg Config) (*Server, error) {
 	if cfg.Relay != nil {
 		s.startRelay(cfg.Relay)
 	}
-	if err := s.rescan(); err != nil {
+	// The port phones know is tried for cfg.PortWait before another is taken.
+	err = s.rescan(false)
+	for wait := time.Now().Add(cfg.PortWait); err != nil && time.Now().Before(wait); {
+		time.Sleep(portStep)
+		err = s.rescan(false)
+	}
+	if err != nil {
+		err = s.rescan(true)
+	}
+	if err != nil {
 		s.Close()
 		return nil, err
 	}
@@ -244,25 +272,29 @@ func (w logWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// watch looks at the computer's addresses every rescanEvery until Close.
+// watch looks at the computer's addresses every rescanEvery, and tries the port phones know every cfg.PortRetry while it listens at another, until Close.
 func (s *Server) watch() {
 	defer s.done.Done()
 	tick := time.NewTicker(rescanEvery)
 	defer tick.Stop()
+	retry := time.NewTicker(s.cfg.PortRetry)
+	defer retry.Stop()
 	for {
 		select {
 		case <-s.stop:
 			return
 		case <-tick.C:
-			if err := s.rescan(); err != nil {
+			if err := s.rescan(true); err != nil {
 				s.cfg.Logf("phonesync: listen: %v", err)
 			}
+		case <-retry.C:
+			s.reclaim()
 		}
 	}
 }
 
-// rescan listens on the addresses cfg.Addrs gives that it does not listen on yet, all on one port, and stops listening on those it no longer gives. It fails only when it can listen on none of them.
-func (s *Server) rescan() error {
+// rescan listens on the addresses cfg.Addrs gives that it does not listen on yet, all on one port, and stops listening on those it no longer gives. It fails only when it can listen on none of them. fallBack lets it listen at a port the system picks when the server's is taken (listen).
+func (s *Server) rescan(fallBack bool) error {
 	want := s.cfg.Addrs()
 	changed := false
 	defer func() {
@@ -283,12 +315,18 @@ func (s *Server) rescan() error {
 			changed = true
 		}
 	}
+	for addr, l := range s.away {
+		if !slices.Contains(want, addr) {
+			l.Close()
+			delete(s.away, addr)
+		}
+	}
 	var failed error
 	for _, addr := range want {
 		if _, ok := s.listeners[addr]; ok {
 			continue
 		}
-		l, err := s.listen(addr)
+		l, err := s.listen(addr, fallBack)
 		if err != nil {
 			s.cfg.Logf("phonesync: listen on %s: %v", addr, err)
 			failed = err
@@ -296,13 +334,7 @@ func (s *Server) rescan() error {
 		}
 		s.listeners[addr] = l
 		changed = true
-		s.done.Add(1)
-		go func() {
-			defer s.done.Done()
-			if err := s.http.ServeTLS(l, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
-				s.cfg.Logf("phonesync: serve on %s: %v", addr, err)
-			}
-		}()
+		s.serve(addr, l)
 	}
 	if len(s.listeners) == 0 && failed != nil {
 		return failed
@@ -310,17 +342,71 @@ func (s *Server) rescan() error {
 	return nil
 }
 
-// listen listens on addr at the server's port, or, before it has one or when that one is taken while it listens nowhere else, at one the system picks, which becomes the server's port. The caller holds mu.
-func (s *Server) listen(addr netip.Addr) (net.Listener, error) {
+// serve serves l, listening on addr, until it closes. The caller holds mu.
+func (s *Server) serve(addr netip.Addr, l net.Listener) {
+	s.done.Add(1)
+	go func() {
+		defer s.done.Done()
+		if err := s.http.ServeTLS(l, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
+			s.cfg.Logf("phonesync: serve on %s: %v", addr, err)
+		}
+	}()
+}
+
+// listen listens on addr at the server's port, the port phones know while it listens nowhere else, or, with fallBack when that one is taken while it listens nowhere else, at one the system picks, which becomes the server's port; the port phones know stays as it was, but for the first the system picks, which becomes it. The caller holds mu.
+func (s *Server) listen(addr netip.Addr, fallBack bool) (net.Listener, error) {
+	if len(s.listeners) == 0 {
+		s.port = s.home
+	}
 	l, err := net.Listen("tcp", netip.AddrPortFrom(addr, uint16(s.port)).String())
-	if err != nil && s.port != 0 && len(s.listeners) == 0 {
+	if err != nil && fallBack && s.port != 0 && len(s.listeners) == 0 {
 		l, err = net.Listen("tcp", netip.AddrPortFrom(addr, 0).String())
+		if err == nil {
+			s.cfg.Logf("phonesync: port %d is taken; listening at %d until it is free", s.home, l.Addr().(*net.TCPAddr).Port)
+		}
 	}
 	if err != nil {
 		return nil, err
 	}
 	s.port = l.Addr().(*net.TCPAddr).Port
+	if s.home == 0 {
+		s.home = s.port
+	}
 	return l, nil
+}
+
+// reclaim, while the server listens at a port other than the one phones know, listens at that one on every address it listens on, once it can on all of them, and moves there: Port and Addrs, and so new pairings, give it from then on. The listeners at the other port are kept until Close, or until their address goes, for the phones paired with it meanwhile.
+func (s *Server) reclaim() {
+	s.mu.Lock()
+	if s.closed || s.port == s.home || len(s.listeners) == 0 {
+		s.mu.Unlock()
+		return
+	}
+	got := make(map[netip.Addr]net.Listener, len(s.listeners))
+	for addr := range s.listeners {
+		l, err := net.Listen("tcp", netip.AddrPortFrom(addr, uint16(s.home)).String())
+		if err != nil {
+			for _, l := range got {
+				l.Close()
+			}
+			s.mu.Unlock()
+			return
+		}
+		got[addr] = l
+	}
+	for addr, l := range s.listeners {
+		if old, ok := s.away[addr]; ok {
+			old.Close()
+		}
+		s.away[addr] = l
+	}
+	s.cfg.Logf("phonesync: port %d is free again; listening there besides %d", s.home, s.port)
+	s.listeners, s.port = got, s.home
+	for addr, l := range got {
+		s.serve(addr, l)
+	}
+	s.mu.Unlock()
+	s.cfg.Changed()
 }
 
 // Close stops listening, ends the connections and forgets the code on offer.
@@ -335,6 +421,10 @@ func (s *Server) Close() error {
 	for addr, l := range s.listeners {
 		l.Close()
 		delete(s.listeners, addr)
+	}
+	for addr, l := range s.away {
+		l.Close()
+		delete(s.away, addr)
 	}
 	s.mu.Unlock()
 	close(s.stop)
