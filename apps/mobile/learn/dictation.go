@@ -127,7 +127,7 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 					}
 					return locales.DictationScore(cx, r.hit, r.total)
 				},
-				Style:       look.Caption.Merge(core.Style{FontWeight: core.FontWeightBold}), StyleFunc: ui.Colored(colors.Muted)}),
+				Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightBold}), StyleFunc: ui.Colored(colors.Muted)}),
 			// The marked words sit close, on lines 30 apart, as the design sets them inline.
 			core.View{TestID: "dictation-line", Style: core.Style{Direction: core.Row, Wrap: core.Wrap, ColumnGap: 2, RowGap: 5}, Children: words},
 			core.Show{When: func() bool { return strings.TrimSpace(clip.Translation) != "" }, Then: func(cx *core.Scope) core.Node {
