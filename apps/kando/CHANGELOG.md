@@ -2,6 +2,15 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.6 - 2026-11-29
+
+### Fixes
+
+- Go on signed out when yt-dlp cannot read the browser's sign-in (#553)
+- Leave out a reading that is the word and an empty translation line (#554)
+- Count characters in the dictation score of a line without spaces (#555)
+- Make Kando's own socket folder the user's alone instead of going without the socket (#556)
+
 ## 0.78.5 - 2026-11-29
 
 ### Fixes
