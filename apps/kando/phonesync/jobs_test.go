@@ -43,7 +43,9 @@ func TestJobOfTellsEachStep(t *testing.T) {
 		{"failed to transcribe", core.Job{Stage: core.StageFailed, Source: link, Err: &media.StageError{Stage: media.StageTranscribe, Err: media.ErrNoSpeech}}, psync.JobFailed, "download:done:1 transcribe:failed:0 translate:waiting:0 "},
 		{"a local video's check failed", core.Job{Stage: core.StageFailed, Source: "file:///films/talk.mp4", Err: media.ReadStageError("check: whisper-cli is not installed")}, psync.JobFailed, "download:skipped:0 transcribe:failed:0 translate:waiting:0 "},
 		{"canceled downloading", core.Job{Stage: core.StageFailed, Source: link, Err: context.Canceled}, psync.JobCanceled, "download:waiting:0 transcribe:waiting:0 translate:waiting:0 "},
-		{"paused by a phone", core.Job{Stage: core.StageQueued, Source: link, PausedBy: "Evan's iPhone", VideoPath: "/v.mp4", Transcribed: true}, psync.JobPaused, "download:waiting:0 transcribe:waiting:0 translate:waiting:0 "},
+		{"paused by a phone after its transcription", core.Job{Stage: core.StageQueued, Source: link, PausedBy: "Evan's iPhone", VideoPath: "/v.mp4", Transcribed: true}, psync.JobPaused, "download:done:1 transcribe:done:1 translate:waiting:0 "},
+		{"paused by a phone after its download", core.Job{Stage: core.StageQueued, Source: link, PausedBy: "Evan's iPhone", VideoPath: "/v.mp4"}, psync.JobPaused, "download:done:1 transcribe:waiting:0 translate:waiting:0 "},
+		{"paused by a phone before its download", core.Job{Stage: core.StageQueued, Source: link, PausedBy: "Evan's iPhone"}, psync.JobPaused, "download:waiting:0 transcribe:waiting:0 translate:waiting:0 "},
 		{"paused while transcribing, not stopped yet", core.Job{Stage: core.StageTranscribing, Source: link, PausedBy: "Evan's iPhone"}, psync.JobPaused, "download:done:1 transcribe:waiting:0 translate:waiting:0 "},
 	} {
 		got := JobOf(tc.job, facts)

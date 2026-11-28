@@ -933,6 +933,11 @@ jobsActive:
   description: "Jobs page, a computer's card: how many jobs run or wait."
   placeholders:
     count: { type: "int", example: "2" }
+jobsPausedCount:
+  message: "{count, plural, one {# video paused} other {# videos paused}}"
+  description: "Jobs page, a computer's card, when none of its jobs runs or waits and a phone paused some: how many."
+  placeholders:
+    count: { type: "int", example: "1" }
 jobsActiveFailed:
   message: "{active, plural, one {Processing # video} other {Processing # videos}}, {failed, plural, one {# needs you} other {# need you}}"
   description: "Jobs page, a computer's card: how many jobs run or wait, and how many failed."

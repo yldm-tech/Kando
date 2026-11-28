@@ -177,6 +177,10 @@ func TestAJobIsCanceledAfterAskingAndStartedAgain(t *testing.T) {
 	p.app.Press("id:jobs-pause-job1")
 	// The paused job's event can reach the phone before the computer's reply to Pause, so Resume shows while the row is still busy and takes its press only once the reply arrived.
 	p.app.WaitUntil(wait, func() bool { return p.app.Exists("id:jobs-resume-job1") && p.app.Enabled("id:jobs-resume-job1") })
+	// A paused job is not processing: the computer's card says it is paused, not that the phone can be locked while it runs.
+	if got, want := p.texts("id:jobs-summary-"+store.DesktopID(d.Fingerprint)), msgs.JobsPausedCount(1); got != want {
+		t.Fatalf("with its one job paused the computer's card says %q, want %q", got, want)
+	}
 	p.app.Press("id:jobs-resume-job1")
 	p.app.WaitUntil(wait, func() bool { return d.Jobs()[0].State == sync.JobWaiting })
 

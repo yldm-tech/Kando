@@ -567,6 +567,7 @@ var Parameters = map[string][]string{
 	"FilmsWorkAgain":                 {"number"},
 	"JobsActionFailed":               {"name"},
 	"JobsActive":                     {"count"},
+	"JobsPausedCount":                {"count"},
 	"JobsActiveFailed":               {"active", "failed"},
 	"JobsAgoDays":                    {"count"},
 	"JobsAgoHours":                   {"count"},
@@ -819,6 +820,7 @@ type Translation struct {
 	FilmsWorkAgain                 func(number int) string
 	JobsActionFailed               func(name string) string
 	JobsActive                     func(count int) string
+	JobsPausedCount                func(count int) string
 	JobsActiveFailed               func(active int, failed int) string
 	JobsAgoDays                    func(count int) string
 	JobsAgoHours                   func(count int) string
@@ -9166,6 +9168,9 @@ func Supply(lang string, t Translation) {
 	if t.JobsActive != nil {
 		s.JobsActive = t.JobsActive
 	}
+	if t.JobsPausedCount != nil {
+		s.JobsPausedCount = t.JobsPausedCount
+	}
 	if t.JobsActiveFailed != nil {
 		s.JobsActiveFailed = t.JobsActiveFailed
 	}
@@ -14259,6 +14264,45 @@ func (msgs Messages) JobsActive(count int) string {
 			return "正在处理 " + i18n.FormatNumber("zh-Hans", float64(count)) + " 个视频"
 		case "zh-Hant":
 			return "正在處理 " + i18n.FormatNumber("zh-Hant", float64(count)) + " 部影片"
+		}
+	}
+}
+
+// JobsPausedCount says "{count, plural, one {# video paused} other {# videos paused}}"
+// in the language the app shows under cx.
+//
+// Jobs page, a computer's card, when none of its jobs runs or waits and a phone paused some: how many.
+func JobsPausedCount(cx *core.Scope, count int) string { return For(cx).JobsPausedCount(count) }
+
+// JobsPausedCount is the package's JobsPausedCount in the language of msgs.
+func (msgs Messages) JobsPausedCount(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsPausedCount(count))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].JobsPausedCount; f != nil {
+			return f(count)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" video paused")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" videos paused")
+			}
+			return b.String()
+		case "ja":
+			return i18n.FormatNumber("ja", float64(count)) + " 本の動画を一時停止中"
+		case "ko":
+			return "동영상 " + i18n.FormatNumber("ko", float64(count)) + "개 일시정지됨"
+		case "zh-Hans":
+			return "已暂停 " + i18n.FormatNumber("zh-Hans", float64(count)) + " 个视频"
+		case "zh-Hant":
+			return "已暫停 " + i18n.FormatNumber("zh-Hant", float64(count)) + " 部影片"
 		}
 	}
 }
