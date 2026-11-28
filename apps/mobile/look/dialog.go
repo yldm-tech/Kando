@@ -91,6 +91,15 @@ func (d Dialog) Render(cx *core.Scope) core.Node {
 			d.OnClose()
 		}
 	}
+	// A sheet that closes takes the keyboard of its field with it, however it closed: by its own button, as the Add sheet's Send, which closes it in code, or by a swipe. On an iPhone the keyboard stayed up over the page after the Add sheet sent its link and closed.
+	was := false
+	cx.Effect(func() {
+		open := d.Open()
+		if was && !open {
+			cx.DismissKeyboard()
+		}
+		was = open
+	})
 	colors := ui.ColorsOf(cx)
 	// The title is the design's 17-point heavy one, ui.Dialog's own being TypeTitle (ui/dialog.go:64): the sheet draws it as its first child and is named by it through LabelFunc.
 	var head []core.Node
