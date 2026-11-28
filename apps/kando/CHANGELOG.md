@@ -2,6 +2,13 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.2 - 2026-11-29
+
+### Fixes
+
+- Phone UI polish from the iPhone 17 review (#544)
+- Put search results under the field and name what deleting removes (#548)
+
 ## 0.78.1 - 2026-11-28
 
 ### Fixes
