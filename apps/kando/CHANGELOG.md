@@ -2,6 +2,13 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.4 - 2026-11-29
+
+### Fixes
+
+- Resume phone downloads served without an ETag or from a wedged SMB source, keep a deleted film's position (#546)
+- Keep the lines list on the playing line after a seek (#551)
+
 ## 0.78.3 - 2026-11-29
 
 ### Fixes
