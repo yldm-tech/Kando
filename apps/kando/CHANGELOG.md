@@ -2,6 +2,12 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.3 - 2026-11-29
+
+### Fixes
+
+- Group and sort Offline Films, quiet the delete buttons (#549)
+
 ## 0.78.2 - 2026-11-29
 
 ### Fixes
