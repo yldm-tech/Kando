@@ -66,8 +66,8 @@ func withClosedBrowserData(err error, browser string) error {
 // loginUnread are the troubles of a browser's sign-in that yt-dlp stops at before it reads the link, as yt-dlp 2026.08.19 does: it reads the browser's cookies when it first opens the link, and an exception there (FileNotFoundError for no cookies database, PermissionError for a file macOS keeps closed, DownloadError for a Chromium browser on Windows that holds its cookies or encrypts them for itself) becomes CookieLoadError (cookies.py load_cookies), which YoutubeDL lets end the run with exit 1, so nothing of the link was downloaded or read. LoginNoKey is not one: yt-dlp only warns of it and goes on signed out. LoginUnreadable is not one either, though yt-dlp stops for the other exceptions of reading cookies too: ReadLoginTrouble returns it for any ERROR line, as an unavailable video's, which a second run would not mend.
 var loginUnread = []LoginTrouble{LoginNoAccess, LoginNotFound, LoginInUse, LoginEncrypted}
 
-// signedOutFails are why a run without the browser's sign-in can fail that the sign-in would not have changed: the network, a link yt-dlp cannot read, DRM, a region the site keeps the video from. Every other failure, as a private, members-only or age-restricted video, a login YouTube asks for to prove the viewer is not a bot, or one yt-dlp does not recognize, may be the sign-in's.
-var signedOutFails = []core.FailKind{core.FailNetwork, core.FailHost, core.FailUnsupported, core.FailBadLink, core.FailDRM, core.FailRegion}
+// signedOutFails are why a run without the browser's sign-in can fail that the sign-in would not have changed: the network, a link yt-dlp cannot read, DRM, a region the site keeps the video from. A yt-dlp too old for the site (core.FailOutdated), as one whose solver scripts cannot solve YouTube's JavaScript challenge, which YouTube then answers with "The page needs to be reloaded", fails signed in as well, and an update mends it; so does one with no JavaScript runtime (ErrNoJSRuntime), which a Deno mends. Every other failure, as a private, members-only or age-restricted video, a login YouTube asks for to prove the viewer is not a bot, or one yt-dlp does not recognize, may be the sign-in's.
+var signedOutFails = []core.FailKind{core.FailNetwork, core.FailHost, core.FailUnsupported, core.FailBadLink, core.FailDRM, core.FailRegion, core.FailOutdated}
 
 // goneSigns are how yt-dlp says the page or file of a link is not there, an HTTP 404 or 410, which ClassifyDownload counts with the private videos (core.FailPrivate) but a sign-in does not bring back: a run without the sign-in that fails so returns its own error, so a dead link is not reported as the browser's sign-in.
 var goneSigns = []string{"HTTP Error 404", "HTTP Error 410"}
@@ -91,7 +91,7 @@ func withoutUnreadLogin(ctx context.Context, args []string, run func(args []stri
 	if retryErr == nil {
 		return nil
 	}
-	if ctx.Err() != nil || slices.Contains(signedOutFails, ClassifyDownload(retryErr.Error())) || slices.ContainsFunc(goneSigns, func(sign string) bool { return strings.Contains(retryErr.Error(), sign) }) {
+	if ctx.Err() != nil || errors.Is(retryErr, ErrNoJSRuntime) || slices.Contains(signedOutFails, ClassifyDownload(retryErr.Error())) || slices.ContainsFunc(goneSigns, func(sign string) bool { return strings.Contains(retryErr.Error(), sign) }) {
 		return retryErr
 	}
 	return err
