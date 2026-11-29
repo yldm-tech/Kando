@@ -10408,13 +10408,13 @@ func (msgs Messages) AddSubtitlesRecognizeNote(name string) string {
 		case "", "en":
 			return "Whisper on " + msgs.arg(name) + " transcribes the audio"
 		case "ja":
-			return name + " の whisper が音声を書き起こします。"
+			return name + " の whisper が音声を書き起こします"
 		case "ko":
-			return name + "의 whisper가 음성을 받아씁니다."
+			return name + "의 whisper가 음성을 받아씁니다"
 		case "zh-Hans":
-			return name + " 上的 whisper 听写原声。"
+			return name + " 上的 whisper 听写原声"
 		case "zh-Hant":
-			return name + " 上的 whisper 聽寫原聲。"
+			return name + " 上的 whisper 聽寫原聲"
 		}
 	}
 }
