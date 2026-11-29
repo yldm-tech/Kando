@@ -395,5 +395,11 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 					}},
 				}}
 		}}
-	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerLines(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, Padding: core.Edges{Top: 6}}, Children: []core.Node{empty, list}}
+	// The list is built once the lines are read, starting at the line the card shows: the lines are read on another goroutine (play.cues), and a scroll to the line asked for while the list has none of them yet can leave a long film's list at its first lines on an iPhone until the next line plays.
+	shownList := core.Show{When: func() bool { _, ok := p.cues.Get(); return ok }, Then: func(cx *core.Scope) core.Node {
+		l := list
+		l.InitialScrollIndex = max(core.Untracked(cx, p.shown.Get), 0)
+		return l
+	}}
+	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerLines(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, Padding: core.Edges{Top: 6}}, Children: []core.Node{empty, shownList}}
 }

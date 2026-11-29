@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -419,4 +420,35 @@ func TestAFilmLeftAtItsEndStartsAgain(t *testing.T) {
 	if s := p.seeks(); slices.Contains(s, 9*sec) {
 		t.Fatalf("a film left at its end went to %v, want the beginning", s)
 	}
+}
+
+// A long film opened where it was left shows its line list at the line it was left on, not at its first lines until the next line plays.
+func TestTheLineListOpensAtTheLineLeftOn(t *testing.T) {
+	dir := t.TempDir()
+	f := keepTalk(t, dir)
+	var long []sync.Cue
+	for i := range 300 {
+		long = append(long, sync.Cue{StartMS: int64(i) * 2000, EndMS: int64(i)*2000 + 1500, Original: fmt.Sprintf("Line %d.", i)})
+	}
+	st := store.Open(dir)
+	if err := st.SaveCues(f.Desktop, f.Film.ID, long); err != nil {
+		t.Fatal(err)
+	}
+	f.Film.DurationMS = 600_000
+	f.PositionMS, f.PositionAt = 400_500, now().Add(-time.Hour)
+	if err := st.SaveFilm(f); err != nil {
+		t.Fatal(err)
+	}
+	p := startPhone(t, dir, nsgotest.Size(390, 844))
+	p.app.WaitFor(talkRow(f.Desktop), wait)
+	p.app.Press(talkRow(f.Desktop))
+	p.app.WaitFor("id:player-video", wait)
+	p.app.WaitUntil(2*time.Second, func() bool {
+		for i, r := range p.app.Query("id:player-line") {
+			if r.Props.Selected && strings.Contains(p.texts(fmt.Sprintf("id:player-line >> nth=%d", i)), "Line 200.") {
+				return true
+			}
+		}
+		return false
+	})
 }
