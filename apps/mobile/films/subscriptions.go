@@ -80,11 +80,13 @@ func markFill(cx *core.Scope, sub session.Subscription) core.Color {
 	return ui.ColorsOf(cx).Accent()
 }
 
-// initial is the letter sub's mark shows: the first letter or character of its name, in upper case.
+// initial is the letter sub's mark shows: the first letter or character of its name, in upper case. A digit is taken only from a name with no letter, since a mark with a digit reads as the count of new videos the mark shows beside it: 【16集全】… shows 集, not 1.
 func initial(name string) string {
-	for _, r := range strings.TrimSpace(name) {
-		if unicode.IsLetter(r) || unicode.IsNumber(r) {
-			return string(unicode.ToUpper(r))
+	for _, accept := range []func(rune) bool{unicode.IsLetter, unicode.IsNumber} {
+		for _, r := range strings.TrimSpace(name) {
+			if accept(r) {
+				return string(unicode.ToUpper(r))
+			}
 		}
 	}
 	if r, _ := utf8.DecodeRuneInString(strings.TrimSpace(name)); r != utf8.RuneError {
