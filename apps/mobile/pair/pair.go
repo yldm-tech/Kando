@@ -283,7 +283,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 		}},
 		core.Show{When: busy, Then: func(cx *core.Scope) core.Node { return connecting(cx, fill, relaying.Get) }},
 	}}
-	form := core.Scroll{Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{fields}}
+	form := core.Scroll{Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{fields}}
 	compare := core.View{TestID: "pair-compare", Style: core.Style{FlexGrow: 1, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter, Gap: 20},
 		// The comparison does not scroll, so it keeps clear of iOS's header itself.
 		StyleFunc: func() core.Style { return core.Style{Padding: core.Edges{Top: top(), Right: 24, Left: 24}} },

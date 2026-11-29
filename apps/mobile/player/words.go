@@ -633,7 +633,8 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 		return core.View{Style: core.Style{Height: core.Pt(14), Width: core.Pct(width), CornerRadius: 7, Animation: core.KeyframeAnimation{Keyframes: core.KeyframesPulse}},
 			StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} }}
 	}
-	return core.Scroll{TestID: "player-explain", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+	// 追问 pressed while the question's keyboard shows asks it: by default a scroll view takes the first tap over a keyboard to put the keyboard away, and the button never saw it.
+	return core.Scroll{TestID: "player-explain", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
 		core.View{Style: core.Style{Gap: 14, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 				core.View{Style: core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,

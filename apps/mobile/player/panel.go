@@ -150,7 +150,7 @@ func notesPage(cx *core.Scope, p *play) core.Node {
 		i := target()
 		return locales.PlayerNoteHeading(cx, i+1, len(p.list()), clock(p.line(i).Start))
 	}
-	return core.Scroll{TestID: "player-notes", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	return core.Scroll{TestID: "player-notes", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 12, Right: 12, Bottom: 16, Left: 12}, Gap: 16}, Children: []core.Node{
 			core.View{Style: core.Style{Gap: 10, Padding: core.All(12), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, Background: faint(0.08)}, Children: []core.Node{
 				core.Text{ContentFunc: heading, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, Color: faint(0.55)}},

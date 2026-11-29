@@ -217,7 +217,7 @@ func fixBody(cx *core.Scope, p *play, f *fixer) core.Node {
 				func() string { return x().target }, func(v string) { s := f.state.GetUntracked(); s.target, s.typedTarget = v, true; f.state.Set(s) }, false),
 		}}
 	}}
-	return core.Scroll{TestID: "player-fix", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+	return core.Scroll{TestID: "player-fix", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
 		core.View{Style: core.Style{Gap: 14, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 				barButton("player-fix-cancel", func() string { return locales.PlayerFixCancel(cx) }, false, nil, f.close),

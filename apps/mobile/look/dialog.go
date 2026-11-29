@@ -155,5 +155,5 @@ func (d Dialog) Render(cx *core.Scope) core.Node {
 		PopupStyleFunc: func() core.Style {
 			return core.Style{Background: colors.Background(), Color: colors.Text()}
 		},
-		Children: []core.Node{grabber(core.Style{Margin: core.Edges{Top: 8}}), core.Scroll{Style: core.Style{FlexShrink: 1}, Children: []core.Node{core.View{Style: core.Style{Gap: 16, Padding: core.Edges{Top: 6, Right: 16, Bottom: 34, Left: 16}}, Children: body}}}}}
+		Children: []core.Node{grabber(core.Style{Margin: core.Edges{Top: 8}}), core.Scroll{Style: core.Style{FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{core.View{Style: core.Style{Gap: 16, Padding: core.Edges{Top: 6, Right: 16, Bottom: 34, Left: 16}}, Children: body}}}}}
 }
