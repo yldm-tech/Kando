@@ -1607,6 +1607,8 @@ func TestASavedLineOfAnIndexedFilmKeepsItsSound(t *testing.T) {
 	if from := a.savedSoundSource(placeholder); from == nil {
 		t.Fatal("an indexed film has nothing to cut its sound from")
 	}
+	// The copy of the film into the library may still be going on (linkedCopy), writing in the library's folder, which Windows will not let the test's cleanup delete while it is open.
+	waitUntil(t, tt, a, updates, func() bool { return len(a.sources.copying) == 0 })
 }
 
 // A job making the lines of an indexed film that was copied into the library meanwhile reports itself as the indexed film's still, the pipeline holding the job as it was queued: the library keeps the film as one of its own, so it is made again from the copy, not from the source.
