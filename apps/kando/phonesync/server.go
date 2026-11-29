@@ -511,10 +511,30 @@ func (s *Server) Revoke(id string) error {
 	if err := s.devices.revoke(id); err != nil {
 		return err
 	}
-	s.desk.Forget(id)
-	s.forgetRelay(id)
+	s.forget(id)
 	s.cfg.Changed()
 	return nil
+}
+
+// forget drops what the server keeps of device id besides its listing, once it is unpaired: its call replies and its folders in the storage relay.
+func (s *Server) forget(id string) {
+	s.desk.Forget(id)
+	s.forgetRelay(id)
+}
+
+// addDevice pairs the phone req names (devices.add), forgets the devices it replaces as the same phone, and answers the IDs it replaced.
+func (s *Server) addDevice(req psync.PairRequest) (Device, string, []string, error) {
+	dev, token, replaced, err := s.devices.add(req.Device, req.Platform, req.Install, s.cfg.Now())
+	if err != nil {
+		return Device{}, "", nil, err
+	}
+	var ids []string
+	for _, old := range replaced {
+		s.forget(old.ID)
+		ids = append(ids, old.ID)
+		s.cfg.Logf("phonesync: %q paired again: unpaired its earlier pairing %s", dev.Name, old.ID)
+	}
+	return dev, token, ids, nil
 }
 
 // SetReadOnly makes device id read-only (on), so its next calls that change something are refused, or lets it change things again, and keeps that with the device.
@@ -614,7 +634,7 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	}
 	switch code {
 	case "":
-		dev, token, err := s.devices.add(req.Device, req.Platform, s.cfg.Now())
+		dev, token, replaces, err := s.addDevice(req)
 		// The code is used, and the device listed unless it could not be saved: the settings say so.
 		s.cfg.Changed()
 		if err != nil {
@@ -622,7 +642,7 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 			s.cfg.Logf("phonesync: pair: save the device: %v", err)
 			break
 		}
-		writeJSON(lw, http.StatusOK, psync.PairResponse{Token: token, DeviceID: dev.ID, Desktop: s.cfg.Name})
+		writeJSON(lw, http.StatusOK, psync.PairResponse{Token: token, DeviceID: dev.ID, Desktop: s.cfg.Name, Replaces: replaces})
 		s.cfg.Logf("phonesync: paired %q (%s) from %s", dev.Name, dev.Platform, remoteIP(r))
 		return
 	case psync.CodeTooMany:

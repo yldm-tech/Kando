@@ -33,6 +33,8 @@ type Device struct {
 	ReadOnly bool `json:"read_only,omitempty"`
 	// RelayKey is the key the device's objects in the storage relay are sealed with, made when it first joins the relay (psync.OpRelayJoin), none before. Devices does not give it out.
 	RelayKey []byte `json:"relay_key,omitempty"`
+	// InstallHash is the SHA-256 of the install ID the phone paired with (psync.PairRequest.Install), in hex, "" for a phone that sent none: a pairing with the same one is the same phone, which replaces this device.
+	InstallHash string `json:"install_sha256,omitempty"`
 }
 
 // OnlineWithin is how lately a device was seen for Settings › Phone Sync to say it is online. A device's LastSeen moves at most once every seenEvery, and a phone in the foreground calls at least once in psync.MaxEventWait, so a phone in use is never shown offline.
@@ -94,18 +96,31 @@ func (d *devices) save() error {
 	return writePrivate(d.path, data)
 }
 
-// add pairs a new device named name on platform, and returns it with its token, which only the phone keeps.
-func (d *devices) add(name, platform string, now time.Time) (Device, string, error) {
-	token := rand.Text() + rand.Text()
-	dev := Device{ID: rand.Text()[:16], Name: deviceName(name), Platform: devicePlatform(platform), Paired: now, LastSeen: now, TokenHash: tokenHash(token)}
+// add pairs a new device named name on platform, and returns it with its token, which only the phone keeps. A device paired before with the same install ID (psync.PairRequest.Install) is the same phone: it is unpaired in the same save, and returned in replaced, the new device keeping it read-only if it was. The caller forgets what else it kept of them (Server.forget).
+func (d *devices) add(name, platform, install string, now time.Time) (dev Device, token string, replaced []Device, err error) {
+	token = rand.Text() + rand.Text()
+	dev = Device{ID: rand.Text()[:16], Name: deviceName(name), Platform: devicePlatform(platform), Paired: now, LastSeen: now, TokenHash: tokenHash(token)}
+	if install != "" {
+		dev.InstallHash = tokenHash(install)
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.list = append(d.list, dev)
-	if err := d.save(); err != nil {
-		d.list = d.list[:len(d.list)-1]
-		return Device{}, "", err
+	was := d.list
+	var kept []Device
+	for _, old := range d.list {
+		if dev.InstallHash != "" && old.InstallHash == dev.InstallHash {
+			replaced = append(replaced, old)
+			dev.ReadOnly = dev.ReadOnly || old.ReadOnly
+			continue
+		}
+		kept = append(kept, old)
 	}
-	return dev, token, nil
+	d.list = append(kept, dev)
+	if err := d.save(); err != nil {
+		d.list = was
+		return Device{}, "", nil, err
+	}
+	return dev, token, replaced, nil
 }
 
 // check finds the device whose token is token and notes it was seen at now. saved reports whether that was written to disk, as it is once every seenEvery.

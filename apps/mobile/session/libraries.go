@@ -26,7 +26,7 @@ func (s *Session) UnlockLibrary(desktop, libID, password string, done func(error
 			}
 			return
 		}
-		l, err := catalog.Load(ctx, c, d.DeviceID)
+		l, err := catalog.Load(ctx, c, d.IDs())
 		s.cx.Post(func() {
 			if err == nil {
 				s.setShelf(desktop, func(Shelf) Shelf { return Shelf{Listing: l, Listed: true} })
@@ -61,7 +61,7 @@ func (s *Session) LockLibrary(desktop, libID string, done func(error)) {
 			}
 			return
 		}
-		l, err := catalog.Load(ctx, c, d.DeviceID)
+		l, err := catalog.Load(ctx, c, d.IDs())
 		s.cx.Post(func() {
 			if err == nil {
 				s.setShelf(desktop, func(Shelf) Shelf { return Shelf{Listing: l, Listed: true} })

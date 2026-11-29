@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	gosync "sync"
 	"testing"
@@ -166,6 +167,50 @@ func TestPairingTakesTheCodeOnOfferOnce(t *testing.T) {
 		t.Fatalf("the device list holds the token or not its hash:\n%s", data)
 	}
 	wantPrivate(t, filepath.Join(dir, DevicesFile))
+}
+
+// A phone that pairs again with the install ID it paired with before (psync.PairRequest.Install), as after the app was installed again, is listed once: its earlier pairing is unpaired, its token refused, and its ID answered as replaced, the new pairing staying read-only as the earlier one was. A phone with another install ID, or none, is another device.
+func TestPairingAgainWithTheSameInstallReplacesTheEarlierPairing(t *testing.T) {
+	srv, _, _ := startTest(t)
+	pairAs := func(install string) psync.PairResponse {
+		t.Helper()
+		res, err := client(t, srv, "").Pair(context.Background(), psync.PairRequest{Code: srv.NewOffer().Code, Device: "iPhone", Platform: psync.PlatformIOS, Install: install})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	first := pairAs("install-a")
+	other := pairAs("install-b")
+	none := pairAs("")
+	if len(first.Replaces) != 0 || len(other.Replaces) != 0 || len(none.Replaces) != 0 || len(srv.Devices()) != 3 {
+		t.Fatalf("three phones replaced %v %v %v; devices %+v", first.Replaces, other.Replaces, none.Replaces, srv.Devices())
+	}
+	if err := srv.SetReadOnly(first.DeviceID, true); err != nil {
+		t.Fatal(err)
+	}
+	again := pairAs("install-a")
+	if !slices.Equal(again.Replaces, []string{first.DeviceID}) || again.DeviceID == first.DeviceID {
+		t.Fatalf("paired again as %s, replacing %v; want a new ID replacing %s", again.DeviceID, again.Replaces, first.DeviceID)
+	}
+	var ids []string
+	for _, d := range srv.Devices() {
+		ids = append(ids, d.ID)
+		if d.ID == again.DeviceID && !d.ReadOnly {
+			t.Error("the pairing again is not read-only as the earlier one was")
+		}
+	}
+	slices.Sort(ids)
+	want := []string{other.DeviceID, none.DeviceID, again.DeviceID}
+	slices.Sort(want)
+	if !slices.Equal(ids, want) {
+		t.Fatalf("devices %v, want %v", ids, want)
+	}
+	_, err := client(t, srv, first.Token).Libraries(context.Background())
+	wantCode(t, err, http.StatusUnauthorized, psync.CodeUnauthorized)
+	if _, err := client(t, srv, again.Token).Libraries(context.Background()); err != nil {
+		t.Fatalf("the new pairing cannot read: %v", err)
+	}
 }
 
 func TestPairingRefusesAnExpiredCodeAndOneTriedTooOften(t *testing.T) {

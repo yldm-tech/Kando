@@ -88,7 +88,7 @@ func (s *Session) refreshDesktop(id string, catchUp bool) {
 	s.readSubscriptions(id)
 	s.work.Go(func() {
 		defer cancel()
-		l, err := catalog.Load(ctx, c, d.DeviceID)
+		l, err := catalog.Load(ctx, c, d.IDs())
 		s.cx.Post(func() {
 			if cur, ok := s.listings[id]; !ok || cur.gen != gen {
 				return
@@ -148,7 +148,7 @@ func (s *Session) Computers() []catalog.Computer {
 		listing.Libraries = slices.Clone(listing.Libraries)
 		for i, lib := range listing.Libraries {
 			if l, ok := studies[studyKey(d.ID, lib.ID)]; ok {
-				listing.Libraries[i].Positions = studiedPositions(lib.Positions, l, d.DeviceID)
+				listing.Libraries[i].Positions = studiedPositions(lib.Positions, l, d.IDs())
 			}
 		}
 		out = append(out, catalog.Computer{ID: d.ID, Name: d.Name, Listing: listing})
@@ -156,8 +156,8 @@ func (s *Session) Computers() []catalog.Computer {
 	return out
 }
 
-// studiedPositions is listed, a library's positions as its computer listed them, with each film's place in l, the phone's learning state of the library, laid over it where it is later: the computer's as the phone last synced them, and the phone's own changes not taken yet (study.Library.Pending), as a place kept while a film played on (KeepPosition) or sent to a computer that did not answer. A pending place at the beginning stands as the beginning, as catalog.Merge takes the phone's. device is the phone's ID on the computer.
-func studiedPositions(listed map[string]catalog.Position, l study.Library, device string) map[string]catalog.Position {
+// studiedPositions is listed, a library's positions as its computer listed them, with each film's place in l, the phone's learning state of the library, laid over it where it is later: the computer's as the phone last synced them, and the phone's own changes not taken yet (study.Library.Pending), as a place kept while a film played on (KeepPosition) or sent to a computer that did not answer. A pending place at the beginning stands as the beginning, as catalog.Merge takes the phone's. mine are the IDs the computer knows the phone by (store.Desktop.IDs).
+func studiedPositions(listed map[string]catalog.Position, l study.Library, mine []string) map[string]catalog.Position {
 	out := maps.Clone(listed)
 	if out == nil {
 		out = map[string]catalog.Position{}
@@ -168,7 +168,7 @@ func studiedPositions(listed map[string]catalog.Position, l study.Library, devic
 			out[film] = p
 		}
 	}
-	for film, p := range catalog.Positions(sync.StateChanges{Records: l.Records, Devices: l.Devices}, device) {
+	for film, p := range catalog.Positions(sync.StateChanges{Records: l.Records, Devices: l.Devices}, mine) {
 		later(film, p)
 	}
 	for _, r := range l.Pending {
@@ -212,7 +212,7 @@ func (s *Session) Position(key string) catalog.Position {
 	}
 	d, _ := s.Desktop(lf.Desktop)
 	// The rule is catalog.Merge's: a place kept with a time, even the beginning, stands until a later one.
-	if c, ok := catalog.Positions(sync.StateChanges{Records: l.Records, Devices: l.Devices}, d.DeviceID)[lf.Film.ID]; ok && (out.When.IsZero() && out.At <= 0 || c.When.After(out.When)) {
+	if c, ok := catalog.Positions(sync.StateChanges{Records: l.Records, Devices: l.Devices}, d.IDs())[lf.Film.ID]; ok && (out.When.IsZero() && out.At <= 0 || c.When.After(out.When)) {
 		out = c
 	}
 	return out

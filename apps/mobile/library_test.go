@@ -391,6 +391,44 @@ func TestARevokedPhoneIsAskedToPairAgain(t *testing.T) {
 	}
 }
 
+// A phone the computer unpaired pairs again with the install ID it paired with first (sync.PairRequest.Install), and keeps the ID the computer had it under as its own (store.Desktop.Former), so the places it left under that ID are not said to be another phone's.
+func TestPairingAgainKeepsTheEarlierIDAsThePhones(t *testing.T) {
+	d := newDesktop(t)
+	p := startPhone(t, "")
+	p.pair(d)
+	id := store.DesktopID(d.Fingerprint)
+	p.waitLearned(id)
+	stored := func() store.Desktop {
+		desktops, _ := store.Open(p.dir).Desktops()
+		for _, x := range desktops {
+			if x.ID == id {
+				return x
+			}
+		}
+		return store.Desktop{}
+	}
+	first := stored().DeviceID
+	if first == "" {
+		t.Fatal("the pairing kept no device ID")
+	}
+	d.RevokeAll()
+	p.app.PullToRefresh("id:films-scroll")
+	p.app.WaitFor("id:computers-pair-again-"+id, wait)
+	p.app.Press("id:computers-pair-again-" + id)
+	d.Offer("123456")
+	p.fillPairing(d.Addr.String(), "123456")
+	p.app.Press("id:pair-continue")
+	p.app.WaitFor("id:pair-fingerprint", wait)
+	p.app.Press("id:pair-confirm")
+	p.app.WaitUntil(wait, func() bool { x := stored(); return x.DeviceID != "" && x.DeviceID != first })
+	if got := stored(); !slices.Equal(got.IDs(), []string{got.DeviceID, first}) {
+		t.Fatalf("paired again as %v, want the new ID and %s", got.IDs(), first)
+	}
+	if installs := d.Installs(); len(installs) != 2 || installs[0] == "" || installs[0] != installs[1] {
+		t.Fatalf("the pairings sent install IDs %q, want the same one twice", installs)
+	}
+}
+
 // A search reads the lines kept on the phone once: typing on, which leaves the films on the phone as they are, does not read them again.
 func TestSearchReadsTheKeptLinesOnceAsItIsTyped(t *testing.T) {
 	dir := t.TempDir()

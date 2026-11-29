@@ -29,6 +29,16 @@ type Desktop struct {
 	Token    string    `json:"-"`
 	DeviceID string    `json:"device_id"`
 	Paired   time.Time `json:"paired"`
+	// Former are the IDs the desktop listed this phone under before it paired again (sync.PairResponse.Replaces, and DeviceID as it was): positions and versions they made in its learning state are the phone's own.
+	Former []string `json:"former,omitempty"`
+}
+
+// IDs are the IDs the desktop knows this phone by, now and before it paired again: what its learning state names the phone's changes by.
+func (d Desktop) IDs() []string {
+	if d.DeviceID == "" {
+		return d.Former
+	}
+	return append([]string{d.DeviceID}, d.Former...)
 }
 
 // TokenAccount is the account the device token of desktop id is kept under in the platform's secure store.

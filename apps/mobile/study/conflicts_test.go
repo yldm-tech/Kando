@@ -36,7 +36,7 @@ func conflicted() Library {
 }
 
 func TestConflictsSayWhatWasChangedWhereAndByWhom(t *testing.T) {
-	got := Conflicts(conflicted(), "me")
+	got := Conflicts(conflicted(), []string{"me"})
 	if len(got) != 3 || got[0].ID != "c1" || got[1].ID != "c2" || got[2].ID != "c3" {
 		t.Fatalf("conflicts %+v", got)
 	}
@@ -61,19 +61,19 @@ func TestAResolvedConflictGoesWithTheValueKept(t *testing.T) {
 	kept := sync.Record{Kind: sync.KindLine, ID: "l1", Film: "f1", Rev: 10, Fields: map[string]sync.Field{sync.FieldNote: {Value: sync.Value("mine\ntheirs"), Stamp: sync.Stamp{At: t0.Add(time.Hour), Device: "me"}}}}
 	resolved := sync.Stamp{At: t0.Add(time.Hour), Device: "me"}
 	l = Resolved(l, sync.StatePutResult{Epoch: "e", Rev: 10, Records: []sync.Record{kept}, Conflicts: []sync.Conflict{{ID: "c1", Resolved: &resolved}}})
-	if got := Conflicts(l, "me"); len(got) != 2 || got[0].ID != "c2" {
+	if got := Conflicts(l, []string{"me"}); len(got) != 2 || got[0].ID != "c2" {
 		t.Fatalf("conflicts left %+v", got)
 	}
 	if r, ok := View(l, sync.KindLine, "l1"); !ok || sync.Text(r.Fields[sync.FieldNote].Value) != "mine\ntheirs" {
 		t.Fatalf("the line %+v", r)
 	}
 	// One settled on another device meanwhile goes as well.
-	if got := Conflicts(Forget(l, "c2"), "me"); len(got) != 1 || got[0].ID != "c3" {
+	if got := Conflicts(Forget(l, "c2"), []string{"me"}); len(got) != 1 || got[0].ID != "c3" {
 		t.Fatalf("after forgetting: %+v", got)
 	}
 	// The resolution told again with the next changes closes nothing more, and keeps the devices named.
 	l = Apply(l, sync.StateChanges{Epoch: "e", Rev: 11, Conflicts: []sync.Conflict{{ID: "c1", Resolved: &resolved}}, Devices: map[string]string{"tablet": "iPad"}})
-	if len(Conflicts(l, "me")) != 2 || l.Devices["desk"] != "MacBook Pro" || l.Devices["tablet"] != "iPad" {
+	if len(Conflicts(l, []string{"me"})) != 2 || l.Devices["desk"] != "MacBook Pro" || l.Devices["tablet"] != "iPad" {
 		t.Fatalf("after the changes: %+v", l)
 	}
 }

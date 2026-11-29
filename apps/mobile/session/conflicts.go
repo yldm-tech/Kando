@@ -69,7 +69,7 @@ func (s *Session) Conflicts() []SyncConflict {
 			if desktop != d.ID {
 				continue
 			}
-			for _, c := range study.Conflicts(l, d.DeviceID) {
+			for _, c := range study.Conflicts(l, d.IDs()) {
 				if c.Title == "" && c.Film != "" {
 					c.Title = s.filmTitle(d.ID, lib, c.Film)
 				}

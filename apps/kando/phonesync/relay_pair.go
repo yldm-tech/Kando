@@ -66,7 +66,7 @@ func (s *Server) pairRelay(ctx context.Context, o *offer, req psync.PairRequest)
 		s.cfg.Logf("phonesync: pair through the relay: %s", code)
 		return psync.RelayPairAnswer{Error: &psync.ErrorBody{Code: code, Message: "the code does not pair"}}
 	}
-	dev, token, err := s.devices.add(req.Device, req.Platform, s.cfg.Now())
+	dev, token, replaces, err := s.addDevice(req)
 	s.cfg.Changed()
 	if err != nil {
 		s.cfg.Logf("phonesync: pair through the relay: save the device: %v", err)
@@ -82,5 +82,5 @@ func (s *Server) pairRelay(ctx context.Context, o *offer, req psync.PairRequest)
 		return psync.RelayPairAnswer{Error: &psync.ErrorBody{Code: psync.CodeFailed, Message: "could not join the relay"}}
 	}
 	s.cfg.Logf("phonesync: paired %q (%s) through the relay", dev.Name, dev.Platform)
-	return psync.RelayPairAnswer{Pair: &psync.PairResponse{Token: token, DeviceID: dev.ID, Desktop: s.cfg.Name}, Join: &join}
+	return psync.RelayPairAnswer{Pair: &psync.PairResponse{Token: token, DeviceID: dev.ID, Desktop: s.cfg.Name, Replaces: replaces}, Join: &join}
 }

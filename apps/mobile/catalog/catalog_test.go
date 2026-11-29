@@ -47,7 +47,7 @@ func TestLoadReadsTheFilmsAndWhereTheyWereLeft(t *testing.T) {
 		Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: sync.Value(5_000), Stamp: sync.Stamp{At: day.Add(time.Hour)}}}}}); err != nil {
 		t.Fatal(err)
 	}
-	got, err := Load(ctx, c, resp.DeviceID)
+	got, err := Load(ctx, c, []string{resp.DeviceID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,9 +70,22 @@ func TestPositionsSkipNullsAndOtherRecords(t *testing.T) {
 		{Kind: sync.KindLine, ID: "l", Film: "b", Fields: map[string]sync.Field{sync.FieldStartMS: {Value: sync.Value(1000)}}},
 		{Kind: sync.KindPosition, ID: "c", Film: "c", Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: sync.Value(2500), Stamp: sync.Stamp{At: day, Device: "mac"}}}},
 	}}
-	got := Positions(changes, "phone")
+	got := Positions(changes, []string{"phone"})
 	if len(got) != 1 || got["c"].At != 2500*time.Millisecond || got["c"].Device != "MacBook Pro" || got["c"].Mine {
 		t.Fatalf("positions %+v", got)
+	}
+}
+
+// A position the phone left under an ID the computer listed it by before it paired again (store.Desktop.Former) is the phone's own; one another phone of the same name left is not.
+func TestPositionsTakeTheIDsThePhoneHadBeforeAsItsOwn(t *testing.T) {
+	changes := sync.StateChanges{Devices: map[string]string{"old": "iPhone", "now": "iPhone", "other": "iPhone"}, Records: []sync.Record{
+		{Kind: sync.KindPosition, ID: "a", Film: "a", Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: sync.Value(55_000), Stamp: sync.Stamp{At: day, Device: "old"}}}},
+		{Kind: sync.KindPosition, ID: "b", Film: "b", Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: sync.Value(5_000), Stamp: sync.Stamp{At: day, Device: "now"}}}},
+		{Kind: sync.KindPosition, ID: "c", Film: "c", Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: sync.Value(9_000), Stamp: sync.Stamp{At: day, Device: "other"}}}},
+	}}
+	got := Positions(changes, []string{"now", "old"})
+	if !got["a"].Mine || !got["b"].Mine || got["c"].Mine {
+		t.Fatalf("positions %+v: want a and b the phone's own, c another phone's", got)
 	}
 }
 
