@@ -2,6 +2,15 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.9 - 2026-11-30
+
+### Fixes
+
+- Pair the same phone again in place of its earlier pairing (#574)
+- Show a letter rather than a digit on a subscription's mark (#575)
+- End the Add sheet's recognize note without a full stop (#576)
+- Shorten the player's loop button in Japanese (#579)
+
 ## 0.78.8 - 2026-11-30
 
 ### Fixes
