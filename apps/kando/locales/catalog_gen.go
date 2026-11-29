@@ -60,6 +60,28 @@ func init() {
 			"commandLoading":            "読み込み中…",
 			"commandList":               "コマンド",
 			"breadcrumbsMore":           "その他",
+			"emojiPicker":               "絵文字ピッカー",
+			"emojiSearch":               "絵文字を検索",
+			"emojiSearchPlaceholder":    "絵文字を検索…",
+			"emojiNoMatches":            "一致する絵文字はありません",
+			"emojiCategories":           "絵文字のカテゴリ",
+			"emojiSkinTone":             "肌の色",
+			"emojiSkinToneDefault":      "デフォルトの肌の色",
+			"emojiSkinToneLight":        "明るい肌の色",
+			"emojiSkinToneMediumLight":  "やや明るい肌の色",
+			"emojiSkinToneMedium":       "中間の肌の色",
+			"emojiSkinToneMediumDark":   "やや暗い肌の色",
+			"emojiSkinToneDark":         "暗い肌の色",
+			"emojiCategoryRecent":       "最近使った項目",
+			"emojiCategorySmileys":      "スマイリーと感情",
+			"emojiCategoryPeople":       "人と体",
+			"emojiCategoryAnimals":      "動物と自然",
+			"emojiCategoryFood":         "食べ物と飲み物",
+			"emojiCategoryTravel":       "旅行と場所",
+			"emojiCategoryActivities":   "アクティビティ",
+			"emojiCategoryObjects":      "物",
+			"emojiCategorySymbols":      "記号",
+			"emojiCategoryFlags":        "旗",
 		},
 		SortBy: func(column string) string {
 			return column + "で並べ替え"
@@ -116,6 +138,28 @@ func init() {
 			"commandLoading":            "불러오는 중…",
 			"commandList":               "명령",
 			"breadcrumbsMore":           "더 보기",
+			"emojiPicker":               "이모지 선택기",
+			"emojiSearch":               "이모지 검색",
+			"emojiSearchPlaceholder":    "이모지 검색…",
+			"emojiNoMatches":            "일치하는 이모지 없음",
+			"emojiCategories":           "이모지 카테고리",
+			"emojiSkinTone":             "피부색",
+			"emojiSkinToneDefault":      "기본 피부색",
+			"emojiSkinToneLight":        "밝은 피부색",
+			"emojiSkinToneMediumLight":  "약간 밝은 피부색",
+			"emojiSkinToneMedium":       "중간 피부색",
+			"emojiSkinToneMediumDark":   "약간 어두운 피부색",
+			"emojiSkinToneDark":         "어두운 피부색",
+			"emojiCategoryRecent":       "최근 사용 항목",
+			"emojiCategorySmileys":      "스마일리 및 감정",
+			"emojiCategoryPeople":       "사람 및 신체",
+			"emojiCategoryAnimals":      "동물 및 자연",
+			"emojiCategoryFood":         "음식 및 음료",
+			"emojiCategoryTravel":       "여행 및 장소",
+			"emojiCategoryActivities":   "활동",
+			"emojiCategoryObjects":      "사물",
+			"emojiCategorySymbols":      "기호",
+			"emojiCategoryFlags":        "깃발",
 		},
 		SortBy: func(column string) string {
 			return column + " 기준 정렬"
@@ -172,6 +216,28 @@ func init() {
 			"commandLoading":            "正在載入…",
 			"commandList":               "指令",
 			"breadcrumbsMore":           "更多",
+			"emojiPicker":               "表情符號選擇器",
+			"emojiSearch":               "搜尋表情符號",
+			"emojiSearchPlaceholder":    "搜尋表情符號…",
+			"emojiNoMatches":            "沒有符合的表情符號",
+			"emojiCategories":           "表情符號類別",
+			"emojiSkinTone":             "膚色",
+			"emojiSkinToneDefault":      "預設膚色",
+			"emojiSkinToneLight":        "淺膚色",
+			"emojiSkinToneMediumLight":  "中淺膚色",
+			"emojiSkinToneMedium":       "中等膚色",
+			"emojiSkinToneMediumDark":   "中深膚色",
+			"emojiSkinToneDark":         "深膚色",
+			"emojiCategoryRecent":       "最近使用",
+			"emojiCategorySmileys":      "笑臉與情緒",
+			"emojiCategoryPeople":       "人物與身體",
+			"emojiCategoryAnimals":      "動物與大自然",
+			"emojiCategoryFood":         "食物與飲料",
+			"emojiCategoryTravel":       "旅遊與地點",
+			"emojiCategoryActivities":   "活動",
+			"emojiCategoryObjects":      "物品",
+			"emojiCategorySymbols":      "符號",
+			"emojiCategoryFlags":        "旗幟",
 		},
 		SortBy: func(column string) string {
 			return "依" + column + "排序"
@@ -256,6 +322,45 @@ func init() {
 			"permissionBluetooth":            "Bluetooth",
 			"permissionMediaLibrary":         "メディアとApple Music",
 			"checkForUpdates":                "アップデートを確認…",
+			"cancel":                         "キャンセル",
+			"scanCode":                       "コードをスキャン",
+			"takePhoto":                      "写真を撮る",
+			"authSessionDone":                "このページを閉じてアプリに戻ってください。",
+			"pasteAndMatchStyle":             "ペーストしてスタイルを合わせる",
+			"startSpeaking":                  "読み上げを開始",
+			"stopSpeaking":                   "読み上げを停止",
+			"bringAllToFront":                "すべてを手前に移動",
+			"services":                       "サービス",
+			"help":                           "ヘルプ",
+			"roleLink":                       "リンク",
+			"roleTab":                        "タブ",
+			"roleSearchBox":                  "検索フィールド",
+			"roleStatus":                     "ステータス",
+			"roleMenu":                       "メニュー",
+			"roleMenuItem":                   "メニュー項目",
+			"roleDialog":                     "ダイアログ",
+			"roleAlert":                      "アラート",
+			"roleTable":                      "テーブル",
+			"roleGrid":                       "グリッド",
+			"roleRow":                        "行",
+			"roleColumnHeader":               "列見出し",
+			"roleCell":                       "セル",
+			"roleSpinButton":                 "スピンボタン",
+			"roleListBox":                    "リストボックス",
+			"roleOption":                     "オプション",
+			"roleComboBox":                   "コンボボックス",
+			"roleGroup":                      "グループ",
+			"roleRegion":                     "領域",
+			"roleNavigation":                 "ナビゲーション",
+			"roleTree":                       "ツリー",
+			"roleTreeItem":                   "ツリー項目",
+			"roleToolbar":                    "ツールバー",
+			"statePartiallyChecked":          "一部チェック済み",
+			"stateExpanded":                  "展開",
+			"stateCollapsed":                 "折りたたみ",
+			"statePressed":                   "押下",
+			"stateBusy":                      "処理中",
+			"spokenSeparator":                "、",
 		},
 		AboutApp: func(app string) string {
 			return app + "について"
@@ -268,6 +373,12 @@ func init() {
 		},
 		GuideDrag: func(app string, permission string) string {
 			return app + " を上のリストにドラッグして「" + permission + "」を許可してください。"
+		},
+		RoleHeadingLevel: func(level string) string {
+			return "見出しレベル " + level
+		},
+		StateLevel: func(level string) string {
+			return "レベル " + level
 		},
 	})
 	desktoplocales.Supply("ko", desktoplocales.Translation{
@@ -304,6 +415,45 @@ func init() {
 			"permissionBluetooth":            "Bluetooth",
 			"permissionMediaLibrary":         "미디어 및 Apple Music",
 			"checkForUpdates":                "업데이트 확인…",
+			"cancel":                         "취소",
+			"scanCode":                       "코드 스캔",
+			"takePhoto":                      "사진 찍기",
+			"authSessionDone":                "이제 이 페이지를 닫고 앱으로 돌아가도 됩니다.",
+			"pasteAndMatchStyle":             "붙여넣고 스타일 일치시키기",
+			"startSpeaking":                  "말하기 시작",
+			"stopSpeaking":                   "말하기 중단",
+			"bringAllToFront":                "모두 앞으로 가져오기",
+			"services":                       "서비스",
+			"help":                           "도움말",
+			"roleLink":                       "링크",
+			"roleTab":                        "탭",
+			"roleSearchBox":                  "검색창",
+			"roleStatus":                     "상태",
+			"roleMenu":                       "메뉴",
+			"roleMenuItem":                   "메뉴 항목",
+			"roleDialog":                     "대화상자",
+			"roleAlert":                      "알림",
+			"roleTable":                      "표",
+			"roleGrid":                       "그리드",
+			"roleRow":                        "행",
+			"roleColumnHeader":               "열 머리글",
+			"roleCell":                       "셀",
+			"roleSpinButton":                 "스핀 버튼",
+			"roleListBox":                    "목록 상자",
+			"roleOption":                     "옵션",
+			"roleComboBox":                   "콤보 상자",
+			"roleGroup":                      "그룹",
+			"roleRegion":                     "영역",
+			"roleNavigation":                 "탐색",
+			"roleTree":                       "트리",
+			"roleTreeItem":                   "트리 항목",
+			"roleToolbar":                    "도구 모음",
+			"statePartiallyChecked":          "일부 선택됨",
+			"stateExpanded":                  "확장됨",
+			"stateCollapsed":                 "축소됨",
+			"statePressed":                   "눌림",
+			"stateBusy":                      "처리 중",
+			"spokenSeparator":                ", ",
 		},
 		AboutApp: func(app string) string {
 			return app + "에 관하여"
@@ -316,6 +466,12 @@ func init() {
 		},
 		GuideDrag: func(app string, permission string) string {
 			return app + "을(를) 위의 목록으로 드래그하여 {permission}을(를) 허용하십시오."
+		},
+		RoleHeadingLevel: func(level string) string {
+			return "제목 수준 " + level
+		},
+		StateLevel: func(level string) string {
+			return "수준 " + level
 		},
 	})
 	desktoplocales.Supply("zh-Hant", desktoplocales.Translation{
@@ -352,6 +508,45 @@ func init() {
 			"permissionBluetooth":            "藍牙",
 			"permissionMediaLibrary":         "媒體與 Apple Music",
 			"checkForUpdates":                "檢查更新…",
+			"cancel":                         "取消",
+			"scanCode":                       "掃描代碼",
+			"takePhoto":                      "拍照",
+			"authSessionDone":                "現在可以關閉此頁面並返回 App。",
+			"pasteAndMatchStyle":             "貼上並符合樣式",
+			"startSpeaking":                  "開始朗讀",
+			"stopSpeaking":                   "停止朗讀",
+			"bringAllToFront":                "全部移至最上層",
+			"services":                       "服務",
+			"help":                           "輔助說明",
+			"roleLink":                       "連結",
+			"roleTab":                        "分頁",
+			"roleSearchBox":                  "搜尋框",
+			"roleStatus":                     "狀態",
+			"roleMenu":                       "選單",
+			"roleMenuItem":                   "選單項目",
+			"roleDialog":                     "對話框",
+			"roleAlert":                      "警示",
+			"roleTable":                      "表格",
+			"roleGrid":                       "網格",
+			"roleRow":                        "列",
+			"roleColumnHeader":               "欄標題",
+			"roleCell":                       "儲存格",
+			"roleSpinButton":                 "微調按鈕",
+			"roleListBox":                    "清單框",
+			"roleOption":                     "選項",
+			"roleComboBox":                   "組合方塊",
+			"roleGroup":                      "群組",
+			"roleRegion":                     "區域",
+			"roleNavigation":                 "導覽",
+			"roleTree":                       "樹狀檢視",
+			"roleTreeItem":                   "樹狀項目",
+			"roleToolbar":                    "工具列",
+			"statePartiallyChecked":          "部分勾選",
+			"stateExpanded":                  "已展開",
+			"stateCollapsed":                 "已收合",
+			"statePressed":                   "已按下",
+			"stateBusy":                      "忙碌中",
+			"spokenSeparator":                "，",
 		},
 		AboutApp: func(app string) string {
 			return "關於" + app
@@ -364,6 +559,12 @@ func init() {
 		},
 		GuideDrag: func(app string, permission string) string {
 			return "將 " + app + " 拖移到上方列表以允許「" + permission + "」。"
+		},
+		RoleHeadingLevel: func(level string) string {
+			return level + " 級標題"
+		},
+		StateLevel: func(level string) string {
+			return "第 " + level + " 層"
 		},
 	})
 	mobilelocales.Supply("ja", mobilelocales.Translation{
@@ -418,6 +619,8 @@ func init() {
 			"ok":                 "OK",
 			"installError":       "アップデートをインストールできません",
 			"openPage":           "ページを開く",
+			"updateDevelopment":  "これは開発ビルドです。自動ではアップデートされません。",
+			"updateChannel":      "このビルドはこのアプリではなく、配布元のチャネルを通じてアップデートされます。",
 		},
 		UpdateAvailable: func(app string) string {
 			return app + " の新しいバージョンがあります"
@@ -431,6 +634,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + " をダウンロードまたはインストールできませんでした。代わりにそのページから入手できます。"
 		},
+		UpdateReadyMessage: func(app string) string {
+			return app + " の新しいビルドの準備ができました。再起動すると使用できます。"
+		},
+		UpdateStore: func(store string) string {
+			return "このアプリは " + store + " からインストールされ、アップデートも " + store + " が管理しています。"
+		},
 	})
 	updaterlocales.Supply("ko", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -442,6 +651,8 @@ func init() {
 			"ok":                 "확인",
 			"installError":       "업데이트를 설치할 수 없음",
 			"openPage":           "페이지 열기",
+			"updateDevelopment":  "개발용 빌드이므로 자체적으로 업데이트되지 않습니다.",
+			"updateChannel":      "이 빌드는 이 앱이 아닌 배포 채널을 통해 업데이트됩니다.",
 		},
 		UpdateAvailable: func(app string) string {
 			return app + "의 새 버전을 사용할 수 있습니다"
@@ -455,6 +666,12 @@ func init() {
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + "을(를) 다운로드하거나 설치할 수 없습니다. 대신 해당 페이지에서 받을 수 있습니다."
 		},
+		UpdateReadyMessage: func(app string) string {
+			return app + "의 새 빌드가 준비되었습니다. 다시 시작하면 사용할 수 있습니다."
+		},
+		UpdateStore: func(store string) string {
+			return "이 앱은 " + store + "에서 설치되었으며 업데이트도 " + store + "에서 관리합니다."
+		},
 	})
 	updaterlocales.Supply("zh-Hant", updaterlocales.Translation{
 		Texts: map[string]string{
@@ -466,6 +683,8 @@ func init() {
 			"ok":                 "好",
 			"installError":       "無法安裝更新",
 			"openPage":           "開啟頁面",
+			"updateDevelopment":  "這是開發版本，不會自行更新。",
+			"updateChannel":      "此版本由其發佈管道更新，無法在 App 內更新。",
 		},
 		UpdateAvailable: func(app string) string {
 			return app + " 有新版本可用"
@@ -478,6 +697,12 @@ func init() {
 		},
 		InstallErrorMessage: func(app string, version string) string {
 			return app + " " + version + " 無法下載或安裝，你可以改從它的頁面取得。"
+		},
+		UpdateReadyMessage: func(app string) string {
+			return app + " 的新版本已準備好，重新啟動即可使用。"
+		},
+		UpdateStore: func(store string) string {
+			return "此 App 由 " + store + " 安裝並負責更新。"
 		},
 	})
 }
