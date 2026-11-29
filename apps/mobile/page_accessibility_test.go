@@ -71,6 +71,10 @@ func TestAnIPhonesScreenReaderReachesTheComputerAndPairingPages(t *testing.T) {
 	p := startPhone(t, dir, pairedWith(t, d, dir), onIPhone)
 	p.openComputers()
 	p.app.WaitUntil(wait, func() bool { return p.texts("id:computer-name") == "Studio" })
+	// The status, its note and the service row show once the computer answered, after its name.
+	for _, id := range []string{"id:computer-status", "id:computer-note", "id:computer-service"} {
+		p.app.WaitFor(id, wait)
+	}
 	desktop := p.app.QueryMounted("id:computer-page >> id:computer-card")
 	if len(desktop) == 0 {
 		t.Fatal("the computer's page shows no card")
