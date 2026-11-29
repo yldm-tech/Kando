@@ -171,12 +171,13 @@ func TestPhoneSyncLookUpSharesThePicturesCache(t *testing.T) {
 		q = vocabQuery(item, a.prefs.language, "Hello", "Hello there")
 		a.vocabCache().Put(q, lookup.Entry{Word: "hello", Meaning: "int. 你好"}, time.Now())
 	})
-	if q.Spoken != "ja" || q.Language != "简体中文" {
+	// A film heard in its subtitles' language is explained in the language the settings name, not in that one (paletteAnswerLanguage).
+	if q.Spoken != "ja" || q.Language != "English" {
 		t.Fatalf("the picture's query %+v", q)
 	}
 	req := psync.WordLookup{Library: phoneLibraryID(dir), Film: "yt", Word: "Hello", Line: "Hello there"}
 	e, err := phoneCall(t, a, tt, updates, func(ctx context.Context) (psync.WordEntry, error) { return c.LookUp(ctx, req) })
-	if err != nil || e.Meaning != "int. 你好" || e.Language != "简体中文" || len(*seen) != 0 {
+	if err != nil || e.Meaning != "int. 你好" || e.Language != "English" || len(*seen) != 0 {
 		t.Fatalf("lookup %+v, %v, the AI service asked %d times", e, err, len(*seen))
 	}
 }

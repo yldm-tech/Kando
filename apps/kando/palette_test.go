@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"kando/apps/kando/film"
+	"kando/apps/kando/films"
 	"kando/apps/kando/lines"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/settings"
@@ -867,5 +868,26 @@ func TestPaletteSaysWhatItTakesWhereItOpens(t *testing.T) {
 				t.Fatalf("player footer %q, want one naming %s, in %q", footer, tc.key, tt.Texts())
 			}
 		})
+	}
+}
+
+// The AI service answers the user about a film in the language its subtitles are translated into, and in the settings' target language for a film translated into none, or heard in the language its subtitles are for, which the user is learning: a Japanese film with Japanese subtitles is explained in the user's language. A fix of a film's translation is written in that translation's language whatever.
+func TestTheAnswersLanguageIsOneTheUserReads(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		item        films.Film
+		answer, fix string
+	}{
+		{"translated", films.Film{Language: "English"}, "English", "English"},
+		{"translation failed", films.Film{Language: "English", TranslationErr: "no AI service"}, "简体中文", "简体中文"},
+		{"no language", films.Film{}, "简体中文", "简体中文"},
+		{"heard in its subtitles' language", films.Film{Language: "日本語", SameLanguage: true}, "简体中文", "日本語"},
+	} {
+		if got := paletteAnswerLanguage(tc.item, "简体中文"); got != tc.answer {
+			t.Errorf("%s: answers in %q, want %q", tc.name, got, tc.answer)
+		}
+		if got := filmTranslationLanguage(tc.item, "简体中文"); got != tc.fix {
+			t.Errorf("%s: fixes its translation in %q, want %q", tc.name, got, tc.fix)
+		}
 	}
 }

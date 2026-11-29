@@ -80,7 +80,7 @@ func (a *app) StartCandidates() {
 	}
 	req.Language = a.prefs.language
 	if open {
-		req.Language = paletteAnswerLanguage(item, a.prefs.language)
+		req.Language = filmTranslationLanguage(item, a.prefs.language)
 	}
 	pick.busy = true
 	gen := pick.gen
