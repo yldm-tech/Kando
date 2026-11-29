@@ -303,6 +303,11 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 	// The list glides from a line to the next few and jumps straight to one further away, as a seek lands it. An animated scroll across hundreds of rows sweeps past rows not laid out yet, so the list shows blank for seconds before the line, and with the NSGo this module pins it also stops short of the line (nsgo#2719, fixed in nsgo#2725, which still shows the blank sweep on an iPhone).
 	shown := -1
 	cx.Effect(func() {
+		// Minimized, the player keeps its list, which the mini player's height leaves no room: on an iPhone the list came back at its first lines and stayed there until another line played. So the list jumps to the line again each time the player opens over the app.
+		if p.showing != nil && !p.showing() {
+			shown = -1
+			return
+		}
 		// It follows the line the card shows (play.shown), so a seek to where the film is silent brings the line before it into view, as the card shows it.
 		if i := p.shown.Get(); i >= 0 && !dragging.GetUntracked() {
 			ref.ScrollToIndexAt(i, 0.3, 0, shown >= 0 && i-shown <= glideLines && shown-i <= glideLines)
