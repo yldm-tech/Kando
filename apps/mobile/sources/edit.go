@@ -58,7 +58,7 @@ func EditPage(cx *core.Scope, s *session.Session, id string, back func()) base.N
 		blocks = append(blocks, look.Button{TestID: "source-remove", Kind: look.Danger, Text: func() string { return locales.SourceRemove(cx) }, Disabled: f.saving.Get, OnPress: f.remove})
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: title, TestID: "source-page", Children: []core.Node{
-		core.Scroll{TestID: "source-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardDismissMode: core.KeyboardDismissOnDrag},
+		core.Scroll{TestID: "source-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardDismissMode: core.KeyboardDismissOnDrag, KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
 			Children: []core.Node{core.View{StyleFunc: formColumn(cx), Children: blocks}}},
 	}}, ui.NavHeader{OnBack: back, Scroll: ref})
 }
