@@ -2,6 +2,14 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.10 - 2026-11-30
+
+### Fixes
+
+- Let a tap reach a control while the keyboard shows (#580)
+- Fill the explanation's star once the line is saved (#581)
+- Say a review card's line has no translation rather than show it again (#582)
+
 ## 0.78.9 - 2026-11-30
 
 ### Fixes
