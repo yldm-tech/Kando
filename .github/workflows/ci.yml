@@ -85,13 +85,13 @@ jobs:
           }
           Write-Output "::error::choco could not install ffmpeg"
           exit 1
-      # -timeout stops a test that hangs with the stacks of every goroutine, well before the job's own limit would cancel it without them.
+      # -timeout stops a test that hangs with the stacks of every goroutine, well before the job's own limit would cancel it without them. apps/kando alone takes 150 to 270s on the macOS runners, so 5m cut a slow but healthy run short.
       - name: Test
         shell: bash
         env:
           KANDO_REQUIRE_FFMPEG: ${{ matrix.ffmpeg }}
           TEST_PKGS: ${{ matrix.pkgs || env.PKGS }}
-        run: go test -timeout 5m $TEST_PKGS
+        run: go test -timeout 10m $TEST_PKGS
       # The script plugins' runtime (apps/kando/plugins/script, the official plugins and the app's TestPlugin* end to end) once more on Windows, uncached: its time budgets, watchdog and in-flight marks were measured on Linux and macOS only (docs/plugin-system.md 15, P3.0), and the Test step above may answer them from the test cache, so a pass here is always a run on Windows.
       - name: Plugin runtime
         if: runner.os == 'Windows'

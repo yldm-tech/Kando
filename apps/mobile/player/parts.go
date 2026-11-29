@@ -303,7 +303,8 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 	// The list glides from a line to the next few and jumps straight to one further away, as a seek lands it. An animated scroll across hundreds of rows sweeps past rows not laid out yet, so the list shows blank for seconds before the line, and with the NSGo this module pins it also stops short of the line (nsgo#2719, fixed in nsgo#2725, which still shows the blank sweep on an iPhone).
 	shown := -1
 	cx.Effect(func() {
-		if i := p.current.Get(); i >= 0 && !dragging.GetUntracked() {
+		// It follows the line the card shows (play.shown), so a seek to where the film is silent brings the line before it into view, as the card shows it.
+		if i := p.shown.Get(); i >= 0 && !dragging.GetUntracked() {
 			ref.ScrollToIndexAt(i, 0.3, 0, shown >= 0 && i-shown <= glideLines && shown-i <= glideLines)
 			shown = i
 		}
@@ -340,7 +341,8 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 				c := cue()
 				return kcore.CueLines(p.mode.Get(), kcore.SubOriginalFirst, c.Translation, c.Original)
 			}, slices.Equal[[]kcore.CueLine])
-			playing := func() bool { return p.current.Get() == row.Index() }
+			// The line marked is the one the card shows (play.shown): the line playing, else, between two lines, the last one heard, so the list keeps its place where the film is silent rather than letting go of it until the next line.
+			playing := func() bool { return p.shown.Get() == row.Index() }
 			looped := func() bool { return p.loop.Get() == row.Index() }
 			saved := func() bool { return p.isSaved(row.Index()) }
 			body := core.Dynamic(func(cx *core.Scope) core.Node {
@@ -372,7 +374,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 					st := core.Style{Active: &core.Style{Background: colors.Pressed()}}
 					if playing() {
 						st.Background = theme.PlayerInk.Faded(0.13)
-					} else if c := p.current.Get(); c >= 0 && row.Index() < c {
+					} else if c := p.shown.Get(); c >= 0 && row.Index() < c {
 						st.Opacity = core.Alpha(0.5)
 					}
 					return st
@@ -393,5 +395,11 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 					}},
 				}}
 		}}
-	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerLines(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, Padding: core.Edges{Top: 6}}, Children: []core.Node{empty, list}}
+	// The list is built once the lines are read, starting at the line the card shows: the lines are read on another goroutine (play.cues), and a scroll to the line asked for while the list has none of them yet can leave a long film's list at its first lines on an iPhone until the next line plays.
+	shownList := core.Show{When: func() bool { _, ok := p.cues.Get(); return ok }, Then: func(cx *core.Scope) core.Node {
+		l := list
+		l.InitialScrollIndex = max(core.Untracked(cx, p.shown.Get), 0)
+		return l
+	}}
+	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerLines(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, Padding: core.Edges{Top: 6}}, Children: []core.Node{empty, shownList}}
 }
