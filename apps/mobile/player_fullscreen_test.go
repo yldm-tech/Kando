@@ -101,6 +101,28 @@ func TestOnASmallPhoneTheListOfLinesScrolls(t *testing.T) {
 	p.app.WaitUntil(wait, func() bool { return p.app.Find("id:player-lines").Offset.Y > 0 })
 }
 
+// A seek to where the film is silent brings the line before it into view, as the card shows it: past the end of the last line, a small phone's list scrolls down to it.
+func TestTheListOfLinesFollowsTheCardIntoASilence(t *testing.T) {
+	p := openPlayerOf(t, 375, 667, videoSizes["16:9"])
+	if got := p.app.Find("id:player-lines").Offset.Y; got != 0 {
+		t.Fatalf("the list opens scrolled %v", got)
+	}
+	p.at(9500 * time.Millisecond)
+	p.app.WaitUntil(wait, func() bool { return p.app.Find("id:player-lines").Offset.Y > 0 })
+	marked := 0
+	for i, r := range p.app.Query("id:player-line") {
+		if r.Props.Selected {
+			marked++
+			if got := p.texts(fmt.Sprintf("id:player-line >> nth=%d", i)); !strings.Contains(got, "See you.") {
+				t.Errorf("the line marked after the last one ends reads %q", got)
+			}
+		}
+	}
+	if marked != 1 {
+		t.Fatalf("%d lines marked after the last one ends, want 1", marked)
+	}
+}
+
 // A video near square, as a dance filmed upright and cropped to 828×720, keeps its full screen upright: on its side it would hardly grow, and it reads as upright. From 4:3 on, full screen turns the phone sideways.
 func TestFullScreenKeepsANearSquareVideoUpright(t *testing.T) {
 	p := openPlayerOf(t, 390, 844, core.Size{Width: 828, Height: 720})
