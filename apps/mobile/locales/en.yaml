@@ -2252,7 +2252,16 @@ reviewEnd:
   description: "Spoken name of the × at the review's top, which leaves it."
 reviewFlipHint:
   message: "Think about what it means in this line, then tap to flip"
-  description: "At the bottom of a review card's front."
+  description: "At the bottom of a review card's front, for a word: the word is shown in the line it came from."
+reviewFlipHintLine:
+  message: "Think about what this line means, then tap to flip"
+  description: "At the bottom of a review card's front, for a saved line."
+reviewNoTranslation:
+  message: "This line has no translation yet"
+  description: "On the back of a review card for a saved line whose film was not translated and which has no note, where the translation would be."
+reviewNoMeaning:
+  message: "This word has no meaning yet"
+  description: "On the back of a review card for a word that has no meaning and no line translation, where the meaning would be."
 reviewKnown:
   message: "{count, plural, =1 {Got it · tomorrow} one {Got it · in # day} other {Got it · in # days}}"
   description: "Review button: the learner knew it; it comes back in so many days."

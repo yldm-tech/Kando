@@ -1658,6 +1658,9 @@ const (
 	textReviewDoneTitle
 	textReviewEnd
 	textReviewFlipHint
+	textReviewFlipHintLine
+	textReviewNoTranslation
+	textReviewNoMeaning
 	textReviewShow
 	textReviewTitle
 	textRevokedFilmsStay
@@ -2316,6 +2319,9 @@ var keyOfText = [numTexts]string{
 	"reviewDoneTitle",
 	"reviewEnd",
 	"reviewFlipHint",
+	"reviewFlipHintLine",
+	"reviewNoTranslation",
+	"reviewNoMeaning",
 	"reviewShow",
 	"reviewTitle",
 	"revokedFilmsStay",
@@ -2972,6 +2978,9 @@ var textsEn = i18n.NewTexts(""+
 	"Today’s review is done"+
 	"End review"+
 	"Think about what it means in this line, then tap to flip"+
+	"Think about what this line means, then tap to flip"+
+	"This line has no translation yet"+
+	"This word has no meaning yet"+
 	"Show the answer"+
 	"Review"+
 	"The films saved on this device stay, and still play offline."+
@@ -3625,6 +3634,9 @@ var textsEn = i18n.NewTexts(""+
 		24,
 		10,
 		56,
+		50,
+		32,
+		28,
 		15,
 		6,
 		60,
@@ -4281,6 +4293,9 @@ var textsJa = i18n.NewTexts(""+
 	"今日の復習が終わりました"+
 	"復習を終える"+
 	"このセリフでの意味を考えてから、タップして裏返す"+
+	"このセリフの意味を考えてから、タップして裏返す"+
+	"このセリフにはまだ訳がありません"+
+	"この単語にはまだ意味がありません"+
 	"答えを見る"+
 	"復習"+
 	"この端末に保存した動画はそのまま残り、オフラインでも再生できます。"+
@@ -4934,6 +4949,9 @@ var textsJa = i18n.NewTexts(""+
 		36,
 		18,
 		72,
+		69,
+		48,
+		48,
 		15,
 		6,
 		99,
@@ -5590,6 +5608,9 @@ var textsKo = i18n.NewTexts(""+
 	"오늘 복습을 마쳤어요"+
 	"복습 끝내기"+
 	"이 대사에서 무슨 뜻인지 생각해 본 뒤 탭해서 뒤집으세요"+
+	"이 대사가 무슨 뜻인지 생각해 본 뒤 탭해서 뒤집으세요"+
+	"이 대사는 아직 번역이 없습니다"+
+	"이 단어는 아직 뜻이 없습니다"+
 	"정답 보기"+
 	"복습"+
 	"이 기기에 저장한 영상은 그대로 남아 오프라인에서도 재생돼요."+
@@ -6243,6 +6264,9 @@ var textsKo = i18n.NewTexts(""+
 		29,
 		16,
 		77,
+		74,
+		43,
+		40,
 		13,
 		6,
 		86,
@@ -6899,6 +6923,9 @@ var textsZhHans = i18n.NewTexts(""+
 	"今天的复习完成了"+
 	"结束复习"+
 	"想想它在这句里的意思，再点一下翻面"+
+	"想想这句的意思，再点一下翻面"+
+	"这句还没有译文"+
+	"这个词还没有释义"+
 	"看答案"+
 	"复习"+
 	"存到这台设备上的影片都还在，离线也能播放。"+
@@ -7552,6 +7579,9 @@ var textsZhHans = i18n.NewTexts(""+
 		24,
 		12,
 		51,
+		42,
+		21,
+		24,
 		9,
 		6,
 		63,
@@ -8208,6 +8238,9 @@ var textsZhHant = i18n.NewTexts(""+
 	"今天的複習完成了"+
 	"結束複習"+
 	"想想它在這句裡的意思，再點一下翻面"+
+	"想想這句的意思，再點一下翻面"+
+	"這句還沒有譯文"+
+	"這個詞還沒有釋義"+
 	"看答案"+
 	"複習"+
 	"存到這台裝置上的影片都還在，離線也能播放。"+
@@ -8861,6 +8894,9 @@ var textsZhHant = i18n.NewTexts(""+
 		24,
 		12,
 		51,
+		42,
+		21,
+		24,
 		9,
 		6,
 		63,
@@ -20410,11 +20446,38 @@ func (msgs Messages) ReviewEnd() string { return msgs.text(textReviewEnd) }
 // ReviewFlipHint says "Think about what it means in this line, then tap to flip"
 // in the language the app shows under cx.
 //
-// At the bottom of a review card's front.
+// At the bottom of a review card's front, for a word: the word is shown in the line it came from.
 func ReviewFlipHint(cx *core.Scope) string { return For(cx).ReviewFlipHint() }
 
 // ReviewFlipHint is the package's ReviewFlipHint in the language of msgs.
 func (msgs Messages) ReviewFlipHint() string { return msgs.text(textReviewFlipHint) }
+
+// ReviewFlipHintLine says "Think about what this line means, then tap to flip"
+// in the language the app shows under cx.
+//
+// At the bottom of a review card's front, for a saved line.
+func ReviewFlipHintLine(cx *core.Scope) string { return For(cx).ReviewFlipHintLine() }
+
+// ReviewFlipHintLine is the package's ReviewFlipHintLine in the language of msgs.
+func (msgs Messages) ReviewFlipHintLine() string { return msgs.text(textReviewFlipHintLine) }
+
+// ReviewNoTranslation says "This line has no translation yet"
+// in the language the app shows under cx.
+//
+// On the back of a review card for a saved line whose film was not translated and which has no note, where the translation would be.
+func ReviewNoTranslation(cx *core.Scope) string { return For(cx).ReviewNoTranslation() }
+
+// ReviewNoTranslation is the package's ReviewNoTranslation in the language of msgs.
+func (msgs Messages) ReviewNoTranslation() string { return msgs.text(textReviewNoTranslation) }
+
+// ReviewNoMeaning says "This word has no meaning yet"
+// in the language the app shows under cx.
+//
+// On the back of a review card for a word that has no meaning and no line translation, where the meaning would be.
+func ReviewNoMeaning(cx *core.Scope) string { return For(cx).ReviewNoMeaning() }
+
+// ReviewNoMeaning is the package's ReviewNoMeaning in the language of msgs.
+func (msgs Messages) ReviewNoMeaning() string { return msgs.text(textReviewNoMeaning) }
 
 // ReviewKnown says "{count, plural, =1 {Got it · tomorrow} one {Got it · in # day} other {Got it · in # days}}"
 // in the language the app shows under cx.
