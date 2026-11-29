@@ -377,11 +377,7 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 	f, _ := p.s.LinesFilm(p.key)
 	count := func() int {
 		x := l()
-		cut := make([][]kcore.WordToken, 0, len(p.list()))
-		for _, c := range p.list() {
-			cut = append(cut, p.tokens(c.Original))
-		}
-		return timesSaid(cut, x.word, x.entry.Word)
+		return p.timesSaid(x.word, x.entry.Word)
 	}
 	speak := func() {
 		x := l()

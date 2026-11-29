@@ -112,6 +112,8 @@ type play struct {
 	cut *core.Signal[int]
 	// recut is set while a cut of the lines again is posted (cutAgain), so the lines waiting for a dictionary, however many, are cut again once.
 	recut atomic.Bool
+	// said is how many times the film's lines say each word, by its key (kstudy.WordKey): the Words tab's counts. The lines are cut on a goroutine of their own, as cutting a whole film's Japanese and Chinese by dictionary takes a while (a quarter of a second on an iPhone XR), and again once a dictionary is read (cut).
+	said *core.Resource[map[string]int]
 }
 
 // say shows title in a toast in place of the last one of kind, as a line saved and then taken back says only the latter: the toast's ID is its kind, so one still showing takes the new title.
@@ -171,6 +173,13 @@ func newPlay(cx *core.Scope, s *session.Session, key string) *play {
 		list, _ := p.cues.Get()
 		return corrected(list, s.Corrections(key))
 	}, slices.Equal[[]cues.Cue])
+	type saidFrom struct {
+		lines []cues.Cue
+		cut   int
+	}
+	p.said = core.NewResource(cx, func() (saidFrom, bool) { return saidFrom{p.list(), p.cut.Get()}, true }, func(ctx context.Context, from saidFrom, _ core.ResourceInfo) (map[string]int, error) {
+		return wordCounts(ctx, from.lines, p.cutAgain)
+	})
 	p.marks = core.NewMemoFunc(cx, func() [][]sync.Mark {
 		m, ok := s.FilmMarks(key)
 		if !ok || s.Prefs().Subtitles.NoMarks {
