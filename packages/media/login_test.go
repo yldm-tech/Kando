@@ -318,6 +318,20 @@ func TestDownloadReportsALinkThatIsGone(t *testing.T) {
 	}
 }
 
+// A yt-dlp too old for YouTube's JavaScript challenge fails without the sign-in too, with "The page needs to be reloaded"; the error is then the outdated yt-dlp's, which an update mends, not the browser's sign-in, which would fail as well.
+func TestDownloadReportsAnOutdatedYtDlpRatherThanTheSignIn(t *testing.T) {
+	outdated := "WARNING: [youtube] jNQXAC9IVRw: n challenge solving failed: Some formats may be missing.\nERROR: [youtube] jNQXAC9IVRw: The page needs to be reloaded.\n"
+	tool, runs := signedOutYTDLP(t, "errors/cookies-chrome-missing.stderr", fakeTool{Stderr: outdated, Exit: 1})
+	tools := Tools{YTDLP: tool, OutputDir: t.TempDir(), DownloadTemp: t.TempDir(), Cookies: "chrome", Deno: "/opt/deno"}
+	_, err := tools.Download(context.Background(), "https://www.youtube.com/watch?v=jNQXAC9IVRw")
+	if got := ClassifyDownload(fmt.Sprint(err)); got != core.FailOutdated {
+		t.Fatalf("kind %q of %v, want an outdated yt-dlp", got, err)
+	}
+	if n := countRuns(t, runs); n != 2 {
+		t.Fatalf("yt-dlp ran %d times", n)
+	}
+}
+
 // Only a sign-in yt-dlp could not read is tried again without it: a failure of the video, or a Keychain that kept the key, which yt-dlp goes on without, runs yt-dlp once.
 func TestDownloadDoesNotRetryOtherFailures(t *testing.T) {
 	for _, stderr := range []string{"errors/private-youtube.stderr", "errors/network-dns.stderr", "login/chrome-keychain-denied.stderr"} {
