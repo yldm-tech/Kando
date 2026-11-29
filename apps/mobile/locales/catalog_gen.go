@@ -365,17 +365,44 @@ func init() {
 	})
 	mobilelocales.Supply("ja", mobilelocales.Translation{
 		Texts: map[string]string{
-			"tabBadgeNew": "新着あり",
+			"tabBadgeNew":   "新着あり",
+			"shareTooLarge": "一度に共有する量が多すぎます。数を減らすか、小さい項目を共有してください。",
+			"shareDone":     "完了",
+			"shareCancel":   "キャンセル",
+		},
+		ShareSaved: func(app string) string {
+			return "保存しました。" + app + " を開いて続けてください。"
+		},
+		ShareFailed: func(app string) string {
+			return app + " で受け取れませんでした。もう一度共有してください。"
 		},
 	})
 	mobilelocales.Supply("ko", mobilelocales.Translation{
 		Texts: map[string]string{
-			"tabBadgeNew": "새 항목 있음",
+			"tabBadgeNew":   "새 항목 있음",
+			"shareTooLarge": "한 번에 공유하기에는 너무 많습니다. 항목 수를 줄이거나 더 작은 항목을 공유하세요.",
+			"shareDone":     "완료",
+			"shareCancel":   "취소",
+		},
+		ShareSaved: func(app string) string {
+			return "저장했습니다. " + app + "을(를) 열어 계속하세요."
+		},
+		ShareFailed: func(app string) string {
+			return app + "에서 받지 못했습니다. 다시 공유해 보세요."
 		},
 	})
 	mobilelocales.Supply("zh-Hant", mobilelocales.Translation{
 		Texts: map[string]string{
-			"tabBadgeNew": "有新內容",
+			"tabBadgeNew":   "有新內容",
+			"shareTooLarge": "一次分享的內容太多。請分享較少或較小的項目。",
+			"shareDone":     "完成",
+			"shareCancel":   "取消",
+		},
+		ShareSaved: func(app string) string {
+			return "已儲存。開啟" + app + "即可繼續。"
+		},
+		ShareFailed: func(app string) string {
+			return app + "沒能收到這些內容，請再分享一次。"
 		},
 	})
 	updaterlocales.Supply("ja", updaterlocales.Translation{

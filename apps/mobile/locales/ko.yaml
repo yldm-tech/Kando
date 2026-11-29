@@ -991,3 +991,8 @@ github.com/nsgo-dev/nsgo/updater/locales:
   openPage: "페이지 열기"
 github.com/nsgo-dev/nsgo/mobile/locales:
   tabBadgeNew: "새 항목 있음"
+  shareSaved: "저장했습니다. {app}을(를) 열어 계속하세요."
+  shareFailed: "{app}에서 받지 못했습니다. 다시 공유해 보세요."
+  shareTooLarge: "한 번에 공유하기에는 너무 많습니다. 항목 수를 줄이거나 더 작은 항목을 공유하세요."
+  shareDone: "완료"
+  shareCancel: "취소"
