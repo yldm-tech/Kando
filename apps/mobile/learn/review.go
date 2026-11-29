@@ -259,7 +259,13 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 				}},
 			}},
 			core.View{Style: core.Style{FlexGrow: 1}},
-			core.Text{TestID: "review-hint", ContentFunc: func() string { return locales.ReviewFlipHint(cx) }, Style: look.Caption.Merge(center).Merge(core.Style{Padding: core.Edges{Right: 24, Bottom: 24, Left: 24}}),
+			// A word is thought of in the line it came from, a line as a whole.
+			core.Text{TestID: "review-hint", ContentFunc: func() string {
+				if item().Kind == learning.Line {
+					return locales.ReviewFlipHintLine(cx)
+				}
+				return locales.ReviewFlipHint(cx)
+			}, Style: look.Caption.Merge(center).Merge(core.Style{Padding: core.Edges{Right: 24, Bottom: 24, Left: 24}}),
 				StyleFunc: ui.Colored(func() core.Color { return theme.TabInactive })},
 		}}
 	line := func(id string, style core.Style, alpha float32, get func(learning.Item) string) core.Node {
@@ -286,6 +292,15 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 					line("review-meaning", core.Style{FontSize: 26, LineHeight: 34, FontWeight: core.FontWeightBold}, 1, func(it learning.Item) string { return it.Meaning }),
 					line("review-context-translation", core.Style{FontSize: 15, LineHeight: 22}, 0.7, func(it learning.Item) string { return it.ContextTranslation }),
 					line("review-note", core.Style{FontSize: 15, LineHeight: 22}, 0.7, func(it learning.Item) string { return it.Note }),
+					// A line saved from a film not translated, with no note, has nothing to turn over to but itself: the back says so rather than show the front again as if it were the answer.
+					core.Show{When: func() bool { it := item(); return it.Meaning == "" && it.ContextTranslation == "" && it.Note == "" }, Then: func(cx *core.Scope) core.Node {
+						return core.Text{TestID: "review-no-meaning", ContentFunc: func() string {
+							if item().Kind == learning.Line {
+								return locales.ReviewNoTranslation(cx)
+							}
+							return locales.ReviewNoMeaning(cx)
+						}, Style: core.Style{FontSize: 15, LineHeight: 22}.Merge(center), StyleFunc: func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.55)} }}
+					}},
 					core.Show{When: has(func(it learning.Item) string { return it.Title }), Then: func(cx *core.Scope) core.Node {
 						return core.View{TestID: "review-film", Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
 							thumb(cx, s, item),

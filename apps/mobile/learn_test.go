@@ -79,6 +79,30 @@ func reviewOf(t *testing.T, d *synctest.Desktop, kind, id string) sync.Review {
 	return rv
 }
 
+// A line saved from a film that was not translated, with no note, asks for the line's meaning on its front and says on its back that it has no translation yet, rather than show the line again as if it were the answer; a word asks for its meaning in its line.
+func TestReviewOfALineWithNoTranslationSaysSo(t *testing.T) {
+	d := newDesktop(t)
+	due := sync.Review{Due: now().Add(-time.Hour)}
+	d.SetState("lib", now().Add(-time.Hour), sync.Record{Kind: sync.KindLine, ID: "l-bare", Film: "f1", Fields: map[string]sync.Field{
+		sync.FieldOriginal: field("目覚めてからも長く残る"), sync.FieldTitle: field("Morning Talk"),
+		sync.FieldStartMS: field(5000), sync.FieldEndMS: field(6500), sync.FieldSavedAt: field(now().Add(-time.Hour)), sync.FieldReview: field(due),
+	}})
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	p.waitLearned(store.DesktopID(d.Fingerprint))
+	p.openTab(learnTab, msgs.LearnTitle())
+	p.app.WaitUntil(wait, func() bool { return p.texts("id:learn-review-title") == msgs.LearnReviewDue(1) })
+	p.app.Press("id:learn-review-start")
+	p.app.WaitFor("id:review-page", wait)
+	if got, want := p.texts("id:review-hint"), msgs.ReviewFlipHintLine(); got != want {
+		t.Errorf("a line's card asks %q, want %q", got, want)
+	}
+	p.app.Press("id:review-show")
+	if got, want := p.texts("id:review-no-meaning"), msgs.ReviewNoTranslation(); got != want {
+		t.Errorf("the back of a line with no translation says %q, want %q", got, want)
+	}
+}
+
 // The Learn tab reads the computer's words and lines, reviews those due a card at a time, the one not known coming back at the end, and the computer takes the new schedules.
 func TestLearnReviewsTheComputersWordsAndLines(t *testing.T) {
 	d := studyDesktop(t)
@@ -102,6 +126,9 @@ func TestLearnReviewsTheComputersWordsAndLines(t *testing.T) {
 	if p.app.Exists("id:review-meaning") {
 		t.Fatal("the meaning shows before it was asked for")
 	}
+	if got, want := p.texts("id:review-hint"), msgs.ReviewFlipHint(); got != want {
+		t.Errorf("a word's card asks %q, want %q", got, want)
+	}
 	if !p.app.Find("id:review-known").Props.Disabled {
 		t.Fatal("the grades can be given before the answer shows")
 	}
@@ -120,9 +147,15 @@ func TestLearnReviewsTheComputersWordsAndLines(t *testing.T) {
 	if got := p.texts("id:review-text"); got != "Fine, thanks." {
 		t.Fatalf("the second card shows %q", got)
 	}
+	if got, want := p.texts("id:review-hint"), msgs.ReviewFlipHintLine(); got != want {
+		t.Errorf("a line's card asks %q, want %q", got, want)
+	}
 	p.app.Press("id:review-show")
 	if got := p.texts("id:review-note"); got != "a polite answer" {
 		t.Errorf("the line's note shows %q", got)
+	}
+	if p.app.Exists("id:review-no-meaning") {
+		t.Error("a line with a translation and a note says it has none")
 	}
 	p.app.Press("id:review-known")
 	// The word not known comes back.
