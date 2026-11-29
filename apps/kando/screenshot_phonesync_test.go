@@ -16,11 +16,19 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
-// TestScreenshotsPhoneSync renders what the desktop shows of the paired phones (screenshot_helpers_test.go): the library offering to continue The Tide Pools of Monterey (j8) where an iPhone left it at 2:05 ten minutes ago, the hero naming the iPhone (phone-handoff); Ocean Currents Explained (j6) paused on the iPhone, with 在这台电脑上继续 (queue-paused-on-phone); and Settings › 手机同步 with an iPhone online, and an iPad made read-only (settings-phone-devices), the pairing code with the storage relay on, its QR code carrying the code's pairing mailbox (settings-phone-pair-away), and further down the learning records synced, a translation and a note in conflict, and what the phones did (settings-phone-conflicts); and the storage relay on through an R2 bucket that answers (settings-phone-relay), 看懂托管 offered without Kando Plus (settings-phone-relay-hosted-noplus) and in use with it (settings-phone-relay-hosted), with what the films take there, a video going up, two watched ones to clean up and an S3 bucket to move to (settings-phone-storage). No server starts: the scenes set what a running server and the ledger of the open library would hold.
+// TestScreenshotsPhoneSync renders what the desktop shows of the paired phones (screenshot_helpers_test.go): an iPhone having left The Tide Pools of Monterey (j8) at 2:05 ten minutes ago, which the hero offers to continue, naming the iPhone (phone-handoff), and which the list, with no hero, offers in the bar over it (phone-handoff-list); Ocean Currents Explained (j6) paused on the iPhone, with 在这台电脑上继续 (queue-paused-on-phone); and Settings › 手机同步 with an iPhone online, and an iPad made read-only (settings-phone-devices), the pairing code with the storage relay on, its QR code carrying the code's pairing mailbox (settings-phone-pair-away), and further down the learning records synced, a translation and a note in conflict, and what the phones did (settings-phone-conflicts); and the storage relay on through an R2 bucket that answers (settings-phone-relay), 看懂托管 offered without Kando Plus (settings-phone-relay-hosted-noplus) and in use with it (settings-phone-relay-hosted), with what the films take there, a video going up, two watched ones to clean up and an S3 bucket to move to (settings-phone-storage). No server starts: the scenes set what a running server and the ledger of the open library would hold.
 func TestScreenshotsPhoneSync(t *testing.T) {
 	f := newScreenshotFixture(t)
 	f.shoot(t, "phone-handoff", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
 		shotPhoneLinked(a, f.job(t, "j8").VideoPath)
+		refresh(tt, a)
+		if tt.Exists("id:films-handoff") {
+			t.Fatalf("the bar offers what the hero offers: %q", tt.Texts())
+		}
+	})
+	f.shoot(t, "phone-handoff-list", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
+		shotPhoneLinked(a, f.job(t, "j8").VideoPath)
+		tt.Press("id:films-view-list")
 		refresh(tt, a)
 		if !tt.Exists("id:films-handoff") {
 			t.Fatalf("no offer to continue: %q", tt.Texts())

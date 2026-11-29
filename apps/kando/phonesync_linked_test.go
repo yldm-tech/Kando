@@ -122,7 +122,7 @@ func TestPhoneSyncReadOnlySwitchRefusesThePhonesWrites(t *testing.T) {
 	}
 }
 
-// Where a phone leaves a film, the library offers to continue it here, the hero names the phone, and the page lists it; 从 m:ss 接着看 opens the film there, and × closes the offer until a phone leaves a film again.
+// Where a phone leaves a film, the library offers to continue it here, the hero names the phone, and the page lists it; 从 m:ss 接着看 opens the film there, and × closes the offer until a phone leaves a film again. While the hero itself offers that film from where the phone left it, the bar would only say it again, so it shows where there is no hero, as in the list.
 func TestPhoneSyncOffersToContinueWhereAPhoneLeftAFilm(t *testing.T) {
 	a, p, dir, talk, c, clock := phoneStateLibrary(t)
 	m := testlocale.Messages()
@@ -143,11 +143,16 @@ func TestPhoneSyncOffersToContinueWhereAPhoneLeftAFilm(t *testing.T) {
 		refresh(p.tt, a)
 	}
 	leave(125000)
-	if !p.tt.Exists("id:films-handoff") || !hasText(p.tt, m.FilmsHandoff("Evan's iPhone", "Rust Talk", "2:05")) || !hasText(p.tt, m.FilmsHandoffResume("2:05")) {
-		t.Fatalf("no offer to continue: %q", p.tt.Texts())
-	}
 	if !hasText(p.tt, m.FilmsHeroKickerContinueOn("Evan's iPhone")) {
 		t.Fatalf("the hero does not name the phone: %q", p.tt.Texts())
+	}
+	if p.tt.Exists("id:films-handoff") {
+		t.Fatal("the bar offers the film the hero already offers from where the phone left it")
+	}
+	p.tt.Press("id:films-view-list")
+	refresh(p.tt, a)
+	if !p.tt.Exists("id:films-handoff") || !hasText(p.tt, m.FilmsHandoff("Evan's iPhone", "Rust Talk", "2:05")) || !hasText(p.tt, m.FilmsHandoffResume("2:05")) {
+		t.Fatalf("no offer to continue in the list: %q", p.tt.Texts())
 	}
 	if a.phone.activity[0].Kind != settings.ActivityPosition || a.phone.activity[0].Position != 125*time.Second || a.phone.activity[0].Device != "Evan's iPhone" {
 		t.Fatalf("activity %+v", a.phone.activity)
