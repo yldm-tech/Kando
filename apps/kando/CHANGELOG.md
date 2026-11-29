@@ -2,6 +2,20 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.7 - 2026-11-29
+
+### Fixes
+
+- Report an outdated yt-dlp rather than the unread sign-in (#558)
+- Count a film left within 3 seconds of its end as watched on the phone too (#564)
+- Dismiss the keyboard when a sheet closes (#560)
+- Show what a paused job reached, and call a paused queue paused (#561)
+- Keep the port phones were paired with when it is briefly taken (#559)
+- Explain a film heard in its subtitles' language in the user's language (#563)
+- Keep the line list on the line the card shows (#569)
+- Count a film's words off the UI goroutine (#567)
+- Translate NSGo's own strings for zh-Hant, ja and ko (#566)
+
 ## 0.78.6 - 2026-11-29
 
 ### Fixes
