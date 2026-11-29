@@ -177,7 +177,7 @@ func summary(cx *core.Scope, s *session.Session, desktop string) string {
 		return locales.JobsRelayed(cx, queueSummary(cx, q))
 	}
 	// The computer does the work, so the phone need not stay awake while it does.
-	if active, _ := counts(q); active > 0 {
+	if active, _, _ := counts(q); active > 0 {
 		return locales.JobsLockPhone(cx, queueSummary(cx, q))
 	}
 	return queueSummary(cx, q)
@@ -215,22 +215,24 @@ func StorageFailure(cx *core.Scope, f sync.RelayFailure, desktop string) string 
 	return ""
 }
 
-// counts is how many of q's jobs run, wait or are paused, and how many failed.
-func counts(q session.Queue) (active, failed int) {
+// counts is how many of q's jobs run or wait, how many a phone paused, and how many failed. A paused job is not counted as processing: the computer does nothing with it until it is let go on.
+func counts(q session.Queue) (active, paused, failed int) {
 	for _, j := range q.Jobs {
 		switch j.State {
-		case sync.JobRunning, sync.JobWaiting, sync.JobPaused:
+		case sync.JobRunning, sync.JobWaiting:
 			active++
+		case sync.JobPaused:
+			paused++
 		case sync.JobFailed:
 			failed++
 		}
 	}
-	return active, failed
+	return active, paused, failed
 }
 
-// queueSummary is what a computer's queue is doing: how many jobs run or wait, and how many failed.
+// queueSummary is what a computer's queue is doing: how many jobs run or wait, and how many failed; with none running or waiting, how many a phone paused, unless some failed, which need the user first.
 func queueSummary(cx *core.Scope, q session.Queue) string {
-	active, failed := counts(q)
+	active, paused, failed := counts(q)
 	switch {
 	case active > 0 && failed > 0:
 		return locales.JobsActiveFailed(cx, active, failed)
@@ -238,6 +240,8 @@ func queueSummary(cx *core.Scope, q session.Queue) string {
 		return locales.JobsActive(cx, active)
 	case failed > 0:
 		return locales.JobsFailedCount(cx, failed)
+	case paused > 0:
+		return locales.JobsPausedCount(cx, paused)
 	}
 	return locales.JobsIdle(cx)
 }

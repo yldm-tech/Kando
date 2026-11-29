@@ -31,6 +31,13 @@ func JobOf(job core.Job, facts JobFacts) psync.Job {
 	switch job.Stage {
 	case core.StageQueued:
 		out.State = psync.JobWaiting
+		// A job paused after its download keeps its video, and one paused after its transcription the speech it heard too (core.Job.Transcribed): run again, it goes on from there, so those steps show done, as its card did before the pause.
+		switch {
+		case job.VideoPath != "" && job.Transcribed:
+			at = 2
+		case job.VideoPath != "":
+			at = 1
+		}
 	case core.StageDownloading:
 		out.State, at = psync.JobRunning, 0
 	case core.StageTranscribing:
