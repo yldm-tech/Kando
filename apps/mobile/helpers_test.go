@@ -31,11 +31,12 @@ var msgs = locales.In(lang)
 // wait is how long a step waits for what a goroutine posts back: a request to the desktop on loopback, or the disk. Under the race detector, which runs the package for ten minutes on a busy CI machine, it is raceWaits times as long, so a slow step is not taken for a stuck one.
 const wait = 10 * time.Second * raceWaits
 
-// relayEvery is how often the tests' phones read a computer's state.json through its storage relay, away from its network.
-const relayEvery = 50 * time.Millisecond
+// relayEvery is how often the tests' phones read a computer's state.json through its storage relay, away from its network. Each turn posts what it read, and a step waits for a turn in which nothing was posted (nsgotest's Settle): under the race detector a commit of a page as full as the player's takes some 30ms, so a turn every 50ms would leave a step no quiet turn to end on, and it would wait until the package times out. It is raceWaits times as long there.
+// TODO(nsgo#2763): once a step's Settle is bounded, a turn every 50ms no longer holds it, and relayEvery and watchEvery need not grow under the race detector. https://github.com/nsgo-dev/nsgo/issues/2763
+const relayEvery = 50 * time.Millisecond * raceWaits
 
-// watchEvery is how often the tests' players tell a computer where a film being made is watched.
-const watchEvery = 50 * time.Millisecond
+// watchEvery is how often the tests' players tell a computer where a film being made is watched, raceWaits times as long under the race detector, as relayEvery is.
+const watchEvery = 50 * time.Millisecond * raceWaits
 
 // now is the clock the tests' sessions date pairings and downloads by.
 func now() time.Time { return time.Date(2026, 11, 17, 9, 0, 0, 0, time.UTC) }
