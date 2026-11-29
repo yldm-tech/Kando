@@ -36,8 +36,8 @@ type Listing struct {
 	Libraries []Library
 }
 
-// Load reads what the computer c serves: its libraries (including locked password-protected ones on desktops that support sync.WithLocked), the films of each unlocked library, those being made among them (sync.Film.Making), and, where it serves protocol v2's learning state, where they were left, device being the ID it paired this phone under. A library the computer no longer serves, as one locked meanwhile, is left out; any other failure fails the listing. A computer that serves no learning state lists no positions.
-func Load(ctx context.Context, c *sync.Client, device string) (Listing, error) {
+// Load reads what the computer c serves: its libraries (including locked password-protected ones on desktops that support sync.WithLocked), the films of each unlocked library, those being made among them (sync.Film.Making), and, where it serves protocol v2's learning state, where they were left, mine being the IDs it knows this phone by (store.Desktop.IDs). A library the computer no longer serves, as one locked meanwhile, is left out; any other failure fails the listing. A computer that serves no learning state lists no positions.
+func Load(ctx context.Context, c *sync.Client, mine []string) (Listing, error) {
 	libs, err := c.LibrariesWithLocked(ctx)
 	if err != nil {
 		return Listing{}, err
@@ -63,7 +63,7 @@ func Load(ctx context.Context, c *sync.Client, device string) (Listing, error) {
 			out[i] = Library{Library: lib, Films: films}
 			// The learning state is v2's: a desktop that speaks v1 alone, or keeps no state, answers with an error, which leaves the library without positions.
 			if changes, err := c.State(ctx, lib.ID, "", 0); err == nil {
-				out[i].Positions = Positions(changes, device)
+				out[i].Positions = Positions(changes, mine)
 			}
 		})
 	}
@@ -98,8 +98,8 @@ func FromRelay(shelf sync.RelayShelf) Listing {
 	return Listing{Libraries: out}
 }
 
-// Positions are the positions of a library's learning state, by film ID, named by the devices the state names; device is this phone's ID. A film whose position is null, to start from the beginning, has none.
-func Positions(changes sync.StateChanges, device string) map[string]Position {
+// Positions are the positions of a library's learning state, by film ID, named by the devices the state names; mine are the IDs the computer knows this phone by (store.Desktop.IDs). A film whose position is null, to start from the beginning, has none.
+func Positions(changes sync.StateChanges, mine []string) map[string]Position {
 	out := map[string]Position{}
 	for _, r := range changes.Records {
 		if r.Kind != sync.KindPosition || r.Removed != nil {
@@ -114,7 +114,7 @@ func Positions(changes sync.StateChanges, device string) map[string]Position {
 			continue
 		}
 		film := cmp.Or(r.Film, r.ID)
-		out[film] = Position{At: time.Duration(ms) * time.Millisecond, When: f.At, Device: changes.Devices[f.Device], Mine: f.Device != "" && f.Device == device}
+		out[film] = Position{At: time.Duration(ms) * time.Millisecond, When: f.At, Device: changes.Devices[f.Device], Mine: f.Device != "" && slices.Contains(mine, f.Device)}
 	}
 	return out
 }

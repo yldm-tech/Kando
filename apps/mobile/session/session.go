@@ -3,6 +3,7 @@ package session
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"log"
 	"maps"
@@ -132,6 +133,8 @@ type Session struct {
 	posters   map[string][]byte
 	// secrets is the platform's secure store, which keeps the desktops' device tokens.
 	secrets core.Secrets
+	// installMu keeps two pairings from making two install IDs (Install).
+	installMu gosync.Mutex
 	// saveMu orders the saves of the desktops, which run on goroutines of their own: saving is the generation setDesktops last gave out, saved the one last written and savedIDs the desktops it kept, so an older list never overwrites a newer one and an unpaired desktop's token is deleted.
 	saveMu   gosync.Mutex
 	saving   uint64
@@ -380,6 +383,23 @@ func (s *Session) Platform() string { return s.cfg.Platform }
 // Device is the name pairing gives the phone.
 func (s *Session) Device() string { return s.cfg.Device }
 
+// installAccount is the account the install ID is kept under in the platform's secure store.
+const installAccount = "install"
+
+// Install is the random ID pairing sends to say which phone pairs (sync.PairRequest.Install), made the first time and kept in the platform's secure store, which on iOS keeps it when the app is deleted and installed again, so a desktop the phone paired with before replaces that pairing rather than list the phone twice. "" when the store cannot keep it, which pairs as a phone from before it. Off the engine's goroutine: it may read and write the store.
+func (s *Session) Install() string {
+	s.installMu.Lock()
+	defer s.installMu.Unlock()
+	if id, ok, err := s.secrets.Get(installAccount); err == nil && ok && id != "" {
+		return id
+	}
+	id := rand.Text()
+	if err := s.secrets.Set(installAccount, id); err != nil {
+		return ""
+	}
+	return id
+}
+
 // Desktops are the paired desktops, in the order they were paired.
 func (s *Session) Desktops() []store.Desktop { return s.desktops.Get() }
 
@@ -418,6 +438,12 @@ func (s *Session) AddDesktop(d store.Desktop) {
 	s.forgetShelf(d.ID)
 	list := slices.Clone(s.desktops.Get())
 	if i := slices.IndexFunc(list, func(x store.Desktop) bool { return x.ID == d.ID }); i >= 0 {
+		// The IDs the phone had on this desktop stay its own: what it left under them is the phone's.
+		for _, id := range list[i].IDs() {
+			if id != d.DeviceID && !slices.Contains(d.Former, id) {
+				d.Former = append(d.Former, id)
+			}
+		}
 		list[i] = d
 	} else {
 		list = append(list, d)

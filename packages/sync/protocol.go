@@ -58,11 +58,12 @@ func PosterPath(id string) string { return "/v1/films/" + id + "/poster" }
 // VideoPath is PathVideo for film id.
 func VideoPath(id string) string { return "/v1/films/" + id + "/video" }
 
-// PairRequest is what a phone sends to PathPair: the code the desktop shows, and the phone's name and platform as the desktop lists the device.
+// PairRequest is what a phone sends to PathPair: the code the desktop shows, and the phone's name and platform as the desktop lists the device. Install, when the phone sends one, is a random ID the phone keeps across reinstalls (in the keychain on iOS) and sends with every pairing: a device that paired with the same Install before is the same phone pairing again, which the desktop unpairs as it pairs the phone anew (PairResponse.Replaces). A phone from before it sends none and pairs as a new device.
 type PairRequest struct {
 	Code     string `json:"code"`
 	Device   string `json:"device"`
 	Platform string `json:"platform"`
+	Install  string `json:"install,omitempty"`
 }
 
 // The platforms a PairRequest names.
@@ -71,11 +72,12 @@ const (
 	PlatformAndroid = "android"
 )
 
-// PairResponse is the desktop's answer to a pairing: the device token the phone sends from then on (Authorization: Bearer), the ID the desktop lists the device under, and the desktop's name.
+// PairResponse is the desktop's answer to a pairing: the device token the phone sends from then on (Authorization: Bearer), the ID the desktop lists the device under, and the desktop's name. Replaces are the IDs of the devices the desktop unpaired as the same phone (PairRequest.Install), whose positions and versions in its learning state are the phone's own; a desktop from before it answers none.
 type PairResponse struct {
-	Token    string `json:"token"`
-	DeviceID string `json:"device_id"`
-	Desktop  string `json:"desktop"`
+	Token    string   `json:"token"`
+	DeviceID string   `json:"device_id"`
+	Desktop  string   `json:"desktop"`
+	Replaces []string `json:"replaces,omitempty"`
 }
 
 // Library is a library of the desktop's: its ID, its name as the desktop shows it, and how many films it holds that a phone can play. A locked library is omitted unless the phone asks with WithLocked, in which case Locked is true, Films is 0, and none of its films is served until the phone unlocks it (OpLibraryUnlock). HasPassword is true for any password-protected library (locked or unlocked) when WithLocked was asked, so the phone can offer to lock it again (OpLibraryLock).

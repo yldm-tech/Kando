@@ -112,14 +112,14 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 			defer cancel()
 			c := sync.NewClient(f.addr, f.fingerprint, "")
 			defer c.Close()
-			resp, err := c.Pair(ctx, sync.PairRequest{Code: target.Code, Device: s.Device(), Platform: s.Platform()})
+			resp, err := c.Pair(ctx, sync.PairRequest{Code: target.Code, Device: s.Device(), Platform: s.Platform(), Install: s.Install()})
 			cx.Post(func() {
 				if err != nil {
 					problem.Set(pairProblem(cx, err, f.addr))
 					at.Set(editing)
 					return
 				}
-				d := store.Desktop{ID: store.DesktopID(f.fingerprint), Name: resp.Desktop, Addr: f.addr, Fingerprint: f.fingerprint, Token: resp.Token, DeviceID: resp.DeviceID}
+				d := store.Desktop{ID: store.DesktopID(f.fingerprint), Name: resp.Desktop, Addr: f.addr, Fingerprint: f.fingerprint, Token: resp.Token, DeviceID: resp.DeviceID, Former: resp.Replaces}
 				s.AddDesktop(d)
 				done(d)
 			})
@@ -132,7 +132,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 		go func() {
 			ctx, cancel := context.WithTimeout(page, relayTimeout)
 			defer cancel()
-			resp, joined, err := sync.PairThroughRelay(ctx, nil, *target.Relay, sync.PairRequest{Code: target.Code, Device: s.Device(), Platform: s.Platform()}, RelayEvery)
+			resp, joined, err := sync.PairThroughRelay(ctx, nil, *target.Relay, sync.PairRequest{Code: target.Code, Device: s.Device(), Platform: s.Platform(), Install: s.Install()}, RelayEvery)
 			cx.Post(func() {
 				relaying.Set(false)
 				if err != nil {
@@ -140,7 +140,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 					at.Set(editing)
 					return
 				}
-				d := store.Desktop{ID: store.DesktopID(target.Expected), Name: resp.Desktop, Addr: target.Addrs[0], Fingerprint: target.Expected, Token: resp.Token, DeviceID: resp.DeviceID}
+				d := store.Desktop{ID: store.DesktopID(target.Expected), Name: resp.Desktop, Addr: target.Addrs[0], Fingerprint: target.Expected, Token: resp.Token, DeviceID: resp.DeviceID, Former: resp.Replaces}
 				if err := s.AdoptRelay(d.ID, resp.DeviceID, joined); err != nil {
 					problem.Set(locales.PairErrFailed(cx))
 					at.Set(editing)

@@ -61,7 +61,10 @@ type Desktop struct {
 	tokens map[string]bool
 	// names are the paired devices' names by token, which v2's calls name the caller by.
 	names map[string]string
-	queue queue
+	// installs are the install IDs pairings sent (sync.PairRequest.Install), in order, "" for one that sent none; paired are the token and device ID each install ID last paired with, which a pairing with the same one replaces, as Kando does.
+	installs []string
+	paired   map[string][2]string
+	queue    queue
 	// ledgers are the libraries' learning state, by library ID (state.go).
 	ledgers map[string]*sync.Ledger
 	// target is the language the desktop translates into, context whether its translation sends the lines before a batch, and service and model the AI service it translates with (settings.go).
@@ -483,7 +486,26 @@ func (d *Desktop) tryPair(req sync.PairRequest) (sync.PairResponse, string) {
 	token := hex.EncodeToString(b)
 	d.tokens[token] = true
 	d.names[token] = req.Device
-	return sync.PairResponse{Token: token, DeviceID: "dev-" + token[:6], Desktop: d.Name}, ""
+	resp := sync.PairResponse{Token: token, DeviceID: "dev-" + token[:6], Desktop: d.Name}
+	d.installs = append(d.installs, req.Install)
+	if req.Install != "" {
+		if old, ok := d.paired[req.Install]; ok {
+			delete(d.tokens, old[0])
+			resp.Replaces = []string{old[1]}
+		}
+		if d.paired == nil {
+			d.paired = map[string][2]string{}
+		}
+		d.paired[req.Install] = [2]string{token, resp.DeviceID}
+	}
+	return resp, ""
+}
+
+// Installs are the install IDs the pairings sent, in order, "" for one that sent none.
+func (d *Desktop) Installs() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Clone(d.installs)
 }
 
 func (d *Desktop) authed(next http.HandlerFunc) http.HandlerFunc {

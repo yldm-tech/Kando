@@ -36,10 +36,10 @@ type Version struct {
 	Text   string
 }
 
-// Conflicts are l's open conflicts, the oldest first, me being this phone's ID on the computer (store.Desktop.DeviceID).
-func Conflicts(l Library, me string) []Conflict {
+// Conflicts are l's open conflicts, the oldest first, mine being the IDs the computer knows this phone by (store.Desktop.IDs).
+func Conflicts(l Library, mine []string) []Conflict {
 	version := func(f sync.Field) Version {
-		return Version{Device: l.Devices[f.Device], Mine: f.Device != "" && f.Device == me, At: f.At, Text: sync.Text(f.Value)}
+		return Version{Device: l.Devices[f.Device], Mine: f.Device != "" && slices.Contains(mine, f.Device), At: f.At, Text: sync.Text(f.Value)}
 	}
 	var out []Conflict
 	for _, c := range l.Conflicts {
