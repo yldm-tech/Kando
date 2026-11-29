@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -725,5 +726,37 @@ func TestPhoneSyncRemovesAFailedJob(t *testing.T) {
 	}
 	if _, ok := a.library.Find("clip"); !ok {
 		t.Fatal("the waiting clip went with it")
+	}
+}
+
+// A start that finds the port phones were paired with held past the wait, as by a Kando just quit, saves nothing over it, and once it is free the server and the pairing QR code move back to it.
+func TestPhoneSyncKeepsThePortPhonesWerePairedWith(t *testing.T) {
+	a, tt, updates, _, _ := phoneSyncApp(t)
+	held, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	port := held.Addr().(*net.TCPAddr).Port
+	a.phone.port, a.phone.portWait, a.phone.portRetry = port, 20*time.Millisecond, 10*time.Millisecond
+	phoneSyncOn(t, a, tt, updates)
+	away := a.phone.server.Port()
+	if away == port || away == 0 {
+		t.Fatalf("listening at %d while %d is held", away, port)
+	}
+	// A phone pairing meanwhile is given the port listened on.
+	waitUntil(t, tt, a, updates, func() bool { return strings.Contains(a.phone.qrText, fmt.Sprintf("%%3A%d&", away)) })
+	saved := fmt.Sprintf(`"phoneSyncPort": %d`, port)
+	data, err := os.ReadFile(a.settingsPath)
+	if err != nil || a.phone.port != port || !strings.Contains(string(data), saved) {
+		t.Fatalf("port %d and settings.json %s, %v; want %d kept", a.phone.port, data, err, port)
+	}
+	held.Close()
+	inQR := fmt.Sprintf("%%3A%d&", port)
+	waitUntil(t, tt, a, updates, func() bool {
+		return len(a.phone.addrs) == 1 && int(a.phone.addrs[0].Port()) == port && strings.Contains(a.phone.qrText, inQR)
+	})
+	if data, err := os.ReadFile(a.settingsPath); err != nil || !strings.Contains(string(data), saved) {
+		t.Fatalf("settings.json %s, %v; want %d kept", data, err, port)
 	}
 }

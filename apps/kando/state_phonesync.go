@@ -35,7 +35,7 @@ import (
 
 // phoneUI is the state of Phone Sync.
 type phoneUI struct {
-	// on is the switch, which settings.json keeps; port is the port the server listened on last, kept too, so a paired phone finds the desktop where it was.
+	// on is the switch, which settings.json keeps; port is the port phones were paired with, kept too, so a paired phone finds the desktop where it was: the one the server first listened on, and not one it listens on while that one is taken (phonesync.Config.Port).
 	on   bool
 	port int
 	// server is the running server, nil while it is off or starting; running says the page shows one, with its certificate's fingerprint and the computer's name, which a screenshot sets without a server. starting is a start under way off the UI thread, and gen counts the starts and stops, so only the newest start lands. err is why the last start failed.
@@ -59,6 +59,8 @@ type phoneUI struct {
 	// listen gives the addresses the server listens on, nil for the computer's local network ones (phonesync.LANAddrs); tests give loopback, and a clock of their own as now, nil for time.Now.
 	listen func() []netip.Addr
 	now    func() time.Time
+	// portWait and portRetry are phonesync.Config's, 0 for its own; tests shorten them.
+	portWait, portRetry time.Duration
 	// receiveOff is 接收手机发来的链接 turned off, and receiveAsk 收到后 set to 先问我, which settings.json keeps (state_phonesync_jobs.go).
 	receiveOff, receiveAsk bool
 	// relay is the storage relay turned on, which settings.json keeps (state_phonesync_relay.go). relaySig names the store the running server's relay was started in, "" for none (phoneRelaySig), and relayArmed is a restart waiting for the store's settings to settle; relayOK is a turn of the relay that went through since it started, relayErr why its last one failed.
@@ -205,6 +207,8 @@ func (a *app) phoneSyncStart() {
 		Dir:             a.phoneSyncDir(),
 		Name:            name,
 		Port:            a.phone.port,
+		PortWait:        a.phone.portWait,
+		PortRetry:       a.phone.portRetry,
 		Source:          phoneSource{a},
 		Jobs:            phoneJobs{a},
 		State:           phoneState{a},
@@ -244,7 +248,8 @@ func (a *app) phoneSyncStart() {
 			a.phone.server, a.phone.running, a.phone.fingerprint, a.phone.name = srv, true, srv.Fingerprint(), name
 			a.phone.watchedSign = a.phoneWatchedSign()
 			a.phone.lockSign = a.phoneLockSign()
-			if port := srv.Port(); port != 0 && port != a.phone.port {
+			// Only a first port is saved: one the server listens on while the saved one is taken would leave the phones paired with that one behind.
+			if port := srv.Port(); port != 0 && a.phone.port == 0 {
 				a.phone.port = port
 				a.Save()
 			}
