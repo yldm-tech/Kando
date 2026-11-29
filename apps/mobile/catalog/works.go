@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"time"
+
+	"kando/packages/sync"
 )
 
 // Works: the Library shows the films of a work, a show's episodes, a course's lessons, a playlist that is one, as one row, as their computer folds them into one card (sync.Film.Work). The phone cuts no work itself: it takes the computer's, which a film the phone keeps remembers from the computer's last listing (session.keepListed), so the phone folds them away from any network too.
@@ -107,13 +109,13 @@ func Fold(results []Result) []Row {
 // foldable reports whether r folds into its work's row: a film the list shows without a search, or one a search found by its work's name.
 func (r Result) foldable() bool { return r.Hit == nil && (r.ByWork || !r.searched) }
 
-// Watched reports whether e's film was watched to its end: on its computer, unless a device left it elsewhere since, or by where it was left last, within resumeMargin of its end.
+// Watched reports whether e's film was watched to its end: on its computer, unless a device left it elsewhere since, or by where it was left last, within sync.FinishedWithin of its end.
 func Watched(e Entry) bool {
 	if e.Film.Watched && !e.Position.When.After(e.Film.PlayedAt) {
 		return true
 	}
 	length := time.Duration(e.Film.DurationMS) * time.Millisecond
-	return length > 0 && e.Position.At > 0 && e.Position.At >= length-resumeMargin
+	return length > 0 && e.Position.At > 0 && e.Position.At >= length-sync.FinishedWithin
 }
 
 // PlayedAt is when e's film last played on any device, zero for never: on its computer, or where it was left last, whichever is later.

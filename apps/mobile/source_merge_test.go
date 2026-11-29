@@ -257,15 +257,15 @@ func TestAMatchedFilmTakesTheLaterPlace(t *testing.T) {
 		n := keepHoliday(t, dir, src, desktop, false)
 		n.PositionMS, n.PositionAt = 2000, now()
 		c := keepComputerHoliday(t, dir, desktop)
-		c.PositionMS, c.PositionAt = 7000, now().Add(sec)
+		c.PositionMS, c.PositionAt = 6000, now().Add(sec)
 		for _, f := range []store.Film{n, c} {
 			if err := store.Open(dir).SaveFilm(f); err != nil {
 				t.Fatal(err)
 			}
 		}
 	})
-	m.app.WaitUntil(wait, func() bool { f, _ := m.kept(m.nasFilm()); return f.PositionMS == 7000 })
-	m.app.WaitUntil(wait, func() bool { return strings.Contains(m.texts(m.row), msgs.FilmsWatchedTo("0:07")) })
+	m.app.WaitUntil(wait, func() bool { f, _ := m.kept(m.nasFilm()); return f.PositionMS == 6000 })
+	m.app.WaitUntil(wait, func() bool { return strings.Contains(m.texts(m.row), msgs.FilmsWatchedTo("0:06")) })
 }
 
 // Saved for offline from its options, the matched film downloads from the NAS while the NAS answers, and from the computer otherwise; either way the row says it is downloaded.
