@@ -134,7 +134,8 @@ func TestBrowseEnterLoadsTheAddress(t *testing.T) {
 	}
 	tt.Type(testlocale.Messages().BrowseAddressLabel(), "example.com")
 	tt.Submit("id:browse-address")
-	if got := tt.Find(browsePage).Web.Source.Src; got != "https://example.com" || hasText(tt, testlocale.Messages().BrowseEmptyTitle()) {
+	// The web view is handed the address its Access checked, in NSGo's canonical form, which gives a bare host its root path.
+	if got := tt.Find(browsePage).Web.Source.Src; got != "https://example.com/" || hasText(tt, testlocale.Messages().BrowseEmptyTitle()) {
 		t.Fatalf("loading %q, texts %q", got, tt.Texts())
 	}
 	a.browse.address = "猫 视频"

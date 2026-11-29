@@ -991,3 +991,8 @@ github.com/nsgo-dev/nsgo/updater/locales:
   openPage: "開啟頁面"
 github.com/nsgo-dev/nsgo/mobile/locales:
   tabBadgeNew: "有新內容"
+  shareSaved: "已儲存。開啟{app}即可繼續。"
+  shareFailed: "{app}沒能收到這些內容，請再分享一次。"
+  shareTooLarge: "一次分享的內容太多。請分享較少或較小的項目。"
+  shareDone: "完成"
+  shareCancel: "取消"

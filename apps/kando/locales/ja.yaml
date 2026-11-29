@@ -2914,3 +2914,8 @@ github.com/nsgo-dev/nsgo/updater/locales:
   openPage: "ページを開く"
 github.com/nsgo-dev/nsgo/mobile/locales:
   tabBadgeNew: "新着あり"
+  shareSaved: "保存しました。{app} を開いて続けてください。"
+  shareFailed: "{app} で受け取れませんでした。もう一度共有してください。"
+  shareTooLarge: "一度に共有する量が多すぎます。数を減らすか、小さい項目を共有してください。"
+  shareDone: "完了"
+  shareCancel: "キャンセル"
