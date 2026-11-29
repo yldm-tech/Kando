@@ -666,8 +666,16 @@ func (a *app) paletteSend(t media.ChatTranslator, item films.Film, system, user 
 	})
 }
 
-// paletteAnswerLanguage is the language the AI service answers about item in: the one its subtitles are translated into, which may not be the one the settings name now, or, for a film translated into none, fallback, the settings' target language.
+// paletteAnswerLanguage is the language the AI service answers the user about item in: the one its subtitles are translated into, which may not be the one the settings name now, or fallback, the settings' target language, for a film translated into none, and for one heard in the language its subtitles are for (films.Film.SameLanguage), which is the language the user is learning rather than one they read with ease: a word looked up in a Japanese film with Japanese subtitles is explained in the user's language, not in Japanese.
 func paletteAnswerLanguage(item films.Film, fallback string) string {
+	if item.SameLanguage {
+		return fallback
+	}
+	return filmTranslationLanguage(item, fallback)
+}
+
+// filmTranslationLanguage is the language item's subtitles are translated into, which may not be the one the settings name now, or fallback for a film translated into none: the language a fix of its translation is written in.
+func filmTranslationLanguage(item films.Film, fallback string) string {
 	if item.TranslationErr == "" {
 		if language := strings.TrimSpace(item.Language); language != "" {
 			return language
