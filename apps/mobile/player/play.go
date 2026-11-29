@@ -252,19 +252,16 @@ func newPlay(cx *core.Scope, s *session.Session, key string) *play {
 // openFor is how long after it is asked to start where the film was left a video may report from before that place (opening).
 const openFor = 10 * time.Second
 
-// open is the video opened, as it reports its length (OnLoad): it starts where the film was left, or where its lines were followed to while its video was not on the phone yet, but for a film left at its end, or within resumeMargin of it, which starts from the beginning again.
+// open is the video opened, as it reports its length (OnLoad): it starts where the film was left, or where its lines were followed to while its video was not on the phone yet, but for a film left at its end, or within sync.FinishedWithin of it, which starts from the beginning again.
 func (p *play) open(length time.Duration) {
 	at := p.at.GetUntracked()
-	if at <= 0 || length > 0 && at >= length-resumeMargin {
+	if at <= 0 || length > 0 && at >= length-sync.FinishedWithin {
 		p.opening = -1
 		return
 	}
 	p.seek(at)
 	p.opening, p.openedAt = at, p.now()
 }
-
-// resumeMargin is how close to its end a film left there is taken as watched: it opens from the beginning, as catalog.Resumable leaves it out of Continue Watching.
-const resumeMargin = 2 * time.Second
 
 // hasVideo reports whether the film has a video to play: on the phone (session.VideoFile), or for a film kept to stream (streamed) in its computer's storage. A film kept by its lines alone is studied line by line, holding still, until it has. Read it in a binding.
 func (p *play) hasVideo() bool {

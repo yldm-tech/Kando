@@ -162,7 +162,7 @@ func TestKeepWritesTheWidgetsAsTheyChange(t *testing.T) {
 	st := store.Open(dir)
 	f := store.Film{Desktop: "desk", Library: "Japanese Class", Video: "video.mp4", Poster: "poster.jpg", Added: now(),
 		PositionMS: 7500, PositionAt: now().Add(-time.Hour),
-		Film: sync.Film{ID: "f1", Title: "Morning Talk", DurationMS: 10_000, Spoken: "ja", Translation: "简体中文"}}
+		Film: sync.Film{ID: "f1", Title: "Morning Talk", DurationMS: 12_000, Spoken: "ja", Translation: "简体中文"}}
 	if err := st.SaveFilm(f); err != nil {
 		t.Fatal(err)
 	}

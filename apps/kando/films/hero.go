@@ -59,13 +59,13 @@ func HeroFilm(a App, items []Film) (Film, bool) {
 	return newest, found
 }
 
-// ResumeFrom is where a film opens or 继续 picks it up: where it stopped, unless that is within its first 5 seconds (psync.ContinueFrom, as the phone's Continue Watching counts them) or within 3 seconds of its end. Every way of opening a film but 从头看 and a jump to a line starts there (app.Open).
+// ResumeFrom is where a film opens or 继续 picks it up: where it stopped, unless that is within its first 5 seconds (psync.ContinueFrom, as the phone's Continue Watching counts them) or within psync.FinishedWithin of its end, as the phone counts it too. Every way of opening a film but 从头看 and a jump to a line starts there (app.Open).
 func ResumeFrom(p Progress, item Film) (time.Duration, bool) {
 	at := p.ResumeAt(item.VideoPath)
 	if at < psync.ContinueFrom {
 		return 0, false
 	}
-	if d := p.Duration(item.VideoPath); d > 0 && at > d-watchSlack {
+	if d := p.Duration(item.VideoPath); d > 0 && at > d-psync.FinishedWithin {
 		return 0, false
 	}
 	return at, true

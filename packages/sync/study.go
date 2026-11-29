@@ -159,6 +159,9 @@ const RecapFrom = time.Minute
 // ContinueFrom is how far into a film it must have been left to be one to go on with, on the phone (Continue Watching and its widget) and on the desktop (the hero's 继续观看) alike: left before it, as when a film was opened for a moment, it was not started, and it opens from the beginning.
 const ContinueFrom = 5 * time.Second
 
+// FinishedWithin is how near its end a film must have been left to count as watched, on the phone and on the desktop alike: it is not one to go on with (Continue Watching, the hero's 继续观看), and opened, it starts from the beginning again. The phone counted 2 seconds and the desktop 3, so a film left 2 seconds from its end, as at its credits' last frame, was done on one and still to go on with on the other.
+const FinishedWithin = 3 * time.Second
+
 // recapBudget is how many bytes of lines a FilmRecap carries at most, below MaxCall by room for the call around them.
 const recapBudget = MaxCall - 8<<10
 

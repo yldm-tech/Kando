@@ -20,7 +20,8 @@ func TestSettingsShowsTheWidgetsAsTheyAre(t *testing.T) {
 	}
 	dir := t.TempDir()
 	f := keepTalk(t, dir)
-	f.PositionMS, f.PositionAt = 7500, now().Add(-time.Hour)
+	// Left at 7.5 s of a film of 12, it is one to go on with, short of the last sync.FinishedWithin.
+	f.PositionMS, f.PositionAt, f.Film.DurationMS = 7500, now().Add(-time.Hour), 12_000
 	if err := store.Open(dir).SaveFilm(f); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +90,7 @@ func TestSettingsShowsTheWidgetsOfAFilmJustStarted(t *testing.T) {
 func TestTheContinueWidgetOpensItsFilm(t *testing.T) {
 	dir := t.TempDir()
 	f := keepTalk(t, dir)
-	f.PositionMS, f.PositionAt = 7500, now().Add(-time.Hour)
+	f.PositionMS, f.PositionAt = 6000, now().Add(-time.Hour)
 	if err := store.Open(dir).SaveFilm(f); err != nil {
 		t.Fatal(err)
 	}

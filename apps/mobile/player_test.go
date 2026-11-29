@@ -349,7 +349,7 @@ func TestTheNewerPlaceOnThePhoneWins(t *testing.T) {
 	secrets := pairedWith(t, d, dir)
 	id := store.DesktopID(d.Fingerprint)
 	f := keepTalkFrom(t, dir, id)
-	f.PositionMS, f.PositionAt = 7000, now()
+	f.PositionMS, f.PositionAt = 6000, now()
 	if err := store.Open(dir).SaveFilm(f); err != nil {
 		t.Fatal(err)
 	}
@@ -358,8 +358,8 @@ func TestTheNewerPlaceOnThePhoneWins(t *testing.T) {
 	p.app.Press(talkRow(id))
 	p.app.WaitFor("id:player-video", wait)
 	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec})
-	if s := p.seeks(); len(s) == 0 || s[len(s)-1] != 7*sec {
-		t.Fatalf("the film went to %v, want where the phone left it later, 7s", s)
+	if s := p.seeks(); len(s) == 0 || s[len(s)-1] != 6*sec {
+		t.Fatalf("the film went to %v, want where the phone left it later, 6s", s)
 	}
 }
 
