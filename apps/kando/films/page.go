@@ -247,7 +247,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 		return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, OnLayout: func(b core.Bounds) { viewport.Set(b.Size) }, Children: []core.Node{
 			core.View{Style: core.Style{Width: core.Pct(100), Padding: core.Edges{Top: contentTop, Right: PagePadX, Bottom: pagePadBottom, Left: PagePadX}}, Children: []core.Node{
 				notice{a},
-				handoffBar{a},
+				handoffBar{a: a, hero: func() (Film, bool) { m := model(); return m.hero, m.heroShown }},
 				core.Show{
 					When: live.Func(a, func() bool { return a.LibraryDir() == "" }),
 					Then: func(*core.Scope) core.Node { return noLibrary{a} },
@@ -475,7 +475,7 @@ func (l listPage) Render(cx *core.Scope) core.Node {
 	above := core.Scroll{Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0), MaxHeight: core.Pct(50)}, Children: []core.Node{
 		core.View{Style: core.Style{Width: core.Pct(100)}, Children: []core.Node{
 			notice{a},
-			handoffBar{a},
+			handoffBar{a: a},
 			core.Show{When: func() bool { return model().work != nil }, Then: func(*core.Scope) core.Node {
 				return workHeader{a: a, model: model}
 			}},

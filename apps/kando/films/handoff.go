@@ -20,14 +20,29 @@ type Handoff struct {
 	When   time.Time
 }
 
-// handoffBar is the bar under the message bar that says where a phone left a film, with 从 m:ss 接着看, which opens it there, and ×, which closes the bar until a phone leaves a film again (CloseHandoff).
-type handoffBar struct{ a App }
+// handoffBar is the bar under the message bar that says where a phone left a film, with 从 m:ss 接着看, which opens it there, and ×, which closes the bar until a phone leaves a film again (CloseHandoff). It stays hidden while the hero under it offers the same: the film the phone left, to continue where it was left on that phone (handoffInHero).
+type handoffBar struct {
+	a App
+	// hero is the film the hero under the bar shows, false when none shows; nil where the page has no hero (the list).
+	hero func() (Film, bool)
+}
 
 // Render implements core.Node.
 func (h handoffBar) Render(cx *core.Scope) core.Node {
 	a := h.a
 	look := live.Memo(cx, a, a.Handoff)
-	return core.Show{When: func() bool { return look().Film.Key != "" }, Then: func(cx *core.Scope) core.Node {
+	shown := live.Func(a, func() bool {
+		l := look()
+		if l.Film.Key == "" {
+			return false
+		}
+		if h.hero == nil {
+			return true
+		}
+		film, ok := h.hero()
+		return !ok || !handoffInHero(a, l, film)
+	})
+	return core.Show{When: shown, Then: func(cx *core.Scope) core.Node {
 		colors, k := ui.ColorsOf(cx), theme.Of(cx)
 		title := core.Text{TestID: "handoff-title", ContentFunc: func() string {
 			l := look()
@@ -63,6 +78,15 @@ func (h handoffBar) Render(cx *core.Scope) core.Node {
 			Children:  []core.Node{dot, text, resume, close},
 		}
 	}}
+}
+
+// handoffInHero reports whether the hero, showing film, already offers what the handoff bar would: the film the phone left, its kicker naming the phone (继续观看 · 在 iPhone 上看到这里) and its button continuing from where the phone left it.
+func handoffInHero(a App, h Handoff, film Film) bool {
+	if film.Key != h.Film.Key || a.LeftOn(film.VideoPath) != h.Device {
+		return false
+	}
+	at, ok := ResumeFrom(a, film)
+	return ok && (at-h.At).Abs() < time.Second
 }
 
 // ago is how long before now at was, in the interface's language.
