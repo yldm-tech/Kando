@@ -681,7 +681,13 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 							Style: core.Style{FlexGrow: 1, FlexShrink: 1, Height: core.Pt(44), FontSize: 16, CornerRadius: 12, Padding: core.Symmetric(0, 12)}},
 						look.Pill(cx, "player-explain-send", func() string { return locales.PlayerExplainAsk(cx) }, send),
 					}},
-					look.Button{TestID: "player-explain-save", Kind: look.Tinted, Icon: lucide.Star, Text: saveText, OnPress: w.saveExplained},
+					// The star fills once the line is saved, as the line card's 已收藏 does.
+					look.Button{TestID: "player-explain-save", Kind: look.Tinted, Icon: func() *core.SVG {
+						if saved() {
+							return starFilled()
+						}
+						return lucide.Star()
+					}, Text: saveText, OnPress: w.saveExplained},
 				}}
 			}},
 			core.Show{When: func() bool { return fx.canFix(e().line) }, Then: func(cx *core.Scope) core.Node {
