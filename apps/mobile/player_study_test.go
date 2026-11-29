@@ -918,9 +918,9 @@ func TestAWordLookedUpGoesInTheVocabularyFromItsCardAndTheWordsTab(t *testing.T)
 	p.app.Press("id:player-word-replay")
 	p.app.WaitForGone("id:player-word-sheet", wait)
 
-	if got := p.texts("id:player-words"); !strings.Contains(got, "morning\n/ˈmɔːnɪŋ/\nn. 早晨\n"+msgs.PlayerWordAppears(1)) {
-		t.Fatalf("the Words tab reads %q", got)
-	}
+	// The film's lines are counted off the UI's goroutine (play.said).
+	want := "morning\n/ˈmɔːnɪŋ/\nn. 早晨\n" + msgs.PlayerWordAppears(1)
+	p.app.WaitUntil(wait, func() bool { return strings.Contains(p.texts("id:player-words"), want) })
 	if !p.app.Exists("id:player-tab-words >> text:1") {
 		t.Fatal("the Words tab does not count the word")
 	}
@@ -945,9 +945,8 @@ func TestTheComputersWordsOfTheFilmShowInTheWordsTab(t *testing.T) {
 	p, _ := studyPlayer(t, d)
 	p.app.Press("id:player-tab-words")
 	p.app.WaitUntil(wait, func() bool { return p.app.Exists(`label:"` + msgs.PlayerWordRemoveNamed("see") + `"`) })
-	if got := p.texts("id:player-words"); !strings.Contains(got, "see\nv. 看见\n"+msgs.PlayerWordAppears(1)) {
-		t.Fatalf("the Words tab reads %q", got)
-	}
+	want := "see\nv. 看见\n" + msgs.PlayerWordAppears(1)
+	p.app.WaitUntil(wait, func() bool { return strings.Contains(p.texts("id:player-words"), want) })
 	p.app.Press("id:player-film-word")
 	p.app.WaitUntil(wait, func() bool { return p.app.Exists("id:player-word-line") })
 	if got := p.app.Find("id:player-word-line").Text; got != "See you." {

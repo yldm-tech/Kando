@@ -2,6 +2,7 @@ package player
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"strings"
 
@@ -9,7 +10,7 @@ import (
 	"kando/apps/mobile/learning"
 	"kando/apps/mobile/locales"
 	"kando/apps/mobile/theme"
-	kcore "kando/packages/core"
+	"kando/packages/core/segment"
 	kstudy "kando/packages/study"
 	"kando/packages/sync"
 
@@ -19,12 +20,11 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 )
 
-// filmWord is a word of the film as the Words tab lists it: the word as the vocabulary lists it, its dictionary form, else as tapped; tapped as it reads in the line it was looked up in, line, -1 when the film has that line no more; what the computer answered of it; how many times it is said in the film; and whether it is in the vocabulary.
+// filmWord is a word of the film as the Words tab lists it: the word as the vocabulary lists it, its dictionary form, else as tapped; tapped as it reads in the line it was looked up in, line, -1 when the film has that line no more; what the computer answered of it; and whether it is in the vocabulary. How many times the film says it is counted apart, off the UI's goroutine (play.timesSaid).
 type filmWord struct {
 	word, tapped string
 	entry        sync.WordEntry
 	line         int
-	count        int
 	saved        bool
 }
 
@@ -73,14 +73,6 @@ func (p *play) filmWords() []filmWord {
 		}
 		add(filmWord{word: it.Text, tapped: it.Text, entry: sync.WordEntry{Word: it.Text, Reading: it.Reading, Meaning: it.Meaning}, line: line, saved: true})
 	}
-	// Each line is cut once for all the words, as cutting Japanese and Chinese by dictionary takes a while.
-	cut := make([][]kcore.WordToken, len(originals))
-	for i, l := range originals {
-		cut[i] = p.tokens(l)
-	}
-	for i := range out {
-		out[i].count = timesSaid(cut, out[i].tapped, out[i].word)
-	}
 	slices.SortStableFunc(out, func(a, b filmWord) int {
 		// A word whose line is gone goes last.
 		la, lb := a.line, b.line
@@ -95,20 +87,31 @@ func (p *play) filmWords() []filmWord {
 	return out
 }
 
-// timesSaid is how many times lines, each cut into its words (play.tokens), say one of words, in whatever case.
-func timesSaid(lines [][]kcore.WordToken, words ...string) int {
+// wordCounts is how many times lines say each word, by its key (kstudy.WordKey), each line cut into its words as tokens cuts it (segment.Words, which calls loaded once a dictionary it needs is read). It runs off the UI's goroutine (play.said) and stops with ctx's error once a newer count is wanted.
+func wordCounts(ctx context.Context, lines []cues.Cue, loaded func()) (map[string]int, error) {
+	counts := map[string]int{}
+	for _, c := range lines {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		for _, tok := range segment.Words(strings.TrimSpace(c.Original), loaded) {
+			if k := kstudy.WordKey(tok.Text); tok.Word && k != "" {
+				counts[k]++
+			}
+		}
+	}
+	return counts, nil
+}
+
+// timesSaid is how many times the film's lines say one of words, in whatever case, once they are cut (play.said); 0 until then. Read it in a binding.
+func (p *play) timesSaid(words ...string) int {
+	counts, _ := p.said.Get()
 	var keys []string
+	n := 0
 	for _, w := range words {
 		if k := kstudy.WordKey(w); k != "" && !slices.Contains(keys, k) {
 			keys = append(keys, k)
-		}
-	}
-	n := 0
-	for _, l := range lines {
-		for _, tok := range l {
-			if tok.Word && slices.Contains(keys, kstudy.WordKey(tok.Text)) {
-				n++
-			}
+			n += counts[k]
 		}
 	}
 	return n
@@ -165,6 +168,7 @@ func vocabButton(cx *core.Scope, p *play, w *words, height, radius, size core.Po
 // wordsPage is the Words tab: the words of the film looked up or in the vocabulary, each with its reading, its meaning and how many times the film says it, and a round button that puts it in the vocabulary or takes it out; a tap shows its card.
 func wordsPage(cx *core.Scope, p *play, w *words) core.Node {
 	all := func() []filmWord { return p.filmWords() }
+	said := func(fw filmWord) int { return p.timesSaid(fw.tapped, fw.word) }
 	return core.Scroll{TestID: "player-words", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 12, Right: 8, Bottom: 16, Left: 8}}, Children: []core.Node{
 			core.Show{When: func() bool { return len(all()) == 0 },
@@ -193,8 +197,8 @@ func wordsPage(cx *core.Scope, p *play, w *words) core.Node {
 									return core.Text{ContentFunc: func() string { return fw().entry.Meaning }, MaxLines: 2, Style: core.Style{FontSize: 13, LineHeight: 18, Color: faint(0.7)}}
 								}},
 							}},
-						core.Show{When: func() bool { return fw().count > 0 }, Then: func(cx *core.Scope) core.Node {
-							return core.Text{ContentFunc: func() string { return locales.PlayerWordAppears(cx, fw().count) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14, Color: faint(0.5)}}
+						core.Show{When: func() bool { return said(fw()) > 0 }, Then: func(cx *core.Scope) core.Node {
+							return core.Text{ContentFunc: func() string { return locales.PlayerWordAppears(cx, said(fw())) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14, Color: faint(0.5)}}
 						}},
 						base.Button{TestID: "player-film-word-star", Selected: func() bool { return fw().saved },
 							LabelFunc: func() string {
