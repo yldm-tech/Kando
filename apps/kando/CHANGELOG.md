@@ -2,6 +2,12 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.8 - 2026-11-30
+
+### Fixes
+
+- Leave the handoff bar out while the hero offers the same film (#572)
+
 ## 0.78.7 - 2026-11-29
 
 ### Fixes
