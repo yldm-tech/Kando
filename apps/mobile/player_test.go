@@ -127,6 +127,13 @@ func TestTheLineListMarksTheLinePlayingAndPlaysTheOneTapped(t *testing.T) {
 			t.Errorf("line %d selected %v while the second plays", i, r.Props.Selected)
 		}
 	}
+	// Between two lines the last one heard stays marked, as the card shows it.
+	p.at(4800 * time.Millisecond)
+	for i, r := range p.app.Query("id:player-line") {
+		if r.Props.Selected != (i == 1) {
+			t.Errorf("line %d selected %v between the second and the third", i, r.Props.Selected)
+		}
+	}
 	if got := p.texts("id:player-line >> nth=3"); !strings.Contains(got, "再见。") || !strings.Contains(got, "See you.") || !strings.Contains(got, "0:07") {
 		t.Errorf("the fourth line reads %q", got)
 	}
