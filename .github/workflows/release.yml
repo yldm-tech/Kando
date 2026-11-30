@@ -153,8 +153,8 @@ jobs:
           |---|---|
           | macOS (Apple silicon) | [kando-$v-macos-arm64.dmg]($d/kando-$v-macos-arm64.dmg) |
           | macOS (Intel) | [kando-$v-macos-x64.dmg]($d/kando-$v-macos-x64.dmg) |
-          | Windows (x64) | [Installer]($d/kando-$v-windows-x64-setup.exe) · [Portable .tar.gz]($d/kando-$v-windows-amd64.tar.gz) |
-          | Windows (ARM64) | [Installer]($d/kando-$v-windows-arm64-setup.exe) · [Portable .tar.gz]($d/kando-$v-windows-arm64.tar.gz) |
+          | Windows (x64) | [Installer]($d/kando-$v-windows-x64-setup.exe) |
+          | Windows (ARM64) | [Installer]($d/kando-$v-windows-arm64-setup.exe) |
           | Linux (x64) | [AppImage]($d/kando-$v-linux-x64.AppImage) · [Debian/Ubuntu .deb]($d/kando-$v-linux-x64.deb) · [Arch .pkg.tar.gz]($d/kando-$v-linux-x64.pkg.tar.gz) |
           | Linux (ARM64) | [AppImage]($d/kando-$v-linux-arm64.AppImage) · [Debian/Ubuntu .deb]($d/kando-$v-linux-arm64.deb) · [Arch .pkg.tar.gz]($d/kando-$v-linux-arm64.pkg.tar.gz) |
           | Android (ARM64) | [kando-$v-android-arm64.apk]($d/kando-$v-android-arm64.apk) · Google Play |
@@ -182,7 +182,6 @@ jobs:
     with:
       tag: ${{ needs.version.outputs.tag }}
     secrets:
-      MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
       NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
       MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
       MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}

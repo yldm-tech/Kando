@@ -1,6 +1,6 @@
 name: Package
 
-# Builds the app's packages for macOS, Windows and Linux with nsgo build (go tool nsgo, the version apps/kando/go.mod pins), each platform on a runner of its own, and keeps each platform's files from nsgo build's releases folder, with a checksums-<platform>.txt of their SHA-256, as the run's artifact kando-<platform>: per target the installer (disk image, NSIS installer, or the Debian and Arch packages and the AppImage) with the .sha256 beside it that the install scripts check, and from the Linux row the install.sh and install.ps1 that install the latest release. A release build also signs the installers for the app's updates with the updates key and keeps each target's appcast-<target>.xml, the feed installed apps read from the latest release (updates in apps/kando/nsgo.yaml, NSGo's docs/public/en/building.md), which carries the version's section of apps/kando/CHANGELOG.md as the release notes the update dialogs show. On macOS and Windows it also makes the update that copies of Kando's MyGo builds install, update-<target>.json with the archive it names, so they move to the NSGo build (.github/scripts/mygo-bridge.go). CI calls it to check that every package builds; Release calls it with the tag it made, and its Publish job checks the checksums and uploads the files to that tag's draft release. NSGo's desktop builds need no cgo, so Ubuntu makes the Windows installers (with NSIS) as well as the Linux packages; the macOS disk images need a macOS runner.
+# Builds the app's packages for macOS, Windows and Linux with nsgo build (go tool nsgo, the version apps/kando/go.mod pins), each platform on a runner of its own, and keeps each platform's files from nsgo build's releases folder, with a checksums-<platform>.txt of their SHA-256, as the run's artifact kando-<platform>: per target the installer (disk image, NSIS installer, or the Debian and Arch packages and the AppImage) with the .sha256 beside it that the install scripts check, and from the Linux row the install.sh and install.ps1 that install the latest release. A release build also signs the installers for the app's updates with the updates key and keeps each target's appcast-<target>.xml, the feed installed apps read from the latest release (updates in apps/kando/nsgo.yaml, NSGo's docs/public/en/building.md), which carries the version's section of apps/kando/CHANGELOG.md as the release notes the update dialogs show. CI calls it to check that every package builds; Release calls it with the tag it made, and its Publish job checks the checksums and uploads the files to that tag's draft release. NSGo's desktop builds need no cgo, so Ubuntu makes the Windows installers (with NSIS) as well as the Linux packages; the macOS disk images need a macOS runner.
 #
 # The packages are built with the nodra_nomygo tag (build.tags in apps/kando/nsgo.yaml), which leaves nodra's MyGo helpers, and MyGo with them, out of the app.
 #
@@ -20,10 +20,7 @@ on:
         default: ""
     secrets:
       NSGO_UPDATES_KEY:
-        description: The secret key that signs the app's updates, as nsgo keygen prints it, of apps/kando/nsgo.yaml's updates.key; without it the build takes it from MYGO_UPDATER_PRIVATE_KEY
-        required: false
-      MYGO_UPDATER_PRIVATE_KEY:
-        description: The secret key that signed the MyGo builds' updates (mygo keygen), whose seed is NSGO_UPDATES_KEY; a release build fails without one of the two, as installed apps could not update to the release
+        description: The secret key that signs the app's updates, as nsgo keygen prints it, of apps/kando/nsgo.yaml's updates.key; a release build fails without it, as installed apps could not update to the release
         required: false
       MACOS_CERTIFICATE:
         description: The Developer ID Application certificate and its private key, as a base64 PKCS#12; a release build fails without it
@@ -68,9 +65,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # targets: the nsgo build targets of the row. installers: what each target must make, after kando-<version>-<target>, so that a package nsgo build leaves out (as it does the Windows installer without NSIS) fails the row rather than going missing from the release. scripts: install.sh and install.ps1, which every row writes alike, so kept from one. bridge: a release build of the row also makes the updates that Kando's MyGo builds install (.github/scripts/mygo-bridge.go).
-          - { name: macOS, os: macos-latest, targets: "macos_arm64,macos_x64", installers: ".dmg", bridge: true }
-          - { name: Windows, os: ubuntu-latest, targets: "windows_x64,windows_arm64", installers: "-setup.exe", bridge: true }
+          # targets: the nsgo build targets of the row. installers: what each target must make, after kando-<version>-<target>, so that a package nsgo build leaves out (as it does the Windows installer without NSIS) fails the row rather than going missing from the release. scripts: install.sh and install.ps1, which every row writes alike, so kept from one.
+          - { name: macOS, os: macos-latest, targets: "macos_arm64,macos_x64", installers: ".dmg" }
+          - { name: Windows, os: ubuntu-latest, targets: "windows_x64,windows_arm64", installers: "-setup.exe" }
           - { name: Linux, os: ubuntu-latest, targets: "linux_x64,linux_arm64", installers: ".deb .pkg.tar.gz .AppImage", scripts: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,7 +145,7 @@ jobs:
           chmod 600 "$key"
           echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
           echo "notary-key=$key" >> "$GITHUB_OUTPUT"
-      # The version's section of apps/kando/CHANGELOG.md (.github/scripts/changelog.sh), which nsgo build -release-notes renders into each appcast as the release notes that Sparkle's and WinSparkle's update dialogs show above Install Update (and NSGo's prompt on Linux shows as text), and which the MyGo builds' update window shows from the manifests mygo-bridge.go signs. Every build writes it, CI's too, whose Linux appcasts nsgo build makes in every build: nsgo.yaml's version always has a section, as the Release workflow writes it in the commit that bumps the version and the app's tests (TestChangelogHasTheVersion) fail without one, so a section that the script cannot read fails CI rather than the release.
+      # The version's section of apps/kando/CHANGELOG.md (.github/scripts/changelog.sh), which nsgo build -release-notes renders into each appcast as the release notes that Sparkle's and WinSparkle's update dialogs show above Install Update (and NSGo's prompt on Linux shows as text). Every build writes it, CI's too, whose Linux appcasts nsgo build makes in every build: nsgo.yaml's version always has a section, as the Release workflow writes it in the commit that bumps the version and the app's tests (TestChangelogHasTheVersion) fail without one, so a section that the script cannot read fails CI rather than the release.
       - name: Write the release notes
         env:
           TAG: ${{ inputs.tag }}
@@ -159,7 +156,7 @@ jobs:
           fi
           .github/scripts/changelog.sh notes "v$version" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
-      # Only a release build gets the updates key: CI's builds make no appcasts for macOS and Windows, which would only be thrown away. The key is NSGO_UPDATES_KEY, else the seed of MYGO_UPDATER_PRIVATE_KEY, the 64-byte key the MyGo builds signed with, whose public key nsgo.yaml's updates.key is; nsgo build refuses a key of another public key. Every build passes the release notes the step before wrote to -release-notes, which goes into the appcasts only. A signed build passes the Developer ID identity to -sign and the notary key in NSGO_NOTARY_KEY*, so nsgo build signs with the hardened runtime, notarizes the disk images and staples their tickets; on Windows it passes ssign to -sign-command, which nsgo build runs for the executable, every unsigned library and program among its resources, the uninstaller and the installer.
+      # Only a release build gets the updates key: CI's builds make no appcasts for macOS and Windows, which would only be thrown away. The key is NSGO_UPDATES_KEY, whose public key is nsgo.yaml's updates.key; nsgo build refuses a key of another public key. Every build passes the release notes the step before wrote to -release-notes, which goes into the appcasts only. A signed build passes the Developer ID identity to -sign and the notary key in NSGO_NOTARY_KEY*, so nsgo build signs with the hardened runtime, notarizes the disk images and staples their tickets; on Windows it passes ssign to -sign-command, which nsgo build runs for the executable, every unsigned library and program among its resources, the uninstaller and the installer.
       - name: Build
         env:
           WINDOWS_SIGN: ${{ matrix.name == 'Windows' && (inputs.tag != '' || inputs.sign) && 'true' || '' }}
@@ -172,14 +169,10 @@ jobs:
           TARGETS: ${{ matrix.targets }}
           TAG: ${{ inputs.tag }}
           UPDATES_KEY: ${{ inputs.tag != '' && secrets.NSGO_UPDATES_KEY || '' }}
-          MYGO_UPDATER_PRIVATE_KEY: ${{ inputs.tag != '' && secrets.MYGO_UPDATER_PRIVATE_KEY || '' }}
         run: |
           if [ -n "$TAG" ]; then
-            if [ -z "$UPDATES_KEY" ] && [ -n "$MYGO_UPDATER_PRIVATE_KEY" ]; then
-              UPDATES_KEY=$(printf '%s' "$MYGO_UPDATER_PRIVATE_KEY" | tr -d '[:space:]' | base64 --decode | head -c 32 | base64 | tr -d '[:space:]')
-            fi
             if [ -z "$UPDATES_KEY" ]; then
-              echo "::error::Neither the NSGO_UPDATES_KEY secret nor MYGO_UPDATER_PRIVATE_KEY is set, so the release would carry no update that installed apps could install."
+              echo "::error::The NSGO_UPDATES_KEY secret is not set, so the release would carry no update that installed apps could install."
               exit 1
             fi
             echo "::add-mask::$UPDATES_KEY"
@@ -254,40 +247,6 @@ jobs:
               exit 1
             fi
           done
-      # Kando's MyGo builds (0.12.0 and older) update from update-<target>.json in the latest release, which nsgo build does not make, so a release build makes it for them (.github/scripts/mygo-bridge.go): the NSGo app as MyGo's updater unpacks it, with a manifest signed by MYGO_UPDATER_PRIVATE_KEY that carries the same release notes as the appcasts. An installed MyGo build then updates to this release once, and the NSGo build updates itself from its appcast after that. Every release makes it, so a copy left on 0.12.0 for a while still finds the latest release; a signed run by hand makes it too, as the run's artifacts, to check it before a release. On macOS each app gets its notarization ticket stapled first, as nsgo build staples only the disk images, so the updated app opens offline too. Linux has none: see mygo-bridge.go.
-      - name: Make the updates of the MyGo builds
-        if: matrix.bridge && (inputs.tag != '' || inputs.sign)
-        env:
-          TAG: ${{ inputs.tag }}
-          TARGETS: ${{ matrix.targets }}
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-          GOWORK: "off"
-        run: |
-          if [ -z "$MYGO_UPDATER_PRIVATE_KEY" ]; then
-            echo "::error::The MYGO_UPDATER_PRIVATE_KEY secret is not set, so Kando's MyGo builds could not update to this release."
-            exit 1
-          fi
-          version=${TAG#v}
-          if [ -z "$version" ]; then
-            version=$(sed -nE 's/^version: *"?([0-9.]+)"? *$/\1/p' apps/kando/nsgo.yaml)
-          fi
-          if [ "$RUNNER_OS" = macOS ]; then
-            for target in ${TARGETS//,/ }; do
-              app=$RUNNER_TEMP/packages/Kando-$version-$target/Kando.app
-              for attempt in 1 2 3 4 5; do
-                if xcrun stapler staple "$app"; then
-                  break
-                fi
-                if [ "$attempt" = 5 ]; then
-                  echo "::warning::No notarization ticket stapled to the $target app; the MyGo builds' update to it opens once Gatekeeper reaches Apple."
-                fi
-                sleep 30
-              done
-            done
-          fi
-          public=$(sed -nE 's/^ *key: *([A-Za-z0-9+\/=]+) *$/\1/p' apps/kando/nsgo.yaml)
-          go run .github/scripts/mygo-bridge.go make -version "$version" -repo "$GITHUB_REPOSITORY" -packages "$RUNNER_TEMP/packages" -targets "$TARGETS" -notes "$RUNNER_TEMP/notes.md" -public "$public"
-          go run .github/scripts/mygo-bridge.go verify -dir "$RUNNER_TEMP/packages/releases" -public "$public"
       # The files of nsgo build's releases folder, which a release holds side by side: each target's installers with their .sha256, its appcast in a release build (on Linux in every build), and on the Linux row the install scripts. Every installer the row's targets should make must be there, once, as must a release build's appcasts. Their SHA-256 is taken here from the files nsgo build made.
       - name: Collect the packages
         env:
@@ -296,8 +255,6 @@ jobs:
           TARGETS: ${{ matrix.targets }}
           INSTALLERS: ${{ matrix.installers }}
           SCRIPTS: ${{ matrix.scripts && 'true' || '' }}
-          BRIDGE: ${{ matrix.bridge && 'true' || '' }}
-          SIGN: ${{ inputs.sign && 'true' || '' }}
         run: |
           cd "$RUNNER_TEMP/packages/releases"
           shopt -s nullglob
@@ -315,15 +272,6 @@ jobs:
               exit 1
             fi
           done
-          if [ -n "$TAG$SIGN" ] && [ -n "$BRIDGE" ]; then
-            manifests=(update-*.json)
-            archives=(kando-*-darwin-*.tar.gz kando-*-windows-*.tar.gz)
-            read -ra targets <<<"${TARGETS//,/ }"
-            if [ "${#manifests[@]}" -ne "${#targets[@]}" ] || [ "${#archives[@]}" -ne "${#targets[@]}" ]; then
-              echo "::error::The row made ${#manifests[@]} manifests and ${#archives[@]} archives for the MyGo builds, not one each per target"
-              exit 1
-            fi
-          fi
           files=()
           for file in *; do
             # nsgo build also writes winget/, the manifest to submit to winget-pkgs, which is no file of a release.
