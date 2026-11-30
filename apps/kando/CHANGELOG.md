@@ -2,6 +2,12 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.12 - 2026-11-30
+
+### Fixes
+
+- Open each category at the top of its page (#587)
+
 ## 0.78.11 - 2026-11-30
 
 ### Fixes
