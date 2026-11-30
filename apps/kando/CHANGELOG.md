@@ -2,6 +2,12 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 1.1.1 - 2026-11-30
+
+### Fixes
+
+- Keep reading a media source while each read gives bytes (#597)
+
 ## 1.1.0 - 2026-11-30
 
 ### Features
