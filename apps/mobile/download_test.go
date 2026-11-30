@@ -130,10 +130,20 @@ func TestQuickPausesAndResumesLeaveOneDownload(t *testing.T) {
 	release := d.HoldVideos()
 	defer release()
 	p.app.Press("id:film-download")
+	// Now and then in CI the film shows as saved while its video is held (#595): what the phone asked of the desktop shows which answer gave it the video.
+	waitFor := func(selector string) {
+		t.Helper()
+		for end := time.Now().Add(wait); !p.app.Exists(selector); time.Sleep(20 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("%s did not show; the desktop was asked:\n%s\n%s", selector, strings.Join(d.Trace(), "\n"), p.app.Dump())
+			}
+			p.app.Settle()
+		}
+	}
 	for range 6 {
-		p.app.WaitFor("id:film-pause", wait)
+		waitFor("id:film-pause")
 		p.app.Press("id:film-pause")
-		p.app.WaitFor("id:film-resume", wait)
+		waitFor("id:film-resume")
 		p.app.Press("id:film-resume")
 	}
 	release()

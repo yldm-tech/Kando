@@ -657,9 +657,12 @@ func (d *Desktop) video(w http.ResponseWriter, r *http.Request) {
 	stall, mod, held := d.stall, d.modTime, d.videoHeld
 	d.mu.Unlock()
 	if held != nil {
+		d.note("video held " + rec)
 		select {
 		case <-held:
+			d.note("video released " + rec)
 		case <-r.Context().Done():
+			d.note("video given up " + rec)
 			return
 		}
 	}
