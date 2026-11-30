@@ -32,21 +32,21 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
-// The tests start the app as a user meets it, with nsgotest: newTestApp mounts the main view headless (nsgotest.Start), and the steps press, type and read what shows by selectors, as nsgotest names them: a bare string is a test ID, else an accessibility label, else a whole text; "text:" a substring and `text:"…"` a whole text; "role:button 保存" a role and its name; "id:" a test ID alone. A test that changes the app's state itself, as MyGo's tests set a field and drew a frame, calls refresh, which tells the revision and settles, in place of tt.Frame(). Headless, the graph runs on the test's goroutine, so a test reads and writes the app's state directly between steps; under `nsgo test -target` the engine runs on a goroutine of its own, so refresh, apply and the helpers that apply background updates run the change on it (onEngine), and a test that calls into the graph itself between steps does so through onEngine too.
+// The tests start the app as a user meets it, with nsgotest: newTestApp mounts the main view headless (nsgotest.Start), and the steps press, type and read what shows by selectors, as nsgotest names them: a bare string is a test ID, else an accessibility label, else a whole text; "text:" a substring and `text:"…"` a whole text; "role:button 保存" a role and its name; "id:" a test ID alone. A test that changes the app's state itself calls refresh, which tells the revision and settles. Headless, the graph runs on the test's goroutine, so a test reads and writes the app's state directly between steps; under `nsgo test -target` the engine runs on a goroutine of its own, so refresh, apply and the helpers that apply background updates run the change on it (onEngine), and a test that calls into the graph itself between steps does so through onEngine too.
 //
-// MyGo's Tester and nsgotest, step by step:
-//   - tt.Frame() after changing the state: refresh(tt, a); after a step: nothing, every step settles
-//   - tt.Click(label): tt.Press(label), which fails the test when nothing or more than one view matches, or the view is disabled
-//   - tt.HasText(s): hasText(tt, s), a whole text; tt.Exists("text:" + s) for a substring
-//   - tt.Find(text) for its frame: pageFrame(tt.Find(selector)), in the window's points
-//   - tt.Type(s) into the focused field: typeFocused(t, tt, s); into a named field: tt.Type(selector, s)
-//   - tt.Key(mods, key): tt.Key("mod+shift+n"), in NSGo's form, "mod" being ⌘ on the Mac the tests run as
-//   - tt.Focused(label): tt.Find(label).Focused
-//   - tt.Menu() and tt.ChooseMenuItem: tt.PopupMenu (the items desktop.PopupMenu shows) and tt.ChoosePopup(label...); the menu bar's are tt.Menu and tt.ChooseMenu(menu, item)
-//   - tt.SetTitleBar(bar): newTestApp's ns.Environment carries TitleBar; useTitleBar(tt, bar) reports another
-//   - tt.Move(x, y) away: tt.HoverOut(); tt.Advance(d): tt.Advance(d) on the test's clock
-//   - tt.DropFiles(paths...): tt.DropFiles(selector, fileURLs(paths...)...)
-//   - tt.Image() and the PNG screenshots: none headless; on a platform (nsgo test -target) tt.Capture() and tt.CapturePNG(), which skip a headless test, so call them only when nsgotest.Target() is set (shootPNG)
+// The steps the tests take most:
+//   - after changing the state: refresh(tt, a); after a step: nothing, every step settles
+//   - pressing: tt.Press(label), which fails the test when nothing or more than one view matches, or the view is disabled
+//   - a whole text: hasText(tt, s); a substring: tt.Exists("text:" + s)
+//   - a view's frame in the window's points: pageFrame(tt.Find(selector))
+//   - typing into the focused field: typeFocused(t, tt, s); into a named field: tt.Type(selector, s)
+//   - a key: tt.Key("mod+shift+n"), in NSGo's form, "mod" being ⌘ on the Mac the tests run as
+//   - focus: tt.Find(label).Focused
+//   - a popup menu: tt.PopupMenu (the items desktop.PopupMenu shows) and tt.ChoosePopup(label...); the menu bar's are tt.Menu and tt.ChooseMenu(menu, item)
+//   - the title bar: newTestApp's ns.Environment carries TitleBar; useTitleBar(tt, bar) reports another
+//   - moving the pointer away: tt.HoverOut(); time: tt.Advance(d) on the test's clock
+//   - dropping files: tt.DropFiles(selector, fileURLs(paths...)...)
+//   - images: none headless; on a platform (nsgo test -target) tt.Capture() and tt.CapturePNG(), which skip a headless test, so call them only when nsgotest.Target() is set (shootPNG)
 
 // TestMain reads the interface in the language Kando shows by default, whatever the languages of the machine running the tests; the screenshots read it in KANDO_SCREENSHOTS_LANG when that names one of locales.Interface (screenshot_helpers_test.go). desktop.Headless keeps every reveal and trash off the system's tools, whichever area calls them and whether or not its test replaced its hook: a reveal opens the item's folder through the scope, which nsgotest records rather than opens, and a trash fails as unsupported, so a test never opens the file manager of the machine running it nor moves its files to the Trash. A reveal no test watches shows nothing at all.
 // testVideos is the library the test opens (newTestApp): a bundle named videos.kando of the test's own (testVideosFor), as every library Kando makes is, whose loose videos Kando gathers into folders of their own. Films are written beside their videos (media.Make), so it is a folder on disk.
@@ -71,8 +71,6 @@ func TestMain(m *testing.M) {
 	testlocale.Pin(locales.Default)
 	desktop.Headless()
 	showItemInFolder = func(_ *ns.Scope, _ string, done func(error)) { done(nil) }
-	// The tests never move the user's own log files from where earlier versions kept them (logsOldDir).
-	logsOldDir = func() (string, error) { return "", nil }
 	// The fake tools' folder goes once the tests have run, headless and on a platform alike.
 	nsgotest.MainFunc(func() int {
 		defer fakeToolsCleanup()
@@ -231,7 +229,7 @@ func newTestApp(t *testing.T, p media.Pipeline, opts ...nsgotest.Option) (*app, 
 // noCandidates stands in for media.Candidates in the tests: the copies of the programs on the machine running them, in its PATH and Homebrew's folder, are not the test's, so a check of the tools (toolsCheck) runs only the copies the test's pipeline names.
 func noCandidates(string) []string { return nil }
 
-// testView is the app as run starts it, for nsgotest: the revision on the test's graph, the test's root as the app's scope, and the main view. The areas' ready does not run, as in MyGo's tests, so the menu bar is not installed and wireKeys binds the ⌘ rows too: a test of the menu bar calls a.installMenu(a.cx) and reads tt.Menu, and a test that needs another ready calls what it needs.
+// testView is the app as run starts it, for nsgotest: the revision on the test's graph, the test's root as the app's scope, and the main view. The areas' ready does not run, so the menu bar is not installed and wireKeys binds the ⌘ rows too: a test of the menu bar calls a.installMenu(a.cx) and reads tt.Menu, and a test that needs another ready calls what it needs.
 func (a *app) testView(cx *ns.Scope) ns.Node {
 	a.attach(cx)
 	// nsgo.Run starts the app in theme.Appearance (main's nsgo.Appearance), the system's, which nsgotest's host has no option for, so the test app sets it as the app starts and the test's Environment (Dark) stands in for the system's
@@ -239,7 +237,7 @@ func (a *app) testView(cx *ns.Scope) ns.Node {
 	return a.view(cx)
 }
 
-// refresh tells the revision that the test changed the app's state and settles, as MyGo's Tester.Frame drew the state the test had set. Under `nsgo test -target` the engine commits what Changed set off only after the post that ran it returned; Settle waits for that commit however long it takes.
+// refresh tells the revision that the test changed the app's state and settles. Under `nsgo test -target` the engine commits what Changed set off only after the post that ran it returned; Settle waits for that commit however long it takes.
 func refresh(tt *nsgotest.App, a *app) {
 	onEngine(a, a.Changed)
 	tt.Settle()
