@@ -41,7 +41,7 @@ release: { github: yldm-tech/Kando }
 licenses:
   allow: [kando/packages/remotefs, kando/packages/study, kando/packages/sync, kando/packages/track]
 
-# The same Ed25519 key as Kando's MyGo builds verified their updates with: NSGO_UPDATES_KEY is the first 32 bytes, the seed, of the MYGO_UPDATER_PRIVATE_KEY secret's 64, which the Package workflow takes from it.
+# The public half of the NSGO_UPDATES_KEY secret, which the Package workflow passes to nsgo build in a release build.
 # The script plugins' revocation list is published beside the appcasts, as kando-plugin-revocations.json of the latest release (script.RevocationsURL in plugins/script/script.go).
 # Each appcast carries the version's section of CHANGELOG.md as its release notes: the Package workflow writes it with .github/scripts/changelog.sh and passes it to nsgo build -release-notes, which renders the Markdown as the HTML that Sparkle's and WinSparkle's update dialogs show and NSGo's prompt on Linux shows as text.
 updates:

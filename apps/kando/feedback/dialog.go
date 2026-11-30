@@ -133,7 +133,7 @@ func header(cx *core.Scope) core.Node {
 			JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter},
 			Children: []core.Node{core.Icon{SVG: iconGitHub, Style: core.Style{Width: core.Pt(20), Height: core.Pt(20)}}}},
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-			// The title is the dialog's heading of level 1, as MyGo's Level(1) made it; core.Text carries no level, so a view around it is the heading and the text inside it is read through it.
+			// The title is the dialog's heading of level 1; core.Text carries no level, so a view around it is the heading and the text inside it is read through it.
 			core.View{TestID: "feedback-heading", Role: core.RoleHeader, AccessibilityLevel: headingLevel, LabelFunc: func() string { return locales.FeedbackTitle(cx) }, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.FeedbackTitle(cx) }, Role: core.RoleNone,
 					Style: core.Style{FontSize: 15, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},

@@ -34,7 +34,7 @@ func (a *app) libraryPostOpened() {
 	a.update(a.libraryAddOpened)
 }
 
-// libraryAddOpened adds the files waiting in opened to the queue and brings the window forward, on the library, whose message bar and queue show what became of them. A video that already has a job waiting or at work in the open library is left out rather than queued again: macOS hands the app a video named on the command line twice, once as AppKit opens the launch's arguments and once as MyGo reads them, and a video opened again while its subtitles are still being made would only be made twice. A file opened twice in one batch by two names, as a video and a symbolic link to it, is added once. A main window its close button put away comes back to show them (remoteRaise). Engine goroutine only.
+// libraryAddOpened adds the files waiting in opened to the queue and brings the window forward, on the library, whose message bar and queue show what became of them. A video that already has a job waiting or at work in the open library is left out rather than queued again: macOS can hand the app a video named on the command line twice, as AppKit also opens the launch's arguments as files, and a video opened again while its subtitles are still being made would only be made twice. A file opened twice in one batch by two names, as a video and a symbolic link to it, is added once. A main window its close button put away comes back to show them (remoteRaise). Engine goroutine only.
 func (a *app) libraryAddOpened() {
 	a.lib.openedPosted = false
 	if len(a.lib.opened) == 0 {

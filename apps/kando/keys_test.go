@@ -213,7 +213,7 @@ func TestCheatsheetIsDark(t *testing.T) {
 	if r, g, b, alpha := backgroundUnder(title).Components(); r > 0.2 || g > 0.2 || b > 0.2 || alpha < 0.8 {
 		t.Fatalf("cheat sheet behind its title = %#x, want the dark glass", uint32(backgroundUnder(title)))
 	}
-	// Headless runs have no pixels (nsgotest's Capture skips them), so the glass itself is checked on a platform only, under nsgo test -target: over the light window blurred under the sheet's scrim it is about rgb(51, 51, 54), as MyGo's Tester.Image read it. The point is in the sheet's left padding, halfway down, where no words are.
+	// Headless runs have no pixels (nsgotest's Capture skips them), so the glass itself is checked on a platform only, under nsgo test -target: over the light window blurred under the sheet's scrim it is about rgb(51, 51, 54). The point is in the sheet's left padding, halfway down, where no words are.
 	if nsgotest.Target() == "" {
 		return
 	}

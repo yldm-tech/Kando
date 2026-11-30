@@ -29,7 +29,7 @@ type windowUI struct {
 
 func newWindowUI() windowUI { return windowUI{} }
 
-// savedWindow is the main window's part of settings.json: its frame and whether it was maximized or in full screen, which MyGo's StateKey used to keep in a file of its own.
+// savedWindow is the main window's part of settings.json: its frame and whether it was maximized or in full screen.
 type savedWindow struct {
 	MainWindow *savedFrame `json:"mainWindow,omitempty"`
 }

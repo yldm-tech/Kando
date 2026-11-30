@@ -49,7 +49,7 @@ var (
 	// ink is the sheet's text, and closeFill the close button's round plate.
 	ink       = core.RGB(0xFFFFFF)
 	closeFill = core.RGBA(0xFFFFFF, 0.12)
-	// keycapFill is a keycap's plate on the dark glass and keycapShade the line inside its bottom, as MyGo's breeze drew a macOS keycap in the dark theme.
+	// keycapFill is a keycap's plate on the dark glass and keycapShade the line inside its bottom, as a macOS keycap looks in the dark theme.
 	keycapFill  = core.RGBA(0xFFFFFF, 0.12)
 	keycapShade = core.RGBA(0x000000, 0.3)
 )
@@ -173,7 +173,7 @@ func keycap(cx *core.Scope, combos []string) core.Node {
 	return core.View{Role: core.RoleText, Label: label, Style: core.Style{Direction: core.Row, Gap: 4, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: caps}
 }
 
-// plate is one keycap, as MyGo's breeze drew a macOS keycap in the dark theme: 22 high and at least as wide, padded 8 either side, corners of 6, the text 12 at 600, a line of shade inside its bottom.
+// plate is one keycap, drawn as a macOS keycap in the dark theme: 22 high and at least as wide, padded 8 either side, corners of 6, the text 12 at 600, a line of shade inside its bottom.
 func plate(text string) core.Node {
 	return core.View{
 		Style: core.Style{MinHeight: core.Pt(22), MinWidth: core.Pt(22), Padding: core.Symmetric(0, 8), CornerRadius: 6, Background: keycapFill,

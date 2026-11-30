@@ -202,7 +202,7 @@ func TestScreenshotsMediaSourcesPlay(t *testing.T) {
 		item := index(t, a, src)
 		onEngine(a, func() { a.Open(must(films.Find(a.films(), item.Key))) })
 		screenshotWait(t, tt, a, updates, "the source's answer", func() bool { return a.player.linkedChanged != nil || a.player.playErr != "" })
-		// TODO(nsgo#1057): show the film's own picture, as MyGo's player showed the frames ffmpeg decoded, once Kando plays what ffmpeg decodes (playerRemux in playback.go), which waits on an NSGo audio output fed decoded sound; the system's player cannot play the fake source's bytes, so the stage shows the film's poster under the bar https://github.com/nsgo-dev/nsgo/issues/1057
+		// TODO(nsgo#1057): show the film's own picture, the frames ffmpeg decoded, once Kando plays what ffmpeg decodes (playerRemux in playback.go), which waits on an NSGo audio output fed decoded sound; the system's player cannot play the fake source's bytes, so the stage shows the film's poster under the bar https://github.com/nsgo-dev/nsgo/issues/1057
 		onEngine(a, func() {
 			a.player.playErr = ""
 			a.player.play.source = ""

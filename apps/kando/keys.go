@@ -17,13 +17,13 @@ type shortcut struct {
 	// Group is the menu the row is listed under, one of the group IDs below; groupTitle is what it is called.
 	Group string
 	Label string
-	// Key is the row's key in NSGo's form (core.Scope.OnKey): modifiers and a key joined by "+", "mod" being ⌘ on macOS and Ctrl elsewhere, as MyGo's ui.Cmd was, and the key a letter, a digit, a punctuation mark or a name: "mod+shift+n", "mod+,", "shift+.", "space", "left", "escape", "f5". cx.KeyLabel writes it as the platform shows it (⌘⇧N, Ctrl+Shift+N). A row without one ("") is a command of the menu bar only: wireKeys does not bind it, and neither the cheat sheet nor Settings › 快捷键 lists it, as there is no key to show.
+	// Key is the row's key in NSGo's form (core.Scope.OnKey): modifiers and a key joined by "+", "mod" being ⌘ on macOS and Ctrl elsewhere, and the key a letter, a digit, a punctuation mark or a name: "mod+shift+n", "mod+,", "shift+.", "space", "left", "escape", "f5". cx.KeyLabel writes it as the platform shows it (⌘⇧N, Ctrl+Shift+N). A row without one ("") is a command of the menu bar only: wireKeys does not bind it, and neither the cheat sheet nor Settings › 快捷键 lists it, as there is no key to show.
 	Key string
 	// When reports whether the shortcut applies now; nil means always.
 	When func() bool
 	// Checked reports whether the menu bar shows a ✓ by the row, as by the screen the window shows now; nil means the row is a plain command.
 	Checked func() bool
-	// Repeat says the key runs the row again while it is held, as MyGo's shortcuts all did: the rows that step a value (seeking, the volume, the speed, the subtitle delay, the previous or next line) set it; a row that toggles something (Space, F, M) or opens something leaves it false, so holding the key does not flip it back and forth.
+	// Repeat says the key runs the row again while it is held: the rows that step a value (seeking, the volume, the speed, the subtitle delay, the previous or next line) set it; a row that toggles something (Space, F, M) or opens something leaves it false, so holding the key does not flip it back and forth.
 	Repeat bool
 	// InText lets the key run while a text field has the focus, for a ⌘ key no text field uses although NSGo counts it among the ones it does (core.EditsText counts every ⌘C as copy), as ⌘⇧C, which copies the playing line from the subtitle search too.
 	InText bool
@@ -124,7 +124,7 @@ func (a *app) wireKeys(cx *core.Scope) core.Node {
 	})
 }
 
-// binds reports whether wireKeys binds s now. While a modal dialog is up (modalOpen) or the settings show over the main window (settingsOverlay) no row binds, and while the cheat sheet shows only its own keys do (overlayKeys), as MyGo held the window's shortcuts behind a dialog and kept them out of its settings window: Space, F, M and the arrows do not act on the film behind it, Space presses the dialog's focused control, Escape closes the dialog, and no row binds a key again over the bindings a dialog makes for itself (core.KeyAlways).
+// binds reports whether wireKeys binds s now. While a modal dialog is up (modalOpen) or the settings show over the main window (settingsOverlay) no row binds, and while the cheat sheet shows only its own keys do (overlayKeys): Space, F, M and the arrows do not act on the film behind it, Space presses the dialog's focused control, Escape closes the dialog, and no row binds a key again over the bindings a dialog makes for itself (core.KeyAlways).
 func (a *app) binds(cx *core.Scope, s shortcut) bool {
 	if s.Run == nil || s.Key == "" || (s.When != nil && !s.When()) {
 		return false

@@ -271,7 +271,7 @@ func TestFeedbackCopyPutsTheWholeBodyOnTheClipboard(t *testing.T) {
 	}
 }
 
-// TestFeedbackHoldsTheWindowsKeysOverAFilm checks that, with the dialog open over a film, Space on a focused control of the dialog presses that control and does not play or hold the film behind it, as MyGo's dialogs held the window's shortcuts while they showed.
+// TestFeedbackHoldsTheWindowsKeysOverAFilm checks that, with the dialog open over a film, Space on a focused control of the dialog presses that control and does not play or hold the film behind it.
 func TestFeedbackHoldsTheWindowsKeysOverAFilm(t *testing.T) {
 	a, tt, updates, _ := feedbackFilmApp(t)
 	openTalk(t, a, tt, updates, 0)

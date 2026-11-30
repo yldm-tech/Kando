@@ -88,7 +88,7 @@ func (f footer) Render(cx *core.Scope) core.Node {
 	}
 	buttons = append(buttons, gear)
 	// The status is the design's card at the foot of the sidebar: the card's color at 55% with a hairline outside its edge and 11-point corners.
-	// A group named 状态, as MyGo's labeled row was: assistive technology reads the name before the dot's and the message's.
+	// A group named 状态: assistive technology reads the name before the dot's and the message's.
 	return core.View{
 		TestID:    "sidebar-status-card",
 		Role:      core.RoleGroup,

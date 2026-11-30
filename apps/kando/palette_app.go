@@ -86,7 +86,7 @@ func (a *app) paletteClose() {
 	}
 }
 
-// palettePlaying notes how far the open video has played each time the player reports its progress (areaHooks.playing), about four times a second while it plays, and reports whether the open palette now lists other lines (paletteProgress). It reads the playhead the report just set, so the furthest point follows the picture as MyGo's per-frame note did.
+// palettePlaying notes how far the open video has played each time the player reports its progress (areaHooks.playing), about four times a second while it plays, and reports whether the open palette now lists other lines (paletteProgress). It reads the playhead the report just set, so the furthest point follows the picture.
 func (a *app) palettePlaying() bool {
 	play := a.player.play
 	if play == nil || play.path == "" {

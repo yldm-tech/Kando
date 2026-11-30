@@ -1,4 +1,4 @@
-// Package remote is how other processes drive the running Kando: the app listens on a Unix domain socket (SocketPath), and the kando command line (cli) and its MCP server (mcpserver) send it requests there. It speaks newline-delimited JSON, one request per line and one answer per line in order, as MyGo's automation plugin does. It imports no area of the window: the app answers each method on its UI thread (Serve's handler), and the clients only see the types here.
+// Package remote is how other processes drive the running Kando: the app listens on a Unix domain socket (SocketPath), and the kando command line (cli) and its MCP server (mcpserver) send it requests there. It speaks newline-delimited JSON, one request per line and one answer per line in order. It imports no area of the window: the app answers each method on its UI thread (Serve's handler), and the clients only see the types here.
 package remote
 
 import (

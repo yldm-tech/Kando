@@ -171,17 +171,13 @@ func TestCLIToolInstallReplacesAnotherKando(t *testing.T) {
 	root := cliToolRoot(t)
 	exe := cliToolFakeApp(t, root)
 	own := filepath.Join(root, "home", ".local", "bin")
-	installed := filepath.Join(root, "home", ".local", "kando.app", "kando")
-	cliToolFakeFile(t, installed)
 	bundle := filepath.Join(root, "Old", "Kando.app", "Contents", "MacOS", "Kando")
 	cliToolFakeFile(t, bundle)
 	for name, target := range map[string]string{
 		// Another copy of the app, as an older one left in Downloads.
 		"bundle": bundle,
-		// The app MyGo's install script puts in ~/.local/kando.app.
-		"script": installed,
-		// The app of MyGo's .deb and PKGBUILD, which need not be there.
-		"package": "/opt/kando/kando",
+		// The app of Kando's .deb and Arch package, which need not be there.
+		"package": cliToolPackaged,
 		// This app itself, through a relative link.
 		"self": "../app/Kando",
 	} {

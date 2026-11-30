@@ -233,7 +233,7 @@ func (s *screen) subtitleLayer(cx *core.Scope, lines func() []styledLine, tip fu
 			Children: []core.Node{core.Text{ContentFunc: func() string { return locales.FilmSubtitleTip(cx) },
 				Style: core.Style{FontSize: 13, LineHeight: 18, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Text)}}}
 	}}
-	// The layer, and the tip in it with the lines, goes up from its place as far as the lines show from it: under the pointer while it drags them, else where they belong, to which they move as the controls and the side panel come and go, as MyGo's Draggable sprang them there. It moves by its frame, laid out again at each step of a drag, rather than by a transform, so a drop springs the lines back from where they were dropped with the one transition on their place.
+	// The layer, and the tip in it with the lines, goes up from its place as far as the lines show from it: under the pointer while it drags them, else where they belong, to which they move as the controls and the side panel come and go. It moves by its frame, laid out again at each step of a drag, rather than by a transform, so a drop springs the lines back from where they were dropped with the one transition on their place.
 	return core.View{TestID: "film-subtitles", PointerEvents: core.PointerEventsBoxNone,
 		Style:    core.Style{Position: core.Absolute, Left: core.Pt(0), AlignItems: core.AlignCenter},
 		OnLayout: func(b core.Bounds) { layerH.Set(b.Size.Height) },

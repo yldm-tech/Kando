@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -208,26 +207,25 @@ func (e *BlockedError) Error() string {
 	return strings.Join(e.Paths, ", ") + " belongs to another program"
 }
 
-// cliToolIsKando reports whether link, a symbolic link to target as os.Readlink gives it, runs a Kando that Install may replace with a link to exe: this app itself, a copy inside a Kando.app bundle (Contents/MacOS), an app MyGo's Linux packages install (/opt/kando/kando from the .deb and the PKGBUILD, ~/.local/kando.app/kando from the install script, where local is the folder above own, ~/.local/bin), or a link to nothing that named a Kando.app, as one to an app since deleted from the Trash, or the kando in an AppImage's mount (cliToolInAppImageMount), which an earlier Kando started from its AppImage linked to. A kando of another program, even a link to a file named kando, as a package manager's (npm's ../lib/node_modules/x/bin/kando, Homebrew's ../Cellar/kando/1.0/bin/kando), is not, so it stays.
-func cliToolIsKando(link, target, exe, own string) bool {
+// cliToolPackaged is the app Kando's .deb and Arch package install, which nsgo build puts in /opt/<slug> under the app's name; the package's /usr/bin/kando links to it.
+const cliToolPackaged = "/opt/kando/Kando"
+
+// cliToolIsKando reports whether link, a symbolic link to target as os.Readlink gives it, runs a Kando that Install may replace with a link to exe: this app itself, a copy inside a Kando.app bundle (Contents/MacOS), the app Kando's Linux packages install (cliToolPackaged, /opt/kando/Kando from the .deb and the Arch package), or a link to nothing that named a Kando.app, as one to an app since deleted from the Trash, or the kando in an AppImage's mount (cliToolInAppImageMount), which an earlier Kando started from its AppImage linked to. A kando of another program, even a link to a file named kando, as a package manager's (npm's ../lib/node_modules/x/bin/kando, Homebrew's ../Cellar/kando/1.0/bin/kando), is not, so it stays.
+func cliToolIsKando(link, target, exe string) bool {
 	if !filepath.IsAbs(target) {
 		target = filepath.Join(filepath.Dir(link), target)
 	}
 	target = filepath.Clean(target)
-	known := []string{"/opt/kando/kando"}
-	if own != "" {
-		known = append(known, filepath.Join(filepath.Dir(own), "kando.app", "kando"))
-	}
 	resolved, err := filepath.EvalSymlinks(link)
 	if err != nil {
 		// A dangling link: what it named is gone, so only its path says whose it was.
-		return errors.Is(err, fs.ErrNotExist) && (strings.Contains(target, "Kando.app") || slices.Contains(known, target) || cliToolInAppImageMount(target))
+		return errors.Is(err, fs.ErrNotExist) && (strings.Contains(target, "Kando.app") || target == cliToolPackaged || cliToolInAppImageMount(target))
 	}
 	if cliToolRuns(resolved, exe) {
 		return true
 	}
 	for _, path := range []string{target, resolved} {
-		if strings.Contains(path, "/Kando.app/Contents/MacOS/") || slices.Contains(known, path) {
+		if strings.Contains(path, "/Kando.app/Contents/MacOS/") || path == cliToolPackaged {
 			return true
 		}
 	}
@@ -260,7 +258,7 @@ func Install(env Env, exe string) (string, error) {
 			blocked = append(blocked, link)
 			continue
 		default:
-			if target, err := os.Readlink(link); err != nil || !cliToolIsKando(link, target, exe, env.Own) {
+			if target, err := os.Readlink(link); err != nil || !cliToolIsKando(link, target, exe) {
 				blocked = append(blocked, link)
 				continue
 			}

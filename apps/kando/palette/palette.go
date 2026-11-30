@@ -454,7 +454,7 @@ func (r *rows) ref(cx *core.Scope, group map[int]*core.Ref, i int) *core.Ref {
 	return ref
 }
 
-// reveal scrolls the list the least that shows the row v highlights whole, once the highlight has moved there, as MyGo's ScrollIntoView did.
+// reveal scrolls the list the least that shows the row v highlights whole, once the highlight has moved there.
 func (r *rows) reveal(v View) {
 	nearest := core.RevealOptions{Vertical: core.ScrollAlignNearest}
 	i := v.Selected

@@ -155,7 +155,7 @@ func downloadLabel(cx *core.Scope, state State) string {
 	return locales.BrowseDownload(cx)
 }
 
-// downloadPill is 下载视频, off before a page opens and on a page that lists videos without being one (State.NotVideo), a pill as high as the library's toolbar pills (34 points) filled with the accent, as MyGo's primary button was there. Where the library has the page's video already it says so and shows it (downloadLabel). ui.Button keeps to its sizes, so the pill is drawn on base.Button with ui.Button's primary colors.
+// downloadPill is 下载视频, off before a page opens and on a page that lists videos without being one (State.NotVideo), a pill as high as the library's toolbar pills (34 points) filled with the accent. Where the library has the page's video already it says so and shows it (downloadLabel). ui.Button keeps to its sizes, so the pill is drawn on base.Button with ui.Button's primary colors.
 type downloadPill struct {
 	a     App
 	state func() State
