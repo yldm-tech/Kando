@@ -2,6 +2,16 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 1.1.0 - 2026-11-30
+
+### Features
+
+- Recommend channels for each language in the subscribe dialog (#590)
+
+### Fixes
+
+- Read on where a read of a media source ends early (#592)
+
 ## 1.0.0 - 2026-11-30
 
 No changes to the app worth listing: this version only carries maintenance.
