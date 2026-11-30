@@ -20,7 +20,10 @@ on:
         default: ""
     secrets:
       NSGO_UPDATES_KEY:
-        description: The secret key that signs the app's updates, as nsgo keygen prints it, of apps/kando/nsgo.yaml's updates.key; a release build fails without it, as installed apps could not update to the release
+        description: The secret key that signs the app's updates, as nsgo keygen prints it, of apps/kando/nsgo.yaml's updates.key; without it the build takes it from MYGO_UPDATER_PRIVATE_KEY
+        required: false
+      MYGO_UPDATER_PRIVATE_KEY:
+        description: The 64-byte key the updates were first signed with (mygo keygen), whose 32-byte seed is NSGO_UPDATES_KEY and the only copy of it the repository keeps; a release build fails without one of the two, as installed apps could not update to the release
         required: false
       MACOS_CERTIFICATE:
         description: The Developer ID Application certificate and its private key, as a base64 PKCS#12; a release build fails without it
@@ -156,7 +159,7 @@ jobs:
           fi
           .github/scripts/changelog.sh notes "v$version" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
-      # Only a release build gets the updates key: CI's builds make no appcasts for macOS and Windows, which would only be thrown away. The key is NSGO_UPDATES_KEY, whose public key is nsgo.yaml's updates.key; nsgo build refuses a key of another public key. Every build passes the release notes the step before wrote to -release-notes, which goes into the appcasts only. A signed build passes the Developer ID identity to -sign and the notary key in NSGO_NOTARY_KEY*, so nsgo build signs with the hardened runtime, notarizes the disk images and staples their tickets; on Windows it passes ssign to -sign-command, which nsgo build runs for the executable, every unsigned library and program among its resources, the uninstaller and the installer.
+      # Only a release build gets the updates key: CI's builds make no appcasts for macOS and Windows, which would only be thrown away. The key is NSGO_UPDATES_KEY, else the seed of MYGO_UPDATER_PRIVATE_KEY, the 64-byte key of the same public key, nsgo.yaml's updates.key; nsgo build refuses a key of another public key. Every build passes the release notes the step before wrote to -release-notes, which goes into the appcasts only. A signed build passes the Developer ID identity to -sign and the notary key in NSGO_NOTARY_KEY*, so nsgo build signs with the hardened runtime, notarizes the disk images and staples their tickets; on Windows it passes ssign to -sign-command, which nsgo build runs for the executable, every unsigned library and program among its resources, the uninstaller and the installer.
       - name: Build
         env:
           WINDOWS_SIGN: ${{ matrix.name == 'Windows' && (inputs.tag != '' || inputs.sign) && 'true' || '' }}
@@ -169,10 +172,14 @@ jobs:
           TARGETS: ${{ matrix.targets }}
           TAG: ${{ inputs.tag }}
           UPDATES_KEY: ${{ inputs.tag != '' && secrets.NSGO_UPDATES_KEY || '' }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ inputs.tag != '' && secrets.MYGO_UPDATER_PRIVATE_KEY || '' }}
         run: |
           if [ -n "$TAG" ]; then
+            if [ -z "$UPDATES_KEY" ] && [ -n "$MYGO_UPDATER_PRIVATE_KEY" ]; then
+              UPDATES_KEY=$(printf '%s' "$MYGO_UPDATER_PRIVATE_KEY" | tr -d '[:space:]' | base64 --decode | head -c 32 | base64 | tr -d '[:space:]')
+            fi
             if [ -z "$UPDATES_KEY" ]; then
-              echo "::error::The NSGO_UPDATES_KEY secret is not set, so the release would carry no update that installed apps could install."
+              echo "::error::Neither the NSGO_UPDATES_KEY secret nor MYGO_UPDATER_PRIVATE_KEY is set, so the release would carry no update that installed apps could install."
               exit 1
             fi
             echo "::add-mask::$UPDATES_KEY"
