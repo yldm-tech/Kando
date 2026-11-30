@@ -7,7 +7,7 @@ tool github.com/nsgo-dev/nsgo/cmd/nsgo
 require (
 	github.com/ebitengine/purego v0.11.3
 	github.com/makiuchi-d/gozxing v0.1.1
-	github.com/nsgo-dev/nsgo v0.4.1-0.20261129033659-40064e5005ac
+	github.com/nsgo-dev/nsgo v0.4.1-0.20261130015238-4180d533fd27
 	kando/packages/core v0.0.0
 	kando/packages/remotefs v0.0.0
 	kando/packages/study v0.0.0
