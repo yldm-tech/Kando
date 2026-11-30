@@ -78,16 +78,28 @@ type rangeReader struct {
 	body   io.ReadCloser
 	// waiting ends the request's context unless the first bytes come in time (Handler), stopped once they do; nil after.
 	waiting *time.Timer
-	// resumed counts the reads opened again after one ended before the file did (resumesMax).
+	// resumed counts the reads in a row opened again after one ended before the file did without giving a byte (resumesMax); a read that gives bytes starts the count again.
 	resumed int
+	// dropped is a read ended early whose file is opened again by the next Read, after resumeWait; drops counts them, of which the first is logged.
+	dropped bool
+	drops   int
 }
 
-// resumesMax is how many times one answer opens the file again where a read of it ended before the file's end, as when the server or the connection to it drops it partway: ffmpeg reading a media source's video through the proxy took such a read for the file's end, and could not tell the video's length.
+// resumesMax is how many times in a row one answer opens the file again where a read of it ended before the file's end without giving a byte, as when the server or the connection to it drops it partway: ffmpeg reading a media source's video through the proxy took such a read for the file's end, and could not tell the video's length. Reads that give bytes are not counted, as a Plex server under load drops a long read every few hundred KiB, which would use up any fixed number of tries partway through a film.
 const resumesMax = 5
+
+// resumeWait is how long a read waits before it opens the file again, so a server that drops connections under load is not asked again at once by every read it dropped.
+var resumeWait = 200 * time.Millisecond
 
 func (r *rangeReader) Read(buf []byte) (int, error) {
 	if r.offset >= r.size {
 		return 0, io.EOF
+	}
+	if r.body == nil && r.dropped {
+		r.dropped = false
+		if err := r.wait(); err != nil {
+			return 0, err
+		}
 	}
 	if r.body == nil {
 		body, err := r.reader.Open(r.ctx, r.path, r.offset, -1)
@@ -98,21 +110,40 @@ func (r *rangeReader) Read(buf []byte) (int, error) {
 	}
 	n, err := r.body.Read(buf)
 	r.offset += int64(n)
+	if n > 0 {
+		r.resumed = 0
+	}
 	if n > 0 && r.waiting != nil {
 		r.waiting.Stop()
 		r.waiting = nil
 	}
 	// A read that ends before the file does is opened again where it ended, rather than ending the answer short of the size it promised.
 	if err != nil && r.offset < r.size && r.ctx.Err() == nil && r.resumed < resumesMax {
-		log.Printf("remotefs: a read ended at %d of %d bytes (%v); reading on from there", r.offset, r.size, err)
+		if r.drops == 0 {
+			log.Printf("remotefs: a read of %s ended at %d of %d bytes (%v); reading on from there", path.Base(r.path), r.offset, r.size, err)
+		}
+		r.drops++
 		r.Close()
-		r.resumed++
+		r.dropped = true
 		if n > 0 {
 			return n, nil
 		}
+		r.resumed++
 		return r.Read(buf)
 	}
 	return n, err
+}
+
+// wait waits resumeWait before a read opens the file again, or until the answer is no longer wanted.
+func (r *rangeReader) wait() error {
+	t := time.NewTimer(resumeWait)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-r.ctx.Done():
+		return r.ctx.Err()
+	}
 }
 
 func (r *rangeReader) Seek(offset int64, whence int) (int64, error) {
@@ -127,7 +158,7 @@ func (r *rangeReader) Seek(offset int64, whence int) (int64, error) {
 	}
 	if offset != r.offset {
 		r.Close()
-		r.offset = offset
+		r.offset, r.dropped = offset, false
 	}
 	return offset, nil
 }
