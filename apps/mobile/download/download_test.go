@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -215,5 +216,38 @@ func TestAFilmOfSoundIsKeptAsItsSound(t *testing.T) {
 	}
 	if data, err := os.ReadFile(filepath.Join(st.FilmDir("desk", "f1"), "video.mp3")); err != nil || !bytes.Equal(data, sound) {
 		t.Fatalf("kept %q, %v", data, err)
+	}
+}
+
+// emptyAnswer is a desktop whose answer for the video is empty, as Go's server sends when the handler returns without writing, and, with cancel set, one that answers just as the download is stopped (cancel runs before the answer comes back).
+type emptyAnswer struct {
+	*sync.Client
+	cancel func()
+	whole  bool
+}
+
+func (e emptyAnswer) Video(ctx context.Context, id string, from, to int64, ifRange string) (*sync.Part, error) {
+	if e.whole {
+		part, err := e.Client.Video(ctx, id, from, to, ifRange)
+		e.cancel()
+		return part, err
+	}
+	return &sync.Part{Body: io.NopCloser(bytes.NewReader(nil)), Total: 0, End: -1}, nil
+}
+
+// An empty answer for a video is never the whole of it, and an answer that comes as the download is stopped is not kept: either leaves the film still to download (yldm-tech/Kando#595, where a desktop giving up a held answer as a pause cancelled it sent an empty 200 that the phone kept as the film).
+func TestAnEmptyOrStoppedAnswerIsNotTheFilm(t *testing.T) {
+	video := bytes.Repeat([]byte("0123456789"), 1000)
+	_, c := paired(t, video)
+	st := store.Open(t.TempDir())
+	f := filmOf(t, c)
+	got, err := Film(context.Background(), emptyAnswer{Client: c}, st, f, func(int64, int64) {})
+	if err == nil || got.Done() {
+		t.Fatalf("an empty answer: %+v, %v", got, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	got, err = Film(ctx, emptyAnswer{Client: c, cancel: cancel, whole: true}, st, got, func(int64, int64) {})
+	if !errors.Is(err, context.Canceled) || got.Done() {
+		t.Fatalf("an answer as the download stopped: %+v, %v", got, err)
 	}
 }
