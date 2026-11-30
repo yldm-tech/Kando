@@ -137,6 +137,10 @@ jobs:
     name: Race
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -161,7 +165,7 @@ jobs:
             pkgs=$(grep -vx kando/apps/kando <<< "$pkgs")
           fi
           # shellcheck disable=SC2086 # one package a word
-          go test -race -timeout 45m $pkgs
+          go test -race -count=3 -timeout 55m $pkgs
 
   # The screenshot scenes drawn in real windows on macOS (README's Screenshots), kept as the run's artifact screenshots-macos, so a pull request that changes what a screen looks like can be compared with main's pictures. Each test runs in a process of its own, within nsgo test's limit per test.
   screenshots:
