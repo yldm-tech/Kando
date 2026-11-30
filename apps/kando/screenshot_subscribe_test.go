@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/subscribe"
 	"kando/packages/media"
 
@@ -106,6 +107,16 @@ func TestScreenshotsSubscribe(t *testing.T) {
 		}
 		return l
 	}
+	// The dialog before a link is typed: the field, and the channels it recommends for the language chosen, Japanese here.
+	f.shoot(t, "subscribe-ask", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
+		a.AskSubscription()
+		refresh(tt, a)
+		tt.Press("text:" + testlocale.Messages().SettingsLanguageJapanese())
+		if !tt.Exists("id:subscribe-recommended-nihongonomori2013") {
+			t.Fatalf("no Japanese channels: %q", tt.Texts())
+		}
+		tt.HoverOut()
+	})
 	f.shoot(t, "subscribe-card-collection", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
 		card(t, a, tt, "https://space.bilibili.com/12345/channel/collectiondetail?sid=24680", episodes(16))
 	})

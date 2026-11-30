@@ -3952,6 +3952,7 @@ const (
 	textSubscribeNoteGone
 	textSubscribeAddDescription
 	textSubscribeAddLink
+	textSubscribeAddRecommended
 	textSubscribeAddPlaceholder
 	textSubscribeAddSubmit
 	textSubscribeAddCancel
@@ -5957,6 +5958,7 @@ var keyOfText = [numTexts]string{
 	"subscribeNoteGone",
 	"subscribeAddDescription",
 	"subscribeAddLink",
+	"subscribeAddRecommended",
 	"subscribeAddPlaceholder",
 	"subscribeAddSubmit",
 	"subscribeAddCancel",
@@ -7960,6 +7962,7 @@ var textsEn = i18n.NewTexts(""+
 	"The site says this list no longer exists."+
 	"Paste a link to a YouTube channel or playlist, or a bilibili uploader's space or collection. New videos are added by the rules you set."+
 	"Link"+
+	"Recommended"+
 	"youtube.com/@channel or space.bilibili.com/…"+
 	"Subscribe"+
 	"Cancel"+
@@ -9960,6 +9963,7 @@ var textsEn = i18n.NewTexts(""+
 		41,
 		135,
 		4,
+		11,
 		46,
 		9,
 		6,
@@ -11963,6 +11967,7 @@ var textsJa = i18n.NewTexts(""+
 	"サイトにこのリストはもうありません。"+
 	"YouTube のチャンネルや再生リスト、bilibili の投稿者ページやコレクションのリンクを貼り付けてください。新しい動画は設定したルールで追加します。"+
 	"リンク"+
+	"おすすめ"+
 	"youtube.com/@チャンネル名 または space.bilibili.com/…"+
 	"購読"+
 	"キャンセル"+
@@ -13963,6 +13968,7 @@ var textsJa = i18n.NewTexts(""+
 		54,
 		203,
 		9,
+		12,
 		64,
 		6,
 		15,
@@ -15966,6 +15972,7 @@ var textsKo = i18n.NewTexts(""+
 	"사이트에 이 목록이 더 이상 없어요."+
 	"YouTube 채널이나 재생목록, bilibili 업로더 공간이나 컬렉션 링크를 붙여넣으세요. 새 동영상은 정한 규칙대로 추가해요."+
 	"링크"+
+	"추천"+
 	"youtube.com/@채널명 또는 space.bilibili.com/…"+
 	"구독"+
 	"취소"+
@@ -17965,6 +17972,7 @@ var textsKo = i18n.NewTexts(""+
 		40,
 		48,
 		157,
+		6,
 		6,
 		52,
 		6,
@@ -19969,6 +19977,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"网站上已经找不到这个列表了。"+
 	"粘贴 YouTube 频道或播放列表、哔哩哔哩 UP 主空间或合集的链接。以后的新视频按你设的规则加入。"+
 	"链接"+
+	"推荐"+
 	"youtube.com/@频道名 或 space.bilibili.com/数字"+
 	"订阅"+
 	"取消"+
@@ -21968,6 +21977,7 @@ var textsZhHans = i18n.NewTexts(""+
 		33,
 		42,
 		130,
+		6,
 		6,
 		52,
 		6,
@@ -23972,6 +23982,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"網站上已經找不到這個清單了。"+
 	"貼上 YouTube 頻道或播放清單、嗶哩嗶哩 UP 主空間或合集的連結。以後的新影片按你設的規則加入。"+
 	"連結"+
+	"推薦"+
 	"youtube.com/@頻道名稱 或 space.bilibili.com/數字"+
 	"訂閱"+
 	"取消"+
@@ -25971,6 +25982,7 @@ var textsZhHant = i18n.NewTexts(""+
 		33,
 		42,
 		130,
+		6,
 		6,
 		55,
 		6,
@@ -63764,6 +63776,15 @@ func SubscribeAddLink(cx *core.Scope) string { return For(cx).SubscribeAddLink()
 
 // SubscribeAddLink is the package's SubscribeAddLink in the language of msgs.
 func (msgs Messages) SubscribeAddLink() string { return msgs.text(textSubscribeAddLink) }
+
+// SubscribeAddRecommended says "Recommended"
+// in the language the app shows under cx.
+//
+// Heading over the channels the Add Subscription dialog recommends for each language, under the link field; pressing one reads it as if its link were typed.
+func SubscribeAddRecommended(cx *core.Scope) string { return For(cx).SubscribeAddRecommended() }
+
+// SubscribeAddRecommended is the package's SubscribeAddRecommended in the language of msgs.
+func (msgs Messages) SubscribeAddRecommended() string { return msgs.text(textSubscribeAddRecommended) }
 
 // SubscribeAddPlaceholder says "youtube.com/@channel or space.bilibili.com/…"
 // in the language the app shows under cx.
