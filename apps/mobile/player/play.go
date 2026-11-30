@@ -57,6 +57,8 @@ type play struct {
 	key string
 	// watcher tells the computer where a film being made is watched, nil for any other film (session.WatchMaking).
 	watcher *session.Watcher
+	// showing reports whether the player shows over the app rather than minimized (Layer.Full), nil for a player that is never minimized.
+	showing func() bool
 	ref     *core.Ref
 	cues    *core.Resource[[]cues.Cue]
 	// lines are the film's lines as the player shows them: the cues kept, with the fixes of their translations laid over them (session.Corrections).

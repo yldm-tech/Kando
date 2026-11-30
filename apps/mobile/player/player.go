@@ -105,6 +105,7 @@ func view(cx *core.Scope, l *Layer, key string) core.Node {
 	// A film of a source matched to a computer's film is named as the computer names it, as the Library lists it (catalog.Merge).
 	title := f.LinesFilm().Film.Title
 	p := newPlay(cx, s, key)
+	p.showing = l.Full
 	l.carry(p)
 	shown := l.Full
 	r := newRecapper(cx, p, l.held)
