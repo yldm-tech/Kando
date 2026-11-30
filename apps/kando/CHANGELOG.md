@@ -2,6 +2,14 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 0.78.11 - 2026-11-30
+
+### Fixes
+
+- Swap the explanation's save button so its star fills (#583)
+- Bring the line list back to the line as the player opens again (#584)
+- Wrap the consequences of revoking a phone inside their box (#585)
+
 ## 0.78.10 - 2026-11-30
 
 ### Fixes
