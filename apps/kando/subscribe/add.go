@@ -133,7 +133,7 @@ func (d Ask) field(cx *ns.Scope) ns.Node {
 		Disabled: func() bool { return d.Reading() || strings.TrimSpace(d.Link()) == "" }}
 	title := func() string { return locales.SubscribeAddButton(cx) }
 	description := func() string { return locales.SubscribeAddDescription(cx) }
-	return d.dialog(cx, title, description, title, []ns.Node{ns.View{Style: ns.Style{Gap: 10, AlignItems: ns.AlignStretch}, Children: []ns.Node{field, status}}}, submit, 460)
+	return d.dialog(cx, title, description, title, []ns.Node{ns.View{Style: ns.Style{Gap: 10, AlignItems: ns.AlignStretch}, Children: []ns.Node{field, status, d.recommended(cx)}}}, submit, 460)
 }
 
 // errLine says why the link could not be subscribed to.

@@ -1220,3 +1220,37 @@ func TestRemoteSubscribeToAChannelAddsNone(t *testing.T) {
 		t.Fatalf("subscribed %+v, jobs %d", got, len(a.library.Jobs))
 	}
 }
+
+// The dialog recommends channels by language before a link is typed: pressing one reads its link as if it had been typed, and its card shows as a pasted link's does.
+func TestSubscribeRecommendedChannelIsRead(t *testing.T) {
+	const link = "https://www.youtube.com/@nihongonomori2013"
+	p := newListingPipeline(map[string]media.Listing{link: {Title: "日本語の森", Videos: []media.ListedVideo{testSubOld}}})
+	a, tt, updates := newTestApp(t, p)
+	tt.Press("id:subscribe-add")
+	if !tt.Exists("id:subscribe-recommended-TED") {
+		t.Fatalf("the dialog recommends no English channel first: %q", tt.Texts())
+	}
+	tt.Press("text:" + testlocale.Messages().SettingsLanguageJapanese())
+	tt.Press("id:subscribe-recommended-nihongonomori2013")
+	if got := nextCall(t, p); got != (listCall{link, playlist.ChannelLimit}) {
+		t.Fatalf("listed %+v, want the recommended channel", got)
+	}
+	waitUntil(t, tt, a, updates, func() bool { return !a.subs.ask.reading })
+	if a.subs.ask.link != link || !tt.Exists("id:subscribe-recent") {
+		t.Fatalf("the dialog shows no card for the recommended channel: link %q, %q, error %q", a.subs.ask.link, tt.Texts(), a.subs.ask.err)
+	}
+}
+
+// Every recommended channel is a channel link the dialog can read.
+func TestSubscribeRecommendedAreChannels(t *testing.T) {
+	for _, l := range subscribe.Recommended {
+		if len(l.Channels) == 0 {
+			t.Error("a language recommends no channel")
+		}
+		for _, c := range l.Channels {
+			if link, ok := kcore.ParseLink(c.Link); !ok || subscribe.KindOf(link) != subscribe.KindChannel || c.Name == "" {
+				t.Errorf("%q (%s) is not a named channel: %+v", c.Name, c.Link, link)
+			}
+		}
+	}
+}

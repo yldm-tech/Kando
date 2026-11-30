@@ -7569,6 +7569,9 @@ subscribeAddDescription:
 subscribeAddLink:
   message: "Link"
   description: "Accessible name of the Add Subscription dialog's link field."
+subscribeAddRecommended:
+  message: "Recommended"
+  description: "Heading over the channels the Add Subscription dialog recommends for each language, under the link field; pressing one reads it as if its link were typed."
 subscribeAddPlaceholder:
   message: "youtube.com/@channel or space.bilibili.com/…"
   description: "Placeholder of the Add Subscription dialog's link field."
