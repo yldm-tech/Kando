@@ -364,6 +364,21 @@ func TestWindowListsTheSectionsAndSwitches(t *testing.T) {
 	}
 }
 
+// A category opens at the top of its page, not where the page of the category before it was scrolled to.
+func TestASectionOpensAtItsTop(t *testing.T) {
+	a := newFakeApp()
+	app := start(t, a)
+	app.Press("id:settings-section-" + SectionPrivacy)
+	app.ScrollTo("id:settings-page", core.Point{Y: 200})
+	if got := app.Find("id:settings-page").Offset.Y; got != 200 {
+		t.Fatalf("the page is at %v after scrolling, want 200", got)
+	}
+	app.Press("id:settings-section-" + SectionTranslate)
+	if got := app.Find("id:settings-page").Offset.Y; got != 0 {
+		t.Fatalf("翻译 opened at %v, where 隐私 was scrolled to; want its top", got)
+	}
+}
+
 func TestSearchNarrowsTheSections(t *testing.T) {
 	a := newFakeApp()
 	app := start(t, a)

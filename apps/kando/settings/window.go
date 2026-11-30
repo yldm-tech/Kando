@@ -333,9 +333,19 @@ func (s screen) layout(cx *core.Scope, account, plugins, marks, styles, sources,
 	}}
 	content := core.View{Style: core.Style{Width: core.Pct(100), Padding: core.Edges{Top: 14, Right: 28, Bottom: 28, Left: 28}, Gap: 6, AlignItems: core.AlignStretch},
 		Children: []core.Node{page, saveErr}}
+	// Every category's page is shown in the one scroll view, which kept where the last one was scrolled to: a long page opened after another came in partway down, its first rows under the title. A category opens at its top.
+	scroll := &core.Ref{}
+	shown := ""
+	cx.Effect(func() {
+		id := section.Get()
+		if shown != "" && id != shown {
+			scroll.ScrollTo(core.Point{}, false)
+		}
+		shown = id
+	})
 	pane := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), AlignItems: core.AlignStretch}, Children: []core.Node{
 		header{a: a, section: section.Get, close: closeButton},
-		core.Scroll{TestID: "settings-page", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{content}},
+		core.Scroll{TestID: "settings-page", Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{content}},
 	}}
 	// Its text is in the platform's font of the design (theme.FontOf), as the main window's is.
 	k := theme.Of(cx)
