@@ -462,7 +462,7 @@ func (s search) Render(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	query := live.Func(a, func() string { return *a.SettingsQuery() })
 	field := &core.Ref{}
-	// Emptying the field, by its clear button or Escape, also takes the keyboard out of it, as MyGo's SearchField did.
+	// Emptying the field, by its clear button or Escape, also takes the keyboard out of it.
 	clear := live.Do(a, func() {
 		*a.SettingsQuery() = ""
 		field.Blur()

@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 )
 
-// Confirm asks, while Open returns true, whether to quit although the job making Film is still running. 退出 runs OnQuit; 取消, Enter, Escape and closing the dialog run OnCancel, which keep Kando running and the job with it: 取消 is the default answer, as it was MyGo's alert's default button. The message names the film Film returns as it changes, as the job running may be the next one by the time the user answers.
+// Confirm asks, while Open returns true, whether to quit although the job making Film is still running. 退出 runs OnQuit; 取消, Enter, Escape and closing the dialog run OnCancel, which keep Kando running and the job with it: 取消 is the default answer. The message names the film Film returns as it changes, as the job running may be the next one by the time the user answers.
 type Confirm struct {
 	Open     func() bool
 	Film     func() string

@@ -1133,7 +1133,7 @@ func TestHeroShadowReachesPastTheShelf(t *testing.T) {
 	if left, right := hero.Origin.X-edges.Origin.X, edges.Origin.X+edges.Size.Width-(hero.Origin.X+hero.Size.Width); left < films.PagePadX || right < films.PagePadX {
 		t.Fatalf("the hero is %v and %v from the scroll view's sides, want at least %v, the page's padding the shadow spreads into", left, right, films.PagePadX)
 	}
-	// Under nsgo test -target the capture shows the shadow, as MyGo's Tester.Image did: just below the hero, beside each of its sides, the page is darker than it is further down.
+	// Under nsgo test -target the capture shows the shadow: just below the hero, beside each of its sides, the page is darker than it is further down.
 	if nsgotest.Target() == "" {
 		return
 	}
@@ -1539,7 +1539,7 @@ func libraryHasJobFor(jobs []core.Job, source string) bool {
 	return slices.ContainsFunc(jobs, func(job core.Job) bool { return job.Source == source })
 }
 
-// TestOpenedFilesArriveTogether opens two videos once the window exists, as dropping them on the Dock icon does: MyGo reports them one by one, and they reach the queue in one report through update, on the library, with one message for both.
+// TestOpenedFilesArriveTogether opens two videos once the window exists, as dropping them on the Dock icon does: the system reports them one by one, and they reach the queue in one report through update, on the library, with one message for both.
 func TestOpenedFilesArriveTogether(t *testing.T) {
 	a, tt, updates := newTestApp(t, &fakePipeline{block: true})
 	t.Cleanup(func() { libraryStopJobs(a, updates) })

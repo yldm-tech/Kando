@@ -363,7 +363,7 @@ func TestSidebarFiltersByHowFarFilmsWereWatched(t *testing.T) {
 	}
 }
 
-// TestSidebarCountFollowsTheSelection checks that a source's count stays in the secondary text's color on its chosen row, as on the others, with or without the sidebar's focus: NSGo's sidebar marks the chosen row with a faint fill of the text's color, which the count reads on as the label does. MyGo's macOS sidebar filled the row with the accent while it had the focus and turned the count near white; NSGo draws one look everywhere, which this checks instead.
+// TestSidebarCountFollowsTheSelection checks that a source's count stays in the secondary text's color on its chosen row, as on the others, with or without the sidebar's focus: NSGo's sidebar marks the chosen row with a faint fill of the text's color, which the count reads on as the label does. NSGo draws one look everywhere, focused or not, which this checks.
 func TestSidebarCountFollowsTheSelection(t *testing.T) {
 	a, tt, _ := newTestApp(t, &fakePipeline{})
 	a.library.Jobs = []core.Job{

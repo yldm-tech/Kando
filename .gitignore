@@ -5,7 +5,5 @@
 /apps/kando/kando.exe
 /apps/mobile/build/
 /apps/mobile/mobile
-# What MyGo builds left in a checkout before the app moved to NSGo.
-**/.mygo/
 /.nsgo/
 **/.nsgo/

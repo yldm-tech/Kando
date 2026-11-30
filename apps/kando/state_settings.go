@@ -100,7 +100,7 @@ func newSettingsUI() settingsUI {
 	return settingsUI{interfaceLanguage: locales.Default, language: "简体中文", translatePrompt: media.DefaultSubtitlePrompt, translateContext: true, review: true, reviewAuto: kcore.ProofAutoConsistency, suggestTerms: true, listModels: func(ctx context.Context, t media.ChatTranslator) ([]string, error) { return t.Models(ctx) }, pingLLM: func(ctx context.Context, t media.ChatTranslator) error { return t.Ping(ctx) }}
 }
 
-// savedInterface is the settings window's own part of settings.json: the interface language, kept separate from savedTranslate, whose language is the target language of generated subtitles, and where the window was, which MyGo's StateKey used to keep in a file of its own.
+// savedInterface is the settings window's own part of settings.json: the interface language, kept separate from savedTranslate, whose language is the target language of generated subtitles, and where the window was.
 type savedInterface struct {
 	InterfaceLanguage string `json:"interfaceLanguage,omitempty"`
 	// Appearance is the one the windows show, light or dark, "" to follow the system's (Settings › 通用 › 外观).
