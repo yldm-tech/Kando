@@ -691,7 +691,13 @@ func TestTheLibraryKeepsItsFilmsWhenTheComputerGoesDuringACatchUp(t *testing.T) 
 	libraries := d.Hold()
 	defer libraries()
 	jobs()
-	p.app.WaitUntil(wait, func() bool { return d.HeldLibraries() == 1 })
+	// The catch-up read sometimes never reaches the desktop on CI (#577): what the phone asked of it shows where it stopped.
+	for end := time.Now().Add(wait); d.HeldLibraries() != 1; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("the phone began no read of the films once the jobs were listed; it asked the desktop:\n%s", strings.Join(d.Trace(), "\n"))
+		}
+		p.app.Settle()
+	}
 	d.SetOff(true)
 	p.app.WaitUntil(wait, func() bool { return d.HeldLibraries() == 0 })
 	for end := time.Now().Add(2 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {

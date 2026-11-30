@@ -12,6 +12,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"math/big"
@@ -110,6 +111,23 @@ type Desktop struct {
 	conns   []*silentConn
 	ranges  []string
 	modTime time.Time
+	// trace is what the phone asked of the desktop and when, from born (Trace).
+	trace []string
+	born  time.Time
+}
+
+// Trace is every request the desktop took, and every call's op, each with the milliseconds since the desktop started at which it began and, for a request, ended: a test that waits in vain for one prints it.
+func (d *Desktop) Trace() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Clone(d.trace)
+}
+
+// note adds what to the trace, with the time.
+func (d *Desktop) note(what string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.trace = append(d.trace, fmt.Sprintf("%6dms %s", time.Since(d.born).Milliseconds(), what))
 }
 
 // New starts a desktop named name on loopback, closed when the test ends. It offers no code until Offer. Every desktop New starts has httptest's certificate, so the same fingerprint: a phone takes two of them for one computer; NewOwn starts another beside it.
@@ -152,7 +170,13 @@ func start(t testing.TB, name string, cert *tls.Certificate) *Desktop {
 	mux.HandleFunc("GET "+sync.PathPoster, d.authed(d.poster))
 	mux.HandleFunc("GET "+sync.PathVideo, d.authed(d.video))
 	mux.HandleFunc("POST "+sync.PathCall, d.authed(d.call))
-	d.srv = httptest.NewUnstartedServer(mux)
+	d.born = time.Now()
+	d.srv = httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		what := r.Method + " " + r.URL.Path
+		d.note(what)
+		defer d.note("end " + what)
+		mux.ServeHTTP(w, r)
+	}))
 	d.srv.Listener = offListener{d.srv.Listener, d}
 	// A phone reading the certificate alone (sync.FetchFingerprint) hangs up after the handshake, which the server would log as an error.
 	d.srv.Config.ErrorLog = log.New(io.Discard, "", 0)

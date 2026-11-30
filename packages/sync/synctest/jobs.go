@@ -153,6 +153,7 @@ func (d *Desktop) call(w http.ResponseWriter, r *http.Request) {
 	r.Body = io.NopCloser(bytes.NewReader(data))
 	var call sync.Call
 	_ = json.Unmarshal(data, &call)
+	d.note("call " + call.Op)
 	d.mu.Lock()
 	drop := call.Op == sync.OpJobCreate && d.queue.drops > 0
 	if drop {
