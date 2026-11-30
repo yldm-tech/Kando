@@ -78,7 +78,12 @@ type rangeReader struct {
 	body   io.ReadCloser
 	// waiting ends the request's context unless the first bytes come in time (Handler), stopped once they do; nil after.
 	waiting *time.Timer
+	// resumed counts the reads opened again after one ended before the file did (resumesMax).
+	resumed int
 }
+
+// resumesMax is how many times one answer opens the file again where a read of it ended before the file's end, as when the server or the connection to it drops it partway: ffmpeg reading a media source's video through the proxy took such a read for the file's end, and could not tell the video's length.
+const resumesMax = 5
 
 func (r *rangeReader) Read(buf []byte) (int, error) {
 	if r.offset >= r.size {
@@ -96,6 +101,16 @@ func (r *rangeReader) Read(buf []byte) (int, error) {
 	if n > 0 && r.waiting != nil {
 		r.waiting.Stop()
 		r.waiting = nil
+	}
+	// A read that ends before the file does is opened again where it ended, rather than ending the answer short of the size it promised.
+	if err != nil && r.offset < r.size && r.ctx.Err() == nil && r.resumed < resumesMax {
+		log.Printf("remotefs: a read ended at %d of %d bytes (%v); reading on from there", r.offset, r.size, err)
+		r.Close()
+		r.resumed++
+		if n > 0 {
+			return n, nil
+		}
+		return r.Read(buf)
 	}
 	return n, err
 }
