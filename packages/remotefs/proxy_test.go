@@ -329,6 +329,9 @@ func (r *shortReads) Open(ctx context.Context, p string, offset, length int64) (
 
 // A read of the store that ends before the file does is opened again where it ended, so the answer still holds the whole file, or the whole range asked for, and not the part the first read gave; one that keeps ending early is given up after resumesMax tries.
 func TestHandlerReadsOnAfterAReadEndsEarly(t *testing.T) {
+	was := resumeWait
+	resumeWait = 0
+	t.Cleanup(func() { resumeWait = was })
 	r := &shortReads{memReader: memReader{files: map[string]string{"film.mp4": "0123456789abcdef"}, at: time.Now()}, chunk: 5}
 	srv := httptest.NewServer(Handler(r, "film.mp4"))
 	defer srv.Close()
@@ -348,5 +351,22 @@ func TestHandlerReadsOnAfterAReadEndsEarly(t *testing.T) {
 	resp.Body.Close()
 	if len(body) != 0 || err == nil || r.opens != 1+resumesMax {
 		t.Fatalf("a store that gives nothing: %q, %v after %d reads, want %d", body, err, r.opens, 1+resumesMax)
+	}
+}
+
+// A long read that the store keeps ending early, as a Plex server under load drops its connections every few hundred KiB, goes on to the file's end however many times it ends, so long as each read gives some bytes: only reads that give nothing in a row are counted against resumesMax.
+func TestHandlerReadsOnWhileEachReadGivesBytes(t *testing.T) {
+	was := resumeWait
+	resumeWait = 0
+	t.Cleanup(func() { resumeWait = was })
+	file := strings.Repeat("0123456789", 10)
+	r := &shortReads{memReader: memReader{files: map[string]string{"film.mp4": file}, at: time.Now()}, chunk: 3}
+	srv := httptest.NewServer(Handler(r, "film.mp4"))
+	defer srv.Close()
+	if resp, body := get(t, srv.URL, nil); resp.StatusCode != http.StatusOK || body != file {
+		t.Fatalf("whole file: %d, %d bytes after %d reads", resp.StatusCode, len(body), r.opens)
+	}
+	if r.opens <= 1+resumesMax {
+		t.Fatalf("the file came in %d reads; the test wants more than %d", r.opens, 1+resumesMax)
 	}
 }
