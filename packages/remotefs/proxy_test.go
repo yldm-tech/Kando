@@ -307,3 +307,46 @@ func TestHandlerQuotesABareTag(t *testing.T) {
 		srv.Close()
 	}
 }
+
+// shortReads is a Reader of one file each of whose reads ends after at most chunk bytes, as a server or a connection that drops a long read partway, and counts the reads opened.
+type shortReads struct {
+	memReader
+	chunk int64
+	opens int
+}
+
+func (r *shortReads) Open(ctx context.Context, p string, offset, length int64) (io.ReadCloser, error) {
+	r.opens++
+	rc, err := r.memReader.Open(ctx, p, offset, length)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		io.Reader
+		io.Closer
+	}{io.LimitReader(rc, r.chunk), rc}, nil
+}
+
+// A read of the store that ends before the file does is opened again where it ended, so the answer still holds the whole file, or the whole range asked for, and not the part the first read gave; one that keeps ending early is given up after resumesMax tries.
+func TestHandlerReadsOnAfterAReadEndsEarly(t *testing.T) {
+	r := &shortReads{memReader: memReader{files: map[string]string{"film.mp4": "0123456789abcdef"}, at: time.Now()}, chunk: 5}
+	srv := httptest.NewServer(Handler(r, "film.mp4"))
+	defer srv.Close()
+	if resp, body := get(t, srv.URL, nil); resp.StatusCode != http.StatusOK || body != "0123456789abcdef" {
+		t.Fatalf("whole file: %d %q after %d reads", resp.StatusCode, body, r.opens)
+	}
+	if resp, body := get(t, srv.URL, http.Header{"Range": {"bytes=3-"}}); resp.StatusCode != http.StatusPartialContent || body != "3456789abcdef" {
+		t.Fatalf("range: %d %q", resp.StatusCode, body)
+	}
+	// A store that gives nothing ends the answer short, which the client sees as an unexpected end.
+	r.chunk, r.opens = 0, 0
+	resp, err := http.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if len(body) != 0 || err == nil || r.opens != 1+resumesMax {
+		t.Fatalf("a store that gives nothing: %q, %v after %d reads, want %d", body, err, r.opens, 1+resumesMax)
+	}
+}
