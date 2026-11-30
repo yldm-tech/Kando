@@ -108,7 +108,9 @@ func revokeConfirm(cx *core.Scope, a App, id, name string, done func()) core.Nod
 	}
 	var points []core.Node
 	for _, p := range consequences {
-		points = append(points, core.View{Style: core.Style{Direction: core.Row, Gap: 6}, Children: []core.Node{text("•", 12, colors.Muted), text(p, 12, colors.Text)}})
+		// The sentence takes what the row has left and wraps in it: without shrinking, a long one ran past the box's right edge.
+		sentence := core.Text{Content: p, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+		points = append(points, core.View{Style: core.Style{Direction: core.Row, Gap: 6}, Children: []core.Node{text("•", 12, colors.Muted), sentence}})
 	}
 	buttons := core.View{Style: core.Style{Direction: core.Row, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
 		ui.Button{Text: locales.SettingsPhoneRevokeConfirm(cx), Color: colors.Danger, Size: ui.SizeSmall, TestID: "settings-phone-revoke-confirm-" + id,
