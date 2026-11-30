@@ -108,7 +108,7 @@ func TestScreenshotsSubscribe(t *testing.T) {
 		return l
 	}
 	// The dialog before a link is typed: the field, and the channels it recommends for the language chosen, Japanese here.
-	f.shoot(t, "subscribe-ask", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
+	f.shoot(t, "subscribe-recommended", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
 		a.AskSubscription()
 		refresh(tt, a)
 		tt.Press("text:" + testlocale.Messages().SettingsLanguageJapanese())
