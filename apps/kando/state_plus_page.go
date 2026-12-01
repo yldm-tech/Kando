@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/url"
 	"os"
 	"time"
@@ -157,12 +158,12 @@ func (a *app) plusAwait() {
 	p.pollStop = a.cx.AfterFunc(plusPollEvery, live.Do(a, a.plusPoll))
 }
 
-// plusPoll is one of the asks plusAwait has made: it asks, and has the next one made, while the page shows, plusPollFor has not passed and EveryAPI did not answer that Kando asks too often, which ends them.
+// plusPoll is one of the asks plusAwait has made: it asks, and has the next one made, while the page shows, plusPollFor has not passed and EveryAPI did not answer the last ask that Kando asks too often, which ends them.
 func (a *app) plusPoll() {
 	p := &a.plus
 	p.pollStop = nil
 	now := p.now()
-	if !p.shown || !now.Before(p.awaitUntil) || now.Before(p.retryAt) || a.cx == nil {
+	if !p.shown || !now.Before(p.awaitUntil) || now.Before(p.retryAt) || errors.Is(p.err, everyapi.ErrRateLimited) || a.cx == nil {
 		p.awaitUntil = time.Time{}
 		return
 	}

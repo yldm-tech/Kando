@@ -5,12 +5,16 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	gosync "sync"
 	"testing"
 	"time"
 
 	"kando/apps/kando/everyapi"
+	"kando/apps/kando/settings"
 	"kando/packages/media"
+
+	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
 // plusLoginKey is the key of Kando's own sign-in in these tests.
@@ -23,12 +27,13 @@ func plusTestSignIn(key string) *everyapiCred {
 	return cred
 }
 
-// plusFake is GET /api/kando/plus for plusLoginKey: active the account's Kando Plus, status what it fails with, 0 for none. requests counts what reached it.
+// plusFake is GET /api/kando/plus for plusLoginKey: active the account's Kando Plus, status what it fails with, 0 for none, and body, when set, the whole answer in place of the one active makes. requests counts what reached it.
 type plusFake struct {
 	*httptest.Server
 	mu       gosync.Mutex
 	active   bool
 	status   int
+	body     string
 	requests int
 }
 
@@ -45,6 +50,8 @@ func newPlusFake(t *testing.T) *plusFake {
 			w.WriteHeader(http.StatusUnauthorized)
 		case f.status != 0:
 			w.WriteHeader(f.status)
+		case f.body != "":
+			fmt.Fprint(w, f.body)
 		default:
 			fmt.Fprintf(w, `{"active":%v,"plan_name":"Kando Plus","relay":{"quota_bytes":10737418240,"used_bytes":0},"offer":null,"manage_url":null}`, f.active)
 		}
@@ -203,4 +210,173 @@ func TestPlusAsksAgainForTheNewCredential(t *testing.T) {
 	if f.count() != sent+3 || a.plus.known || a.plus.err == nil {
 		t.Fatalf("after the backoff: %d requests, known %v, err %v", f.count()-sent, a.plus.known, a.plus.err)
 	}
+}
+
+// plusOfferAnswer is GET /api/kando/plus for an account without Kando Plus that EveryAPI offers it to, with its price, the pages of the law and where it is bought.
+const plusOfferAnswer = `{"active":false,"relay":{"quota_bytes":0,"used_bytes":0},"offer":{"plan_id":7,"plan_name":"Kando Plus","price_display":"$4.99","tax_included":true,"billing_period":"month","allowance_usd":5,"relay_quota_bytes":10737418240,"legal_seller":"Example Seller","terms_url":"https://example.com/terms","tokushoho_url":"https://example.com/tokushoho","refund_url":"https://example.com/refund","purchase_url":"https://example.com/buy?plan=7"},"manage_url":"https://example.com/manage"}`
+
+// plusPageApp is plusApp with the window, for the tests that open Settings › 会员.
+func plusPageApp(t *testing.T, f *plusFake) (*app, *nsgotest.App, chan func(), *time.Time) {
+	t.Helper()
+	a, tt, updates := newTestApp(t, media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}})
+	clock := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	a.plus.now = func() time.Time { return clock }
+	a.everyapi.cfg = everyapi.Config{APIBase: f.URL}
+	a.everyapi.cred = plusTestSignIn(plusLoginKey)
+	service := plusServiceAPI
+	plusServiceAPI = f.URL
+	t.Cleanup(func() { plusServiceAPI = service })
+	return a, tt, updates, &clock
+}
+
+// Settings › 会员 asks EveryAPI as it opens, once each time, with the AI service's EveryAPI key too, which the automatic asks leave alone; offline mode asks nothing and shows nothing EveryAPI said.
+func TestPlusPageAsksAsItOpens(t *testing.T) {
+	f := newPlusFake(t)
+	f.set(func() { f.active = true })
+	a, tt, updates, _ := plusPageApp(t, f)
+	a.everyapi.cred = nil
+	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: plusLoginKey}}
+	a.areasLLMChanged()
+	if a.plus.checking || f.count() != 0 {
+		t.Fatalf("asked with a key typed for translation: %d requests", f.count())
+	}
+	tt = settingsOpenAt(a, tt, settings.SectionPlus)
+	plusSettle(t, a, updates)
+	refresh(tt, a)
+	x := a.PlusAccount()
+	if f.count() != 1 || x.Mode != settings.PlusKey || !x.Asks || !x.Known || !x.Plus.Active || x.OtherService {
+		t.Fatalf("%d requests, account %+v", f.count(), x)
+	}
+	if !tt.Exists("id:settings-plus-status") || !tt.Exists("id:settings-plus-key") {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	// Staying on the page asks no more; opening it again asks again.
+	refresh(tt, a)
+	a.OpenSettings(settings.SectionGeneral)
+	refresh(tt, a)
+	if f.count() != 1 {
+		t.Fatalf("%d requests while the page stayed", f.count())
+	}
+	a.OpenSettings(settings.SectionPlus)
+	refresh(tt, a)
+	plusSettle(t, a, updates)
+	if f.count() != 2 {
+		t.Fatalf("%d requests after opening it again", f.count())
+	}
+	a.privacy.offline = true
+	a.OpenSettings(settings.SectionGeneral)
+	refresh(tt, a)
+	a.OpenSettings(settings.SectionPlus)
+	refresh(tt, a)
+	if a.plus.checking || f.count() != 2 {
+		t.Fatalf("offline: %d requests", f.count()-2)
+	}
+	if x := a.PlusAccount(); x.Mode != settings.PlusOffline || x.Plus.Active || !tt.Exists("id:settings-plus-offline") || tt.Exists("id:settings-plus-status") {
+		t.Fatalf("offline: account %+v, texts %q", x, tt.Texts())
+	}
+}
+
+// Where the account comes from: Kando's own sign-in whatever the AI service, which then says the allowance goes unused; a key from the environment; the everyapi program's sign-in.
+func TestPlusAccountModes(t *testing.T) {
+	f := newPlusFake(t)
+	a, _, _, _ := plusPageApp(t, f)
+	a.everyapi.signedIn = true
+	if x := a.PlusAccount(); x.Mode != settings.PlusSignIn || !x.Asks || !x.OtherService || !x.EveryAPI.SignedIn {
+		t.Fatalf("signed in with another AI service: %+v", x)
+	}
+	a.everyapi.cred, a.everyapi.signedIn = nil, false
+	if x := a.PlusAccount(); x.Mode != settings.PlusSignIn || x.Asks {
+		t.Fatalf("signed out: %+v", x)
+	}
+	t.Setenv("EVERYAPI_API_KEY", "sk-env-0123456789")
+	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-env-0123456789"}}
+	if x := a.PlusAccount(); x.Mode != settings.PlusEnv || !x.Asks || x.OtherService {
+		t.Fatalf("a key from the environment: %+v", x)
+	}
+	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, CredentialSource: media.CredentialCLI}}
+	if x := a.PlusAccount(); x.Mode != settings.PlusCLI || !x.Asks {
+		t.Fatalf("the everyapi program: %+v", x)
+	}
+}
+
+// 开通 opens the offer's page on EveryAPI's dashboard, and the page asks again every plusPollEvery while it shows, until plusPollFor passed, or EveryAPI answered 429; kando://plus, the dashboard's way back, opens 会员 and asks at once.
+func TestPlusPurchaseAndComingBack(t *testing.T) {
+	f := newPlusFake(t)
+	f.set(func() { f.body = plusOfferAnswer })
+	a, tt, updates, clock := plusPageApp(t, f)
+	tt = settingsOpenAt(a, tt, settings.SectionPlus)
+	plusSettle(t, a, updates)
+	refresh(tt, a)
+	if !tt.Exists("id:settings-plus-purchase") || !tt.Exists("id:settings-plus-compare-price") {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	tt.Press("id:settings-plus-purchase")
+	refresh(tt, a)
+	if !slices.Contains(tt.OpenedURLs, "https://example.com/buy?plan=7") || a.plus.awaitUntil.IsZero() || a.plus.pollStop == nil {
+		t.Fatalf("opened %q, await until %v", tt.OpenedURLs, a.plus.awaitUntil)
+	}
+	tt.Press("id:settings-plus-terms")
+	if !slices.Contains(tt.OpenedURLs, "https://example.com/terms") {
+		t.Fatalf("opened %q", tt.OpenedURLs)
+	}
+	sent := f.count()
+	*clock = clock.Add(plusPollEvery)
+	a.plusPoll()
+	plusSettle(t, a, updates)
+	if f.count() != sent+1 || a.plus.pollStop == nil {
+		t.Fatalf("the poll: %d requests", f.count()-sent)
+	}
+	*clock = clock.Add(plusPollFor)
+	a.plusPoll()
+	if a.plus.checking || f.count() != sent+1 || !a.plus.awaitUntil.IsZero() || a.plus.pollStop != nil {
+		t.Fatalf("after plusPollFor: %d requests, await until %v", f.count()-sent-1, a.plus.awaitUntil)
+	}
+	// A 429 ends the asks.
+	tt.Press("id:settings-plus-purchase")
+	f.set(func() { f.status = http.StatusTooManyRequests })
+	*clock = clock.Add(plusPollEvery)
+	a.plusPoll()
+	plusSettle(t, a, updates)
+	*clock = clock.Add(plusPollEvery)
+	sent = f.count()
+	a.plusPoll()
+	if a.plus.checking || f.count() != sent || a.plus.pollStop != nil {
+		t.Fatalf("after a 429: %d requests", f.count()-sent)
+	}
+	// Bought: the dashboard comes back with kando://plus, from another section.
+	f.set(func() {
+		f.status = 0
+		f.body = `{"active":true,"plan_name":"Kando Plus","renews_at":1767225600,"ai_allowance":{"total":2500000,"used":0,"rollover":0,"quota_per_unit":500000},"relay":{"quota_bytes":10737418240,"used_bytes":0},"offer":null,"manage_url":"https://example.com/manage"}`
+	})
+	*clock = clock.Add(plusBackoff)
+	a.OpenSettings(settings.SectionGeneral)
+	refresh(tt, a)
+	a.areasOpenLinks([]string{"kando://add?url=https://example.com/v", "kando://plus"})
+	wantSettings(t, a, settings.SectionPlus)
+	plusSettle(t, a, updates)
+	refresh(tt, a)
+	if !a.plusUsable() || !tt.Exists("id:settings-plus-allowance") || tt.Exists("id:settings-plus-purchase") {
+		t.Fatalf("back with Plus: usable %v, texts %q", a.plusUsable(), tt.Texts())
+	}
+	// Leaving the page stops the asks.
+	tt.Press("id:settings-plus-manage")
+	if !slices.Contains(tt.OpenedURLs, "https://example.com/manage") || a.plus.pollStop == nil {
+		t.Fatalf("opened %q", tt.OpenedURLs)
+	}
+	a.OpenSettings(settings.SectionGeneral)
+	refresh(tt, a)
+	if a.plus.pollStop != nil || !a.plus.awaitUntil.IsZero() {
+		t.Fatal("the asks went on after the page closed")
+	}
+}
+
+// The app menu's 会员… opens Settings › 会员; it has no key, so the shortcut table lists it nowhere else.
+func TestPlusMenu(t *testing.T) {
+	a, _, _ := newTestApp(t, &fakePipeline{})
+	it := findMenuItem(t, a.menuBar(a.cx), "看懂", "会员…")
+	if it.Shortcut != "" || it.OnSelect == nil {
+		t.Fatalf("会员…: %+v", it)
+	}
+	onEngine(a, it.OnSelect)
+	wantSettings(t, a, settings.SectionPlus)
 }
