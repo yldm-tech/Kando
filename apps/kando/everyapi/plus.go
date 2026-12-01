@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -178,6 +179,12 @@ func FetchPlusWith(ctx context.Context, cfg Config, key func(ctx context.Context
 		}
 	}
 	return Plus{}, ErrSignedOut
+}
+
+// ReturnLink reports whether link is the one EveryAPI's dashboard opens once Kando Plus was bought or managed there, kando://plus, with or without a query, which brings the user back to Kando.
+func ReturnLink(link string) bool {
+	u, err := url.Parse(strings.TrimSpace(link))
+	return err == nil && strings.EqualFold(u.Scheme, "kando") && strings.EqualFold(strings.Trim(u.Host+u.Opaque+u.Path, "/"), "plus")
 }
 
 // PlansURL is the dashboard's page where Kando Plus is subscribed to.
