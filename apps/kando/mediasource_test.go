@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -1790,5 +1791,44 @@ func TestIndexedFilmUsesMediaSourceCoverArt(t *testing.T) {
 	}
 	if got := a.Duration(noArt); got != 10*time.Second {
 		t.Fatalf("fallback duration = %v, want 10s", got)
+	}
+}
+
+// An indexed film's poster is kept beside library.json (keptPosterDir), not in the system's caches, which macOS empties when the disk runs low, so a start after that does not read every video from its source again to make them (yldm-tech/Kando#603); a poster an earlier Kando kept in the caches moves there, and the film page reads it from there.
+func TestIndexedFilmPosterIsKeptOutOfTheCaches(t *testing.T) {
+	tools := media.Tools{FFmpeg: fakeTool(t, filepath.Join(t.TempDir(), "bin"), "ffmpeg")}
+	a, tt, updates := newTestApp(t, tools)
+	a.lib.posterDir, a.lib.keptPosterDir = t.TempDir(), t.TempDir()
+	a.queue.stopped = true
+	s, _ := browseSource(a, map[string]fakeSourceFile{
+		"Movies/Talk.mp4": {data: "kando fake clip 18 2060c0 102040\n"},
+	})
+	a.mediaSourcePoolSync()
+	a.sources.browse.source = s.ID
+	a.mediaSourceLink([]string{"Movies/Talk.mp4"})
+	waitUntil(t, tt, a, updates, func() bool { return len(a.library.Linked) == 1 })
+	placeholder := filepath.Join(a.snap().LibraryDir, "Living Room NAS", "Movies", "Talk.mp4")
+	waitUntil(t, tt, a, updates, func() bool { return libraryHasImage(a.posterOf(placeholder)) })
+	kept, cached := posterDest(a.lib.keptPosterDir, placeholder), posterDest(a.lib.posterDir, placeholder)
+	if !fileExists(kept) || fileExists(cached) {
+		t.Fatalf("the poster is kept: %v, cached: %v", fileExists(kept), fileExists(cached))
+	}
+	if got := a.PosterFile(placeholder); got != kept {
+		t.Fatalf("the film page reads the poster from %s, want %s", got, kept)
+	}
+
+	// A poster in the caches from before moves to keptPosterDir as the film shows, rather than being made again from the source.
+	data, err := os.ReadFile(kept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(kept, cached); err != nil {
+		t.Fatal(err)
+	}
+	delete(a.lib.posters, placeholder)
+	a.loadExtras()
+	waitUntil(t, tt, a, updates, func() bool { return libraryHasImage(a.posterOf(placeholder)) })
+	if got, err := os.ReadFile(kept); err != nil || !bytes.Equal(got, data) || fileExists(cached) {
+		t.Fatalf("the cached poster did not move: kept %d bytes (%v), cached still there: %v", len(got), err, fileExists(cached))
 	}
 }

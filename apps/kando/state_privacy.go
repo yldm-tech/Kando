@@ -260,7 +260,7 @@ func (a *app) privacyClearCache() {
 // privacyCacheCleared forgets the posters and site pictures whose files the clear removed and finds them again (loadExtras): the film page, the system's Now Playing and Phone Sync read the poster's file, which ensurePoster writes again only for a poster it does not hold.
 func (a *app) privacyCacheCleared() {
 	for video := range a.lib.posters {
-		if dest := posterDest(a.lib.posterDir, video); dest != "" && !fileExists(dest) {
+		if dest := posterDest(a.posterDirOf(video), video); dest != "" && !fileExists(dest) {
 			delete(a.lib.posters, video)
 		}
 	}

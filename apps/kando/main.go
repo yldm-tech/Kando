@@ -168,6 +168,7 @@ func main() {
 	if cache, err := os.UserCacheDir(); err == nil {
 		a.lib.posterDir = filepath.Join(cache, "Kando", "posters")
 	}
+	a.lib.keptPosterDir = filepath.Join(filepath.Dir(shelf.DefaultPath()), "posters")
 	a.openLibrary(shelf.DefaultPath())
 	a.migrateLibrary()
 	for _, dir := range a.knownLibraries() {
