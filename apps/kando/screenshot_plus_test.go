@@ -10,7 +10,7 @@ import (
 	"kando/packages/media"
 )
 
-// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of the Kando account; signing in, while the browser is out; signed in without Kando Plus, with the monthly plan and lifetime Kando Cloud offers, and with nothing on sale yet; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; with the next period to pay; in the grace after it ended; with Kando Plus lifetime, offered the monthly plan for the AI allowance, and with the monthly plan too; and offline. Then the AI 服务 page paid with an API Key, which now offers 改为在看懂内登录 itself, and the question it asks first. Nothing asks Kando Cloud: the account and the answers are made up, and the page counts as open already, so opening it asks nothing.
+// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of the Kando account; signing in, while the browser is out; signed in without Kando Plus, with the monthly plan and lifetime Kando Cloud offers, while 买断's checkout is asked for, after that ask failed, with the checkout sheet over the page, whose page, at an address that resolves nowhere, does not load, so in a real window the sheet says so, and with nothing on sale yet; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; with the next period to pay; in the grace after it ended; with Kando Plus lifetime, offered the monthly plan for the AI allowance, and with the monthly plan too; and offline. Then the AI 服务 page paid with an API Key, which now offers 改为在看懂内登录 itself, and the question it asks first. Nothing asks Kando Cloud: the account and the answers are made up, and the page counts as open already, so opening it asks nothing.
 func TestScreenshotsPlus(t *testing.T) {
 	f := newScreenshotFixture(t)
 	shown, models, turbo := settingsShotFolders(t, f)
@@ -18,6 +18,18 @@ func TestScreenshotsPlus(t *testing.T) {
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-signing-in", shown, models, turbo, func(a *app) { shotPlusSignedOut(a); a.kando.signingIn = true })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-free", shown, models, turbo, func(a *app) {
 		shotPlus(a, kandocloud.Plus{Offer: shotPlusOffer(), LifetimeOffer: shotPlusLifetimeOffer()})
+	})
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-buying", shown, models, turbo, func(a *app) {
+		shotPlus(a, kandocloud.Plus{Offer: shotPlusOffer(), LifetimeOffer: shotPlusLifetimeOffer()})
+		a.plus.buying = kandocloud.PlanLifetime
+	})
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-buy-failed", shown, models, turbo, func(a *app) {
+		shotPlus(a, kandocloud.Plus{Offer: shotPlusOffer(), LifetimeOffer: shotPlusLifetimeOffer()})
+		a.plus.buyErr = kandocloud.ErrUnavailable
+	})
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-checkout", shown, models, turbo, func(a *app) {
+		shotPlus(a, kandocloud.Plus{Offer: shotPlusOffer(), LifetimeOffer: shotPlusLifetimeOffer()})
+		a.plus.checkout = "https://pay.invalid/c/1"
 	})
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-not-on-sale", shown, models, turbo, func(a *app) { shotPlus(a, kandocloud.Plus{}) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-active", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(1.20)) })
