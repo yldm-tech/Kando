@@ -25,18 +25,24 @@ func FetchMe(ctx context.Context, s *Session) (Me, error) {
 	return m, nil
 }
 
-// Plus is the account's Kando Plus as GET /v1/me/plus says. An account that never had it is Active false with zeros and no dates.
+// Plus is the account's Kando Plus as GET /v1/me/plus says. An account that never had it is Active false with zeros and no dates. Kando Plus comes as a monthly plan, as a lifetime purchase (买断), or both: Active is either.
 type Plus struct {
 	Active   bool
 	PlanName string
+	// Lifetime is the account owning Kando Plus lifetime, since LifetimeSince (zero when Kando Cloud does not say): Kando Hosted and the membership for good, without the monthly plan's AI allowance. Its Plus has no ExpiresAt, GraceUntil or DeleteAt.
+	Lifetime      bool
+	LifetimeSince time.Time
+	// MonthlyActive is the monthly plan (or a time-limited grant) being on now, whose AI allowance Allowance is; MonthlyExpiresAt the end of its current or last paid period, zero when Kando Cloud does not say. An older Kando Cloud, which knows no lifetime, has MonthlyActive follow Active and MonthlyExpiresAt ExpiresAt.
+	MonthlyActive    bool
+	MonthlyExpiresAt time.Time
 	// RenewsAt is when an auto-renewing subscription renews, zero while it will not. ExpiresAt is the end of the current paid period, or of the last one once it ended; GraceUntil the end of the 7 days after it in which Kando Hosted only reads, lists and deletes; DeleteAt when Kando Cloud deletes what Kando Hosted keeps. Each is zero when Kando Cloud does not say.
 	RenewsAt, ExpiresAt, GraceUntil, DeleteAt time.Time
 	Allowance                                 Allowance
 	Hosted                                    Usage
 	// ManageURL is where the subscription is managed, "" while there is none to manage; PayURL where the next period's raised invoice is paid, "" unless one is due; SubscriptionStatus the subscription's state (pending, active, past_due, canceled, completed), "" without one.
 	ManageURL, PayURL, SubscriptionStatus string
-	// Offer is the plan the account can buy, nil while it has Plus or nothing is on sale.
-	Offer *Offer
+	// Offer is the monthly plan the account can subscribe to, nil while it is on or not on sale: a lifetime member without the monthly plan has one, for its AI allowance. LifetimeOffer is Kando Plus lifetime on sale, nil while the account owns it or it is not on sale.
+	Offer, LifetimeOffer *Offer
 }
 
 // Grace reports whether Plus ended and the grace after it still runs at now.
@@ -75,8 +81,15 @@ type Usage struct {
 	UsedBytes  int64 `json:"used_bytes"`
 }
 
-// Offer is the plan on sale: its price per period as a decimal string in Currency, the period (IntervalCount IntervalUnits, as 1 month), the AI allowance per period in US dollars and Kando Hosted's quota.
+// The plans Offer.Plan names, which the account site takes as ?plan= to preselect what is bought (Config.PlanSite).
+const (
+	PlanMonthly  = "monthly"
+	PlanLifetime = "lifetime"
+)
+
+// Offer is a plan on sale: which one (Plan, "" from an older Kando Cloud, which offers only the monthly plan), its price, per period for the monthly plan, as a decimal string in Currency, the period (IntervalCount IntervalUnits, as 1 month; none for lifetime), the AI allowance per period in US dollars (none for lifetime) and Kando Hosted's quota.
 type Offer struct {
+	Plan             string  `json:"plan"`
 	Price            string  `json:"price"`
 	Currency         string  `json:"currency"`
 	IntervalUnit     string  `json:"interval_unit"`
@@ -126,6 +139,15 @@ type plusAnswer struct {
 	PayURL             *string `json:"pay_url"`
 	SubscriptionStatus *string `json:"subscription_status"`
 	Offer              *Offer  `json:"offer"`
+	// What a Kando Cloud that sells Kando Plus lifetime adds; an older one leaves them out.
+	Lifetime         bool       `json:"lifetime"`
+	LifetimeSince    *time.Time `json:"lifetime_since"`
+	MonthlyActive    *bool      `json:"monthly_active"`
+	MonthlyExpiresAt *time.Time `json:"monthly_expires_at"`
+	Offers           *struct {
+		Monthly  *Offer `json:"monthly"`
+		Lifetime *Offer `json:"lifetime"`
+	} `json:"offers"`
 }
 
 // FetchPlus asks Kando Cloud for the Kando Plus of the session's account.
@@ -143,8 +165,21 @@ func FetchPlus(ctx context.Context, s *Session) (Plus, error) {
 		Allowance: Allowance{TotalUSD: a.Allowance.TotalUSD, UsedUSD: a.Allowance.UsedUSD, ResetsAt: when(a.Allowance.ResetsAt)},
 		Hosted:    a.Hosted,
 		ManageURL: text(a.ManageURL), PayURL: text(a.PayURL), SubscriptionStatus: text(a.SubscriptionStatus),
+		Lifetime: a.Lifetime, LifetimeSince: when(a.LifetimeSince),
+		MonthlyActive: a.Active, MonthlyExpiresAt: when(a.ExpiresAt),
 	}
-	if a.Offer != nil && !a.Active {
+	if a.MonthlyActive != nil {
+		p.MonthlyActive, p.MonthlyExpiresAt = *a.MonthlyActive, when(a.MonthlyExpiresAt)
+	}
+	switch {
+	case a.Offers != nil:
+		if a.Offers.Monthly != nil && !p.MonthlyActive {
+			p.Offer = a.Offers.Monthly
+		}
+		if a.Offers.Lifetime != nil && !p.Lifetime {
+			p.LifetimeOffer = a.Offers.Lifetime
+		}
+	case a.Offer != nil && !a.Active:
 		p.Offer = a.Offer
 	}
 	return p, nil

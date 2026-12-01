@@ -1566,6 +1566,9 @@ var Parameters = map[string][]string{
 	"PlusAllowanceExhausted":                   {"date"},
 	"PlusRelayUsed":                            {"used", "total"},
 	"PlusPerPeriod":                            {"amount", "period"},
+	"PlusBuyLifetimePrice":                     {"price"},
+	"PlusSubscribePrice":                       {"price", "period"},
+	"PlusMonthlyAI":                            {"amount", "period"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -2408,6 +2411,9 @@ type Translation struct {
 	PlusAllowanceExhausted                   func(hc string, date time.Time) string
 	PlusRelayUsed                            func(used string, total string) string
 	PlusPerPeriod                            func(amount string, period string) string
+	PlusBuyLifetimePrice                     func(price string) string
+	PlusSubscribePrice                       func(price string, period string) string
+	PlusMonthlyAI                            func(amount string, period string) string
 }
 
 var supplied = map[string]Translation{}
@@ -4467,6 +4473,11 @@ const (
 	textPlusCompareRelay
 	textPlusComparePrice
 	textPlusFreeNote
+	textPlusLifetime
+	textPlusBuyLifetime
+	textPlusSubscribe
+	textPlusCompareMonthly
+	textPlusCompareLifetime
 	numTexts
 )
 
@@ -6526,6 +6537,11 @@ var keyOfText = [numTexts]string{
 	"plusCompareRelay",
 	"plusComparePrice",
 	"plusFreeNote",
+	"plusLifetime",
+	"plusBuyLifetime",
+	"plusSubscribe",
+	"plusCompareMonthly",
+	"plusCompareLifetime",
 }
 
 // textsEn are the messages without arguments in en.
@@ -8582,7 +8598,12 @@ var textsEn = i18n.NewTexts(""+
 	"AI allowance"+
 	"Hosted phone storage"+
 	"Price"+
-	"Everything else in Kando is free. You can also use your own API key or a model on this computer.",
+	"Everything else in Kando is free. You can also use your own API key or a model on this computer."+
+	"Lifetime"+
+	"Buy Lifetime…"+
+	"Subscribe…"+
+	"Monthly"+
+	"Lifetime",
 	[]uint16{
 		5,
 		19,
@@ -10637,6 +10658,11 @@ var textsEn = i18n.NewTexts(""+
 		20,
 		5,
 		96,
+		8,
+		15,
+		12,
+		7,
+		8,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -12693,7 +12719,12 @@ var textsJa = i18n.NewTexts(""+
 	"AI 利用枠"+
 	"スマホ用ホストストレージ"+
 	"価格"+
-	"Kando のその他の機能はすべて無料です。自分の API キーやこのコンピュータのモデルも使えます。",
+	"Kando のその他の機能はすべて無料です。自分の API キーやこのコンピュータのモデルも使えます。"+
+	"買い切り"+
+	"買い切りで購入…"+
+	"月額で登録…"+
+	"月額"+
+	"買い切り",
 	[]uint16{
 		5,
 		30,
@@ -14748,6 +14779,11 @@ var textsJa = i18n.NewTexts(""+
 		36,
 		6,
 		131,
+		12,
+		24,
+		18,
+		6,
+		12,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -16804,7 +16840,12 @@ var textsKo = i18n.NewTexts(""+
 	"AI 사용량"+
 	"호스팅 휴대폰 저장 공간"+
 	"가격"+
-	"Kando의 나머지 기능은 모두 무료입니다. 자신의 API 키나 이 컴퓨터의 모델도 사용할 수 있습니다.",
+	"Kando의 나머지 기능은 모두 무료입니다. 자신의 API 키나 이 컴퓨터의 모델도 사용할 수 있습니다."+
+	"평생 이용"+
+	"평생 이용권 구매…"+
+	"구독…"+
+	"월간"+
+	"평생",
 	[]uint16{
 		5,
 		28,
@@ -18859,6 +18900,11 @@ var textsKo = i18n.NewTexts(""+
 		33,
 		6,
 		128,
+		13,
+		26,
+		9,
+		6,
+		6,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -20915,7 +20961,12 @@ var textsZhHans = i18n.NewTexts(""+
 	"AI 额度"+
 	"托管手机存储"+
 	"价格"+
-	"看懂的其余功能全部免费；也可以自带 API Key 或用本机模型。",
+	"看懂的其余功能全部免费；也可以自带 API Key 或用本机模型。"+
+	"永久会员"+
+	"买断…"+
+	"订阅…"+
+	"月付"+
+	"买断",
 	[]uint16{
 		6,
 		15,
@@ -22970,6 +23021,11 @@ var textsZhHans = i18n.NewTexts(""+
 		18,
 		6,
 		81,
+		12,
+		9,
+		9,
+		6,
+		6,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -25026,7 +25082,12 @@ var textsZhHant = i18n.NewTexts(""+
 	"AI 額度"+
 	"託管手機儲存"+
 	"價格"+
-	"看懂的其餘功能全部免費；也可以自備 API Key 或用本機模型。",
+	"看懂的其餘功能全部免費；也可以自備 API Key 或用本機模型。"+
+	"永久會員"+
+	"買斷…"+
+	"訂閱…"+
+	"月付"+
+	"買斷",
 	[]uint16{
 		6,
 		15,
@@ -27081,6 +27142,11 @@ var textsZhHant = i18n.NewTexts(""+
 		18,
 		6,
 		81,
+		12,
+		9,
+		9,
+		6,
+		6,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -29644,6 +29710,15 @@ func Supply(lang string, t Translation) {
 	}
 	if t.PlusPerPeriod != nil {
 		s.PlusPerPeriod = t.PlusPerPeriod
+	}
+	if t.PlusBuyLifetimePrice != nil {
+		s.PlusBuyLifetimePrice = t.PlusBuyLifetimePrice
+	}
+	if t.PlusSubscribePrice != nil {
+		s.PlusSubscribePrice = t.PlusSubscribePrice
+	}
+	if t.PlusMonthlyAI != nil {
+		s.PlusMonthlyAI = t.PlusMonthlyAI
 	}
 	supplied[lang] = s
 	Catalog.Add(lang)
@@ -79962,6 +80037,247 @@ func PlusFreeNote(cx *core.Scope) string { return For(cx).PlusFreeNote() }
 
 // PlusFreeNote is the package's PlusFreeNote in the language of msgs.
 func (msgs Messages) PlusFreeNote() string { return msgs.text(textPlusFreeNote) }
+
+// PlusLifetime says "Lifetime"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership: the account bought Kando Plus lifetime, which never ends.
+func PlusLifetime(cx *core.Scope) string { return For(cx).PlusLifetime() }
+
+// PlusLifetime is the package's PlusLifetime in the language of msgs.
+func (msgs Messages) PlusLifetime() string { return msgs.text(textPlusLifetime) }
+
+// PlusBuyLifetime says "Buy Lifetime…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership when the lifetime price can't be shown: opens the Kando account site with Kando Plus lifetime, a one-time purchase, chosen, in the browser.
+func PlusBuyLifetime(cx *core.Scope) string { return For(cx).PlusBuyLifetime() }
+
+// PlusBuyLifetime is the package's PlusBuyLifetime in the language of msgs.
+func (msgs Messages) PlusBuyLifetime() string { return msgs.text(textPlusBuyLifetime) }
+
+// PlusBuyLifetimePrice says "Buy Lifetime ({price})…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership: opens the Kando account site with Kando Plus lifetime, a one-time purchase, chosen, in the browser. price is the one-time price Kando Cloud gives.
+func PlusBuyLifetimePrice(cx *core.Scope, price string) string {
+	return For(cx).PlusBuyLifetimePrice(price)
+}
+
+// PlusBuyLifetimePrice is the package's PlusBuyLifetimePrice in the language of msgs.
+func (msgs Messages) PlusBuyLifetimePrice(price string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusBuyLifetimePrice(price))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusBuyLifetimePrice; f != nil {
+			return f(price)
+		}
+		switch lang {
+		case "", "en":
+			return "Buy Lifetime (" + msgs.arg(price) + ")…"
+		case "ja":
+			return "買い切りで購入（" + price + "）…"
+		case "ko":
+			return "평생 이용권 구매(" + price + ")…"
+		case "zh-Hans":
+			return "买断（" + price + "）…"
+		case "zh-Hant":
+			return "買斷（" + price + "）…"
+		}
+	}
+}
+
+// PlusSubscribe says "Subscribe…"
+// in the language the app shows under cx.
+//
+// Button that opens the Kando account site with the monthly plan of Kando Plus chosen, in the browser, when its price can't be shown.
+func PlusSubscribe(cx *core.Scope) string { return For(cx).PlusSubscribe() }
+
+// PlusSubscribe is the package's PlusSubscribe in the language of msgs.
+func (msgs Messages) PlusSubscribe() string { return msgs.text(textPlusSubscribe) }
+
+// PlusSubscribePrice says "{period, select, year {Subscribe ({price}/year)…} other {Subscribe ({price}/month)…}}"
+// in the language the app shows under cx.
+//
+// Button that opens the Kando account site with the monthly plan of Kando Plus chosen, in the browser, shown beside Buy Lifetime and to a lifetime member for the AI allowance. price is the price Kando Cloud gives, period how often it renews.
+func PlusSubscribePrice(cx *core.Scope, price string, period string) string {
+	return For(cx).PlusSubscribePrice(price, period)
+}
+
+// PlusSubscribePrice is the package's PlusSubscribePrice in the language of msgs.
+func (msgs Messages) PlusSubscribePrice(price string, period string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusSubscribePrice(price, period))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusSubscribePrice; f != nil {
+			return f(price, period)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("Subscribe (")
+				b.WriteString(msgs.arg(price))
+				b.WriteString("/year)…")
+			default:
+				b.WriteString("Subscribe (")
+				b.WriteString(msgs.arg(price))
+				b.WriteString("/month)…")
+			}
+			return b.String()
+		case "ja":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("年額で登録（")
+				b.WriteString(price)
+				b.WriteString("/年）…")
+			default:
+				b.WriteString("月額で登録（")
+				b.WriteString(price)
+				b.WriteString("/月）…")
+			}
+			return b.String()
+		case "ko":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("구독(")
+				b.WriteString(price)
+				b.WriteString("/년)…")
+			default:
+				b.WriteString("구독(")
+				b.WriteString(price)
+				b.WriteString("/월)…")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("订阅（")
+				b.WriteString(price)
+				b.WriteString("/年）…")
+			default:
+				b.WriteString("订阅（")
+				b.WriteString(price)
+				b.WriteString("/月）…")
+			}
+			return b.String()
+		case "zh-Hant":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("訂閱（")
+				b.WriteString(price)
+				b.WriteString("/年）…")
+			default:
+				b.WriteString("訂閱（")
+				b.WriteString(price)
+				b.WriteString("/月）…")
+			}
+			return b.String()
+		}
+	}
+}
+
+// PlusMonthlyAI says "{period, select, year {{amount} a year with a subscription} other {{amount} a month with a subscription}}"
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row a lifetime member sees without the monthly plan: lifetime includes no AI allowance, and subscribing to the monthly plan adds this much per period. amount is in US dollars.
+func PlusMonthlyAI(cx *core.Scope, amount string, period string) string {
+	return For(cx).PlusMonthlyAI(amount, period)
+}
+
+// PlusMonthlyAI is the package's PlusMonthlyAI in the language of msgs.
+func (msgs Messages) PlusMonthlyAI(amount string, period string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusMonthlyAI(amount, period))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusMonthlyAI; f != nil {
+			return f(amount, period)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString(msgs.arg(amount))
+				b.WriteString(" a year with a subscription")
+			default:
+				b.WriteString(msgs.arg(amount))
+				b.WriteString(" a month with a subscription")
+			}
+			return b.String()
+		case "ja":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("年額プランで年 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("月額プランで月 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		case "ko":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("구독 시 연 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("구독 시 월 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("订阅后每年 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("订阅后每月 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		case "zh-Hant":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("訂閱後每年 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("訂閱後每月 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		}
+	}
+}
+
+// PlusCompareMonthly says "Monthly"
+// in the language the app shows under cx.
+//
+// Column heading in the What Kando Plus Adds card: the values of the monthly plan.
+func PlusCompareMonthly(cx *core.Scope) string { return For(cx).PlusCompareMonthly() }
+
+// PlusCompareMonthly is the package's PlusCompareMonthly in the language of msgs.
+func (msgs Messages) PlusCompareMonthly() string { return msgs.text(textPlusCompareMonthly) }
+
+// PlusCompareLifetime says "Lifetime"
+// in the language the app shows under cx.
+//
+// Column heading in the What Kando Plus Adds card: the values of Kando Plus lifetime, a one-time purchase that never ends.
+func PlusCompareLifetime(cx *core.Scope) string { return For(cx).PlusCompareLifetime() }
+
+// PlusCompareLifetime is the package's PlusCompareLifetime in the language of msgs.
+func (msgs Messages) PlusCompareLifetime() string { return msgs.text(textPlusCompareLifetime) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

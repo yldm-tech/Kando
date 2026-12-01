@@ -10576,3 +10576,35 @@ plusPerPeriod:
 plusFreeNote:
   message: "Everything else in Kando is free. You can also use your own API key or a model on this computer."
   description: "Footnote under the What Kando Plus Adds card: the plan is optional."
+plusLifetime:
+  message: "Lifetime"
+  description: "Subtitle of the Kando Plus row in Settings › Membership: the account bought Kando Plus lifetime, which never ends."
+plusBuyLifetime:
+  message: "Buy Lifetime…"
+  description: "Button of the Kando Plus row in Settings › Membership when the lifetime price can't be shown: opens the Kando account site with Kando Plus lifetime, a one-time purchase, chosen, in the browser."
+plusBuyLifetimePrice:
+  message: "Buy Lifetime ({price})…"
+  description: "Button of the Kando Plus row in Settings › Membership: opens the Kando account site with Kando Plus lifetime, a one-time purchase, chosen, in the browser. price is the one-time price Kando Cloud gives."
+  placeholders:
+    price: { type: "String", example: "$49.99" }
+plusSubscribe:
+  message: "Subscribe…"
+  description: "Button that opens the Kando account site with the monthly plan of Kando Plus chosen, in the browser, when its price can't be shown."
+plusSubscribePrice:
+  message: "{period, select, year {Subscribe ({price}/year)…} other {Subscribe ({price}/month)…}}"
+  description: "Button that opens the Kando account site with the monthly plan of Kando Plus chosen, in the browser, shown beside Buy Lifetime and to a lifetime member for the AI allowance. price is the price Kando Cloud gives, period how often it renews."
+  placeholders:
+    price: { type: "String", example: "$4.99" }
+    period: { type: "String", example: "month" }
+plusMonthlyAI:
+  message: "{period, select, year {{amount} a year with a subscription} other {{amount} a month with a subscription}}"
+  description: "Subtitle of the AI allowance row a lifetime member sees without the monthly plan: lifetime includes no AI allowance, and subscribing to the monthly plan adds this much per period. amount is in US dollars."
+  placeholders:
+    amount: { type: "String", example: "$5.00" }
+    period: { type: "String", example: "month" }
+plusCompareMonthly:
+  message: "Monthly"
+  description: "Column heading in the What Kando Plus Adds card: the values of the monthly plan."
+plusCompareLifetime:
+  message: "Lifetime"
+  description: "Column heading in the What Kando Plus Adds card: the values of Kando Plus lifetime, a one-time purchase that never ends."

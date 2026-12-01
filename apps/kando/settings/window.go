@@ -234,9 +234,10 @@ type App interface {
 	EveryAPICancelSignIn()
 	EveryAPISignOut()
 	EveryAPITopUp()
-	// PlusAccount is what the 会员 page says of the Kando account and its Kando Plus. PlusSubscribe opens the account site, where Kando Plus is subscribed to, PlusManage its page where Kando Plus is managed, and PlusPay the page where the period that is due is paid, each in the browser, after which Kando asks again now and then while the page shows; PlusRetry asks again now.
+	// PlusAccount is what the 会员 page says of the Kando account and its Kando Plus. PlusSubscribe opens the account site, where Kando Plus is subscribed to, PlusBuyLifetime the same site with Kando Plus lifetime chosen, PlusManage its page where Kando Plus is managed, and PlusPay the page where the period that is due is paid, each in the browser, after which Kando asks again now and then while the page shows; PlusRetry asks again now.
 	PlusAccount() PlusAccount
 	PlusSubscribe()
+	PlusBuyLifetime()
 	PlusManage()
 	PlusPay()
 	PlusRetry()

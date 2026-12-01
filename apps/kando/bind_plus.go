@@ -6,6 +6,7 @@ import "kando/apps/kando/settings"
 
 func (a *app) PlusAccount() settings.PlusAccount { return a.plusAccount() }
 func (a *app) PlusSubscribe()                    { a.plusSubscribe() }
+func (a *app) PlusBuyLifetime()                  { a.plusBuyLifetime() }
 func (a *app) PlusManage()                       { a.plusManage() }
 func (a *app) PlusPay()                          { a.plusPay() }
 func (a *app) PlusRetry()                        { a.plusRetry() }

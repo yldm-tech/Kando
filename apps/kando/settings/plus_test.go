@@ -17,6 +17,11 @@ func plusOffer() *kandocloud.Offer {
 	return &kandocloud.Offer{Price: "4.99", Currency: "USD", IntervalUnit: "month", IntervalCount: 1, AllowanceUSD: 5, HostedQuotaBytes: 10 << 30}
 }
 
+// plusLifetimeOffer is Kando Plus lifetime as Kando Cloud offers it.
+func plusLifetimeOffer() *kandocloud.Offer {
+	return &kandocloud.Offer{Plan: kandocloud.PlanLifetime, Price: "49.99", Currency: "USD", HostedQuotaBytes: 10 << 30}
+}
+
 // plusSignedIn is the 会员 page's account signed in as Mika, Kando Plus as plus says.
 func plusSignedIn(plus kandocloud.Plus) PlusAccount {
 	return PlusAccount{Account: KandoAccount{SignedIn: true, Name: "Mika", Email: "mika@example.com"}, Known: true, Plus: plus, Now: plusNow}
@@ -175,6 +180,71 @@ func TestPlusPageStates(t *testing.T) {
 	}
 	if a.calls[len(a.calls)-1] != "plus retry" {
 		t.Fatalf("calls %q", a.calls)
+	}
+}
+
+// Kando Plus lifetime on the 会员 page: without Kando Plus, 买断 beside 订阅, which now names the monthly plan, and the compare card in two columns, 月付 and 买断, lifetime without an AI allowance; a lifetime member is 永久会员 with no end date, Kando Hosted, and the monthly plan offered for the AI allowance with 订阅; one with the monthly plan too has the allowance as a subscriber does, and nothing offered.
+func TestPlusPageLifetime(t *testing.T) {
+	a := newFakeApp()
+	a.section = SectionPlus
+	a.plus = plusSignedIn(kandocloud.Plus{Offer: plusOffer(), LifetimeOffer: plusLifetimeOffer()})
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	for _, text := range []string{msgs.PlusFree(), msgs.PlusSubscribePrice("$4.99", "month"), msgs.PlusBuyLifetimePrice("$49.99"), msgs.PlusCompareMonthly(), msgs.PlusCompareLifetime(), msgs.PlusPerPeriod("$5.00", "month"), msgs.PlusPerPeriod("$4.99", "month"), "$49.99", msgs.PlusFreeNote()} {
+		if !app.Exists(whole(text)) {
+			t.Fatalf("free with both offers: no %q in %q", text, app.Texts())
+		}
+	}
+	if app.Exists(whole(msgs.PlusPurchasePrice("$4.99", "month"))) || !app.Exists("id:settings-plus-compare-ai-value-lifetime") || !app.Exists("id:settings-plus-compare-relay-value-lifetime") {
+		t.Fatalf("free with both offers: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-lifetime")
+	app.Press("id:settings-plus-subscribe")
+	if !slices.Equal(a.calls, []string{"plus buy lifetime", "plus subscribe"}) {
+		t.Fatalf("calls %q", a.calls)
+	}
+	change(app, a, func() { a.plus.Plus.Offer = nil })
+	if !app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-subscribe") || !app.Exists("id:settings-plus-compare-price") || app.Exists(whole(msgs.PlusNotOnSale())) {
+		t.Fatalf("free with lifetime alone on sale: %q", app.Texts())
+	}
+	change(app, a, func() { a.plus.Plus.Offer, a.plus.Plus.LifetimeOffer = plusOffer(), nil })
+	if !app.Exists(whole(msgs.PlusPurchasePrice("$4.99", "month"))) || app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-compare-plans") || app.Exists("id:settings-plus-compare-ai-value-lifetime") {
+		t.Fatalf("free with the monthly plan alone on sale, as an older Kando Cloud offers it: %q", app.Texts())
+	}
+
+	lifetime := kandocloud.Plus{Active: true, PlanName: "Kando Plus", Lifetime: true, LifetimeSince: plusNow.Add(-24 * time.Hour), Offer: plusOffer(),
+		Hosted: kandocloud.Usage{QuotaBytes: 10 << 30, UsedBytes: 1288490188}}
+	change(app, a, func() { a.plus = plusSignedIn(lifetime) })
+	for _, text := range []string{msgs.PlusLifetime(), msgs.PlusRelayUsed("1.2 GB", "10.0 GB"), msgs.PlusCompareAI(), msgs.PlusMonthlyAI("$5.00", "month"), msgs.PlusSubscribePrice("$4.99", "month")} {
+		if !app.Exists(whole(text)) {
+			t.Fatalf("lifetime: no %q in %q", text, app.Texts())
+		}
+	}
+	if app.Exists("id:settings-plus-allowance") || app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-compare-ai") || app.Exists("id:settings-plus-manage") || app.Exists("id:settings-plus-pay") {
+		t.Fatalf("lifetime: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-subscribe")
+	if a.calls[len(a.calls)-1] != "plus subscribe" {
+		t.Fatalf("calls %q", a.calls)
+	}
+
+	renews := plusNow.Add(20 * 24 * time.Hour)
+	change(app, a, func() {
+		a.plus.Plus.MonthlyActive, a.plus.Plus.MonthlyExpiresAt, a.plus.Plus.RenewsAt, a.plus.Plus.Offer = true, renews, renews, nil
+		a.plus.Plus.Allowance = kandocloud.Allowance{TotalUSD: 5, UsedUSD: 1.2, ResetsAt: renews}
+		a.plus.Plus.ManageURL, a.plus.Plus.SubscriptionStatus = "https://kando.yldm.ai/account/manage/", "active"
+	})
+	for _, text := range []string{msgs.PlusLifetime(), msgs.PlusAllowanceUsedResets("$1.20", "$5.00", renews), msgs.PlusRelayUsed("1.2 GB", "10.0 GB")} {
+		if !app.Exists(whole(text)) {
+			t.Fatalf("lifetime and monthly: no %q in %q", text, app.Texts())
+		}
+	}
+	if !app.Exists("id:settings-plus-allowance-bar") || !app.Exists("id:settings-plus-manage") || app.Exists("id:settings-plus-monthly-ai") || app.Exists("id:settings-plus-subscribe") || app.Exists("id:settings-plus-lifetime") {
+		t.Fatalf("lifetime and monthly: %q", app.Texts())
+	}
+	change(app, a, func() { a.plus.Plus.PayURL = "https://pay.example.com/i/1" })
+	if !app.Exists(whole(msgs.PlusLifetime())) || !app.Exists("id:settings-plus-pay") {
+		t.Fatalf("lifetime with the monthly plan's period to pay: %q", app.Texts())
 	}
 }
 

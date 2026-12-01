@@ -63,9 +63,33 @@ func (x PlusAccount) grace() bool { return x.Known && x.Plus.Grace(x.Now) }
 // ended reports whether Kando Plus ended and the grace after it ran out.
 func (x PlusAccount) ended() bool { return x.Known && x.Plus.Ended(x.Now) }
 
-// offer is the plan the account can buy while it has no Kando Plus, nil when nothing is on sale.
+// offer is the monthly plan the account can subscribe to while it has no Kando Plus, nil when it is not on sale.
 func (x PlusAccount) offer() *kandocloud.Offer {
 	if !x.Known || x.Plus.Active {
+		return nil
+	}
+	return x.Plus.Offer
+}
+
+// lifetimeOffer is Kando Plus lifetime as the account can buy it while it has no Kando Plus, nil when it is not on sale.
+func (x PlusAccount) lifetimeOffer() *kandocloud.Offer {
+	if !x.Known || x.Plus.Active {
+		return nil
+	}
+	return x.Plus.LifetimeOffer
+}
+
+// onSale reports whether the account has no Kando Plus and Kando Cloud offers the monthly plan, lifetime or both.
+func (x PlusAccount) onSale() bool { return x.offer() != nil || x.lifetimeOffer() != nil }
+
+// allowance reports whether the card shows this period's AI allowance: the monthly plan's, which a lifetime member has only while it subscribes to that plan too.
+func (x PlusAccount) allowance() bool {
+	return x.active() && (!x.Plus.Lifetime || x.Plus.MonthlyActive) && x.Plus.Allowance.TotalUSD > 0
+}
+
+// monthlyForAI is the monthly plan offered to a lifetime member without it, for the AI allowance lifetime does not include; nil otherwise.
+func (x PlusAccount) monthlyForAI() *kandocloud.Offer {
+	if !x.active() || !x.Plus.Lifetime || x.Plus.MonthlyActive || x.Plus.Offer == nil || x.Plus.Offer.AllowanceUSD <= 0 {
 		return nil
 	}
 	return x.Plus.Offer
@@ -74,7 +98,7 @@ func (x PlusAccount) offer() *kandocloud.Offer {
 // plusMoney writes an amount of US dollars as the page shows it.
 func plusMoney(usd float64) string { return fmt.Sprintf("$%.2f", usd) }
 
-// plus is the 会员 page: the Kando account, Kando Plus as Kando Cloud last said, and, while the account has no Kando Plus and Kando Cloud offers it, what it adds and what it costs. What is free stays as visible as what is bought. Subscribing and managing happen on the account site, in the browser.
+// plus is the 会员 page: the Kando account, Kando Plus as Kando Cloud last said, and, while the account has no Kando Plus and Kando Cloud offers it, what it adds and what it costs, monthly and lifetime side by side when both are on sale. What is free stays as visible as what is bought. Subscribing and managing happen on the account site, in the browser.
 type plus struct{ s screen }
 
 // Render implements core.Node.
@@ -82,7 +106,7 @@ func (p plus) Render(cx *core.Scope) core.Node {
 	a := p.s.a
 	acc := live.Func(a, a.PlusAccount)
 	status := core.Show{When: func() bool { return acc().asks() }, Then: func(cx *core.Scope) core.Node { return plusStatus(cx, a, acc) }}
-	compare := core.Show{When: func() bool { x := acc(); return x.asks() && x.offer() != nil }, Then: func(cx *core.Scope) core.Node { return plusCompare(cx, acc) }}
+	compare := core.Show{When: func() bool { x := acc(); return x.asks() && x.onSale() }, Then: func(cx *core.Scope) core.Node { return plusCompare(cx, acc) }}
 	note := func() string {
 		if acc().Account.Offline {
 			return ""
@@ -151,7 +175,7 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	return card
 }
 
-// plusStatus is the Kando Plus card: its state with 订阅, 付款 or 管理, this period's AI allowance and Kando Hosted while it is active; that nothing is on sale yet while it is not; and when the last ask failed, when the answer shown is from, with 重试.
+// plusStatus is the Kando Plus card: its state with 订阅, 买断, 付款 or 管理, this period's AI allowance and Kando Hosted while it is active, a lifetime member without the monthly plan being offered it for the AI allowance instead; that nothing is on sale yet while it is not; and when the last ask failed, when the answer shown is from, with 重试.
 func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	statusLine := func() string {
 		x := acc()
@@ -161,6 +185,8 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 			return locales.PlusCheckFailed(cx)
 		case !x.Known:
 			return locales.PlusChecking(cx)
+		case pl.Active && pl.Lifetime:
+			return locales.PlusLifetime(cx)
 		case pl.Active && pl.PayURL != "" && !pl.ExpiresAt.IsZero():
 			return locales.PlusPayDue(cx, pl.ExpiresAt)
 		case pl.Active && pl.PayURL != "":
@@ -191,10 +217,21 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 				return ""
 			case x.grace() || x.ended():
 				return locales.PlusPurchaseAgain(cx)
+			case o.PriceDisplay() != "" && o.Period() != "" && x.lifetimeOffer() != nil:
+				// Beside 买断 the button names what it buys: the monthly plan.
+				return locales.PlusSubscribePrice(cx, o.PriceDisplay(), o.Period())
 			case o.PriceDisplay() != "" && o.Period() != "":
 				return locales.PlusPurchasePrice(cx, o.PriceDisplay(), o.Period())
 			}
 			return locales.PlusPurchase(cx)
+		}}
+	}}
+	lifetime := core.Show{When: func() bool { return acc().lifetimeOffer() != nil }, Then: func(cx *core.Scope) core.Node {
+		return form.Button{TestID: "settings-plus-lifetime", OnPress: live.Do(a, a.PlusBuyLifetime), TextFunc: func() string {
+			if o := acc().lifetimeOffer(); o != nil && o.PriceDisplay() != "" {
+				return locales.PlusBuyLifetimePrice(cx, o.PriceDisplay())
+			}
+			return locales.PlusBuyLifetime(cx)
 		}}
 	}}
 	pay := core.Show{When: func() bool { return acc().Known && acc().Plus.PayURL != "" }, Then: func(cx *core.Scope) core.Node {
@@ -206,8 +243,11 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	retry := core.Show{When: func() bool { x := acc(); return x.Failed && !x.Checking }, Then: func(cx *core.Scope) core.Node {
 		return form.Button{Text: locales.PlusRetry(cx), TestID: "settings-plus-retry", OnPress: live.Do(a, a.PlusRetry)}
 	}}
-	allowance := core.Show{When: func() bool { x := acc(); return x.active() && x.Plus.Allowance.TotalUSD > 0 }, Then: func(cx *core.Scope) core.Node {
+	allowance := core.Show{When: func() bool { return acc().allowance() }, Then: func(cx *core.Scope) core.Node {
 		return core.Group([]core.Node{form.Separator(true), plusAllowanceRow(cx, acc)})
+	}}
+	monthlyForAI := core.Show{When: func() bool { return acc().monthlyForAI() != nil }, Then: func(cx *core.Scope) core.Node {
+		return core.Group([]core.Node{form.Separator(true), plusMonthlyForAIRow(cx, a, acc)})
 	}}
 	hosted := core.Show{When: func() bool { x := acc(); return (x.active() || x.grace()) && x.Plus.Hosted.QuotaBytes > 0 }, Then: func(cx *core.Scope) core.Node {
 		return core.Group([]core.Node{form.Separator(true), form.Row{Title: locales.PlusRelay(cx), TestID: "settings-plus-relay", SubtitleFunc: func() string {
@@ -218,15 +258,16 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 			return locales.PlusRelayUsed(cx, byteSize(pl.Hosted.UsedBytes), byteSize(pl.Hosted.QuotaBytes))
 		}}})
 	}}
-	closed := core.Show{When: func() bool { x := acc(); return x.Known && !x.Plus.Active && x.Plus.Offer == nil }, Then: func(cx *core.Scope) core.Node {
+	closed := core.Show{When: func() bool { x := acc(); return x.Known && !x.Plus.Active && !x.onSale() }, Then: func(cx *core.Scope) core.Node {
 		return form.Note(func() string { return locales.PlusNotOnSale(cx) }, 0)
 	}}
 	stale := core.Show{When: func() bool { x := acc(); return x.Known && x.Failed && !x.CheckedAt.IsZero() }, Then: func(cx *core.Scope) core.Node {
 		return form.Note(func() string { return locales.PlusStale(cx, acc().CheckedAt) }, 0)
 	}}
 	card := form.Card(
-		form.Row{Title: locales.PlusName(cx), SubtitleFunc: statusLine, TestID: "settings-plus-status", Trailing: []core.Node{retry, manage, pay, subscribe}},
+		form.Row{Title: locales.PlusName(cx), SubtitleFunc: statusLine, TestID: "settings-plus-status", Trailing: []core.Node{retry, manage, pay, lifetime, subscribe}},
 		allowance,
+		monthlyForAI,
 		hosted,
 	)
 	// Its first row is titled Kando Plus, so the card goes without a label above it.
@@ -268,7 +309,31 @@ func plusAllowanceRow(cx *core.Scope, acc func() PlusAccount) core.Node {
 	return form.Row{Title: locales.PlusAllowance(cx), SubtitleFunc: line, TestID: "settings-plus-allowance", Trailing: []core.Node{bar}}
 }
 
-// plusCompare is what Kando Plus adds and what it costs, as Kando Cloud offers it: its AI allowance, Kando Hosted and its price per period, and that everything else stays free.
+// plusMonthlyForAIRow is the AI allowance a lifetime member gets by also subscribing to the monthly plan, with 订阅 and its price.
+func plusMonthlyForAIRow(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
+	offer := func() kandocloud.Offer {
+		if o := acc().monthlyForAI(); o != nil {
+			return *o
+		}
+		return kandocloud.Offer{}
+	}
+	line := func() string {
+		o := offer()
+		return locales.PlusMonthlyAI(cx, plusMoney(o.AllowanceUSD), o.Period())
+	}
+	subscribe := ui.Button{Size: ui.SizeSmall, TestID: "settings-plus-subscribe", OnPress: live.Do(a, a.PlusSubscribe), TextFunc: func() string {
+		if o := offer(); o.PriceDisplay() != "" && o.Period() != "" {
+			return locales.PlusSubscribePrice(cx, o.PriceDisplay(), o.Period())
+		}
+		return locales.PlusSubscribe(cx)
+	}}
+	return form.Row{Title: locales.PlusCompareAI(cx), SubtitleFunc: line, TestID: "settings-plus-monthly-ai", Trailing: []core.Node{subscribe}}
+}
+
+// plusCompareColumn is how wide a column of the compare card is while it has two, monthly and lifetime, so their values line up under their headings.
+const plusCompareColumn = 112
+
+// plusCompare is what Kando Plus adds and what it costs, as Kando Cloud offers it: its AI allowance, Kando Hosted and its price, per period for the monthly plan and once for lifetime, in a column each when both are on sale, under 月付 and 买断; and that everything else stays free.
 func plusCompare(cx *core.Scope, acc func() PlusAccount) core.Node {
 	offer := func() kandocloud.Offer {
 		if o := acc().offer(); o != nil {
@@ -276,10 +341,31 @@ func plusCompare(cx *core.Scope, acc func() PlusAccount) core.Node {
 		}
 		return kandocloud.Offer{}
 	}
-	value := func(text func() string, id string) []core.Node {
-		return []core.Node{core.Func(func(cx *core.Scope) core.Node {
-			return core.Text{TestID: id, ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
-		})}
+	lifetimeOffer := func() kandocloud.Offer {
+		if o := acc().lifetimeOffer(); o != nil {
+			return *o
+		}
+		return kandocloud.Offer{}
+	}
+	two := func() bool { return acc().lifetimeOffer() != nil }
+	// A value stands at the row's end, as the card has one column; with two it takes the column's width, aligned to its end, so the columns line up.
+	cell := func(cx *core.Scope, text func() string, id string, muted bool) core.Node {
+		colors := ui.ColorsOf(cx)
+		color := colors.Text
+		if muted {
+			color = colors.Muted
+		}
+		return core.Text{TestID: id, ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, TextAlign: core.TextAlignEnd}, StyleFunc: func() core.Style {
+			st := ui.Colored(color)()
+			if two() {
+				st.Width = core.Pt(plusCompareColumn)
+			}
+			return st
+		}}
+	}
+	values := func(monthly, lifetime func() string, id string) []core.Node {
+		return []core.Node{core.Func(func(cx *core.Scope) core.Node { return cell(cx, monthly, id, false) }),
+			core.Show{When: two, Then: func(cx *core.Scope) core.Node { return cell(cx, lifetime, id+"-lifetime", false) }}}
 	}
 	perPeriod := func(amount string, o kandocloud.Offer) string {
 		switch {
@@ -297,19 +383,37 @@ func plusCompare(cx *core.Scope, acc func() PlusAccount) core.Node {
 		}
 		return perPeriod(plusMoney(o.AllowanceUSD), o)
 	}
-	hosted := func() string {
-		if q := offer().HostedQuotaBytes; q > 0 {
-			return byteSize(q)
+	hostedOf := func(o kandocloud.Offer) string {
+		if o.HostedQuotaBytes > 0 {
+			return byteSize(o.HostedQuotaBytes)
 		}
 		return "—"
 	}
 	price := func() string { o := offer(); return perPeriod(o.PriceDisplay(), o) }
+	lifetimePrice := func() string {
+		if p := lifetimeOffer().PriceDisplay(); p != "" {
+			return p
+		}
+		return "—"
+	}
+	// Lifetime includes no AI allowance: the monthly plan adds it.
+	none := func() string { return "—" }
+	headings := core.Show{When: two, Then: func(cx *core.Scope) core.Node {
+		return core.Group([]core.Node{
+			form.Row{NoGroup: true, TestID: "settings-plus-compare-plans", Trailing: []core.Node{
+				cell(cx, func() string { return locales.PlusCompareMonthly(cx) }, "settings-plus-compare-monthly", true),
+				cell(cx, func() string { return locales.PlusCompareLifetime(cx) }, "settings-plus-compare-lifetime", true),
+			}},
+			form.Separator(true),
+		})
+	}}
 	card := form.Card(
-		form.Row{Title: locales.PlusCompareAI(cx), TestID: "settings-plus-compare-ai", Trailing: value(allowance, "settings-plus-compare-ai-value")},
+		headings,
+		form.Row{Title: locales.PlusCompareAI(cx), TestID: "settings-plus-compare-ai", Trailing: values(allowance, none, "settings-plus-compare-ai-value")},
 		form.Separator(true),
-		form.Row{Title: locales.PlusCompareRelay(cx), TestID: "settings-plus-compare-relay", Trailing: value(hosted, "settings-plus-compare-relay-value")},
+		form.Row{Title: locales.PlusCompareRelay(cx), TestID: "settings-plus-compare-relay", Trailing: values(func() string { return hostedOf(offer()) }, func() string { return hostedOf(lifetimeOffer()) }, "settings-plus-compare-relay-value")},
 		form.Separator(true),
-		form.Row{Title: locales.PlusComparePrice(cx), TestID: "settings-plus-compare-price", Trailing: value(price, "settings-plus-compare-price-value")},
+		form.Row{Title: locales.PlusComparePrice(cx), TestID: "settings-plus-compare-price", Trailing: values(price, lifetimePrice, "settings-plus-compare-price-value")},
 	)
 	return core.Group([]core.Node{form.Label(locales.PlusCompare(cx), 12), card, form.Note(func() string { return locales.PlusFreeNote(cx) }, 0)})
 }

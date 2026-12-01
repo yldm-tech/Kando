@@ -221,6 +221,43 @@ func TestFetch(t *testing.T) {
 	}
 }
 
+// Kando Plus lifetime as a Kando Cloud that sells it answers: a lifetime member without the monthly plan, never expiring, with the monthly plan offered for its AI allowance; one with the monthly plan too; and an account with neither, offered both. An older Kando Cloud, which knows no lifetime, reads as before: no lifetime, the monthly plan as active as Plus, the one offer the monthly plan.
+func TestFetchPlusLifetime(t *testing.T) {
+	f := kandocloudtest.New(t)
+	access, refresh := f.Issue()
+	s := kandocloud.NewSession(kandocloud.Config{Base: f.URL}, kandocloud.Tokens{Access: access, Expires: time.Now().Add(15 * time.Minute), Refresh: refresh}, kandocloud.SessionHooks{})
+	since := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+	f.SetPlus(`{"active":true,"plan_name":"Kando Plus","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":10737418240,"used_bytes":123},"manage_url":null,"pay_url":null,"subscription_status":null,"lifetime":true,"lifetime_since":"2026-12-02T10:00:00Z","monthly_active":false,"monthly_expires_at":null,"offers":{"monthly":{"plan":"monthly","price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240}}}`)
+	plus, err := kandocloud.FetchPlus(context.Background(), s)
+	if err != nil || !plus.Active || !plus.Lifetime || !plus.LifetimeSince.Equal(since) || plus.MonthlyActive || !plus.MonthlyExpiresAt.IsZero() || !plus.ExpiresAt.IsZero() ||
+		plus.Offer == nil || plus.Offer.Plan != kandocloud.PlanMonthly || plus.Offer.AllowanceUSD != 5 || plus.LifetimeOffer != nil || plus.Grace(since.Add(1000*24*time.Hour)) || plus.Ended(since.Add(1000*24*time.Hour)) {
+		t.Fatalf("lifetime only: %+v, err %v", plus, err)
+	}
+	renews := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+	f.SetPlus(`{"active":true,"plan_name":"Kando Plus","renews_at":"2026-12-31T00:00:00Z","expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":5,"used_usd":1,"resets_at":"2026-12-31T00:00:00Z"},"hosted":{"quota_bytes":10737418240,"used_bytes":123},"manage_url":"https://kando.yldm.ai/account/manage/","pay_url":null,"subscription_status":"active","lifetime":true,"lifetime_since":"2026-12-02T10:00:00Z","monthly_active":true,"monthly_expires_at":"2026-12-31T00:00:00Z","offers":{}}`)
+	plus, err = kandocloud.FetchPlus(context.Background(), s)
+	if err != nil || !plus.Lifetime || !plus.MonthlyActive || !plus.MonthlyExpiresAt.Equal(renews) || !plus.RenewsAt.Equal(renews) || plus.Allowance.TotalUSD != 5 || plus.Offer != nil || plus.LifetimeOffer != nil {
+		t.Fatalf("lifetime and monthly: %+v, err %v", plus, err)
+	}
+	f.SetPlus(`{"active":false,"plan_name":"","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":0,"used_bytes":0},"manage_url":null,"pay_url":null,"subscription_status":null,"offer":{"price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240},"lifetime":false,"lifetime_since":null,"monthly_active":false,"monthly_expires_at":null,"offers":{"monthly":{"plan":"monthly","price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240},"lifetime":{"plan":"lifetime","price":"49.99","currency":"USD","hosted_quota_bytes":10737418240}}}`)
+	plus, err = kandocloud.FetchPlus(context.Background(), s)
+	if err != nil || plus.Active || plus.Lifetime || plus.MonthlyActive || plus.Offer == nil || plus.Offer.PriceDisplay() != "$4.99" ||
+		plus.LifetimeOffer == nil || plus.LifetimeOffer.Plan != kandocloud.PlanLifetime || plus.LifetimeOffer.PriceDisplay() != "$49.99" || plus.LifetimeOffer.Period() != "" || plus.LifetimeOffer.HostedQuotaBytes != 10<<30 {
+		t.Fatalf("free, offered both: %+v, err %v", plus, err)
+	}
+	expires := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+	f.SetPlus(`{"active":true,"plan_name":"Kando Plus","renews_at":null,"expires_at":"2026-12-31T00:00:00Z","grace_until":null,"delete_at":null,"allowance":{"total_usd":5,"used_usd":1,"resets_at":null},"hosted":{"quota_bytes":10737418240,"used_bytes":0},"manage_url":null,"pay_url":null,"subscription_status":"canceled"}`)
+	plus, err = kandocloud.FetchPlus(context.Background(), s)
+	if err != nil || plus.Lifetime || !plus.MonthlyActive || !plus.MonthlyExpiresAt.Equal(expires) || plus.Offer != nil || plus.LifetimeOffer != nil {
+		t.Fatalf("an older Kando Cloud, active: %+v, err %v", plus, err)
+	}
+	f.SetPlus(kandocloudtest.NoPlus)
+	plus, err = kandocloud.FetchPlus(context.Background(), s)
+	if err != nil || plus.Active || plus.Lifetime || plus.MonthlyActive || plus.Offer != nil || plus.LifetimeOffer != nil {
+		t.Fatalf("no plus: %+v, err %v", plus, err)
+	}
+}
+
 func TestOfferWording(t *testing.T) {
 	for _, c := range []struct {
 		o             kandocloud.Offer
@@ -230,6 +267,7 @@ func TestOfferWording(t *testing.T) {
 		{kandocloud.Offer{Price: "49.90", Currency: "EUR", IntervalUnit: "year", IntervalCount: 1}, "49.90 EUR", "year"},
 		{kandocloud.Offer{Price: "49.90", Currency: "USD", IntervalUnit: "month", IntervalCount: 12}, "$49.90", "year"},
 		{kandocloud.Offer{Price: "free", IntervalUnit: "week", IntervalCount: 2}, "", ""},
+		{kandocloud.Offer{Plan: kandocloud.PlanLifetime, Price: "49.99", Currency: "USD"}, "$49.99", ""},
 	} {
 		if c.o.PriceDisplay() != c.price || c.o.Period() != c.period {
 			t.Errorf("%+v: %q %q", c.o, c.o.PriceDisplay(), c.o.Period())
@@ -241,6 +279,9 @@ func TestAddresses(t *testing.T) {
 	cfg := kandocloud.Config{}
 	if cfg.API("/v1/me") != "https://kando.yldm.ai/api/v1/me" || cfg.AccountSite() != "https://kando.yldm.ai/account/" || cfg.ManageSite() != "https://kando.yldm.ai/account/manage/" {
 		t.Fatalf("%s %s %s", cfg.API("/v1/me"), cfg.AccountSite(), cfg.ManageSite())
+	}
+	if cfg.PlanSite(kandocloud.PlanLifetime) != "https://kando.yldm.ai/account/?plan=lifetime" || cfg.PlanSite(kandocloud.PlanMonthly) != "https://kando.yldm.ai/account/?plan=monthly" {
+		t.Fatalf("%s %s", cfg.PlanSite(kandocloud.PlanLifetime), cfg.PlanSite(kandocloud.PlanMonthly))
 	}
 	for raw, want := range map[string]string{
 		"https://cloud.example.com/api/": "https://cloud.example.com/api",
