@@ -151,7 +151,8 @@ func TestPhonePageShowsKandoHosted(t *testing.T) {
 	})
 	if !app.Exists("id:settings-phone-relay-hosted-row >> "+whole(msgs.SettingsPhoneRelayHostedLapsed())) || !app.Exists("id:settings-phone-relay-store") || !app.Enabled("id:settings-phone-relay-hosted") {
 		t.Fatalf("after Plus: texts %q", app.Texts())
-	}	// Not offered yet: the row says so, with no 订阅…, and the switch does not turn on, Plus or not; one left on still turns off.
+	}
+	// Not offered yet: the row says so, with no 订阅…, and the switch does not turn on, Plus or not; one left on still turns off.
 	change(app, a, func() {
 		a.phone.Relay = PhoneRelay{On: true, Store: "R2 · films", Plus: true, HostedUnavailable: true}
 	})

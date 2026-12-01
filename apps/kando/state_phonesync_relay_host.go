@@ -61,7 +61,9 @@ func (a *app) phoneHostHooks() areaHooks {
 }
 
 // phoneHostInUse reports whether the relay goes through 看懂托管 now: offered, chosen, and its writes not stopped.
-func (a *app) phoneHostInUse() bool { return phoneHostOffered && a.phone.host.on && !a.phone.host.lapsed }
+func (a *app) phoneHostInUse() bool {
+	return phoneHostOffered && a.phone.host.on && !a.phone.host.lapsed
+}
 
 // phoneHostFull reports whether the hosted storage the relay runs in is full, so the films go as subtitles only.
 func (a *app) phoneHostFull() bool { return a.phoneHostInUse() && a.phone.host.state.Full }
