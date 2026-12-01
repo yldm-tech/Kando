@@ -201,3 +201,37 @@ func TestAI(t *testing.T) {
 		t.Error("a job that did not fail is the AI service's failure")
 	}
 }
+
+// everyapiRefused is a translation EveryAPI refused over money with reason as its quota_reason (media.QuotaBalance, media.QuotaPlan, media.QuotaKeyCap), as its 403 reads in a failed job's error.
+func everyapiRefused(reason string) *media.StageError {
+	body := `{"error":{"code":"insufficient_user_quota","quota_reason":"` + reason + `"}}`
+	return &media.StageError{Stage: media.StageTranslate, Err: errors.New("translation API returned 403 Forbidden: " + body)}
+}
+
+// PlanExhausted is EveryAPI's spent plan alone, which OutOfCredit is not: not an empty wallet, not one key's cap, not a translation source of its own nor another step. Hint says of it what it says of any account out of credit, as the phone reads Hint and is told nothing of plans.
+func TestPlanExhausted(t *testing.T) {
+	plan := everyapiRefused(media.QuotaPlan)
+	if !PlanExhausted(plan) || OutOfCredit(plan) {
+		t.Fatalf("spent plan: PlanExhausted %v, OutOfCredit %v", PlanExhausted(plan), OutOfCredit(plan))
+	}
+	source := everyapiRefused(media.QuotaPlan)
+	source.Source = "DeepL"
+	transcribe := everyapiRefused(media.QuotaPlan)
+	transcribe.Stage = media.StageTranscribe
+	for name, failed := range map[string]*media.StageError{
+		"wallet":     everyapiRefused(media.QuotaBalance),
+		"key cap":    everyapiRefused(media.QuotaKeyCap),
+		"no reason":  {Stage: media.StageTranslate, Err: errors.New("translation API returned 429 Too Many Requests: insufficient_quota")},
+		"source":     source,
+		"transcribe": transcribe,
+		"nil":        nil,
+	} {
+		if PlanExhausted(failed) {
+			t.Errorf("%s: PlanExhausted", name)
+		}
+	}
+	reason, section := Hint(en, en.QueueStatusFailed(plan.Error()), plan)
+	if reason != en.PrecheckTranslateQuota() || section != sectionid.AI {
+		t.Fatalf("Hint of a spent plan: %q %q", reason, section)
+	}
+}
