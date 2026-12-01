@@ -2,6 +2,18 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 1.3.0 - 2026-12-01
+
+### Features
+
+- Membership section (#609)
+
+## 1.2.0 - 2026-12-01
+
+### Features
+
+- Plan_exhausted remedy (#606)
+
 ## 1.1.2 - 2026-12-01
 
 ### Fixes
