@@ -9,7 +9,7 @@ import (
 	"kando/packages/media"
 )
 
-// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of EveryAPI; signed in without Kando Plus, with the plan EveryAPI offers; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; with Kando Plus active but an API Key for the AI service, which pays with it; and the AI 服务 page's line about it, which the key hides. Nothing asks EveryAPI: the answer is made up, and the page counts as open already, so opening it asks nothing.
+// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of EveryAPI; signed in without Kando Plus, with the plan EveryAPI offers; with Kando Plus renewing, part of its AI allowance used; with the allowance used up, and so with the wallet low, which makes 充值 the account's primary button; with Kando Plus active but an API Key for the AI service, which pays with it; and the AI 服务 page's line about it, which the key hides. Nothing asks EveryAPI: the answer is made up, and the page counts as open already, so opening it asks nothing.
 func TestScreenshotsPlus(t *testing.T) {
 	f := newScreenshotFixture(t)
 	shown, models, turbo := settingsShotFolders(t, f)
@@ -17,6 +17,10 @@ func TestScreenshotsPlus(t *testing.T) {
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-free", shown, models, turbo, func(a *app) { shotPlus(a, everyapi.Plus{Offer: shotPlusOffer()}) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-active", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-exhausted", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(2_600_000)) })
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-exhausted-low", shown, models, turbo, func(a *app) {
+		shotPlus(a, shotPlusActive(2_600_000))
+		a.everyapi.summary.Balance = 0.40
+	})
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-key", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)); shotPlusKey(a) })
 	shootSettings(t, f, settings.SectionAI, "settings-ai-plus", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)) })
 	shootSettings(t, f, settings.SectionAI, "settings-ai-plus-key", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)); shotPlusKey(a) })

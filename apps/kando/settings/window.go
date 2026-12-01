@@ -36,6 +36,8 @@ type EveryAPIAccount struct {
 	NotSaved, CLI, UsingCLI, Low, BalanceFailed  bool
 	Code, CodeURL, Name, Balance, Detail         string
 	Problem                                      EveryAPIProblem
+	// UrgeTopUp makes 充值 the row's primary button: on the 会员 page while the plan's allowance this period is spent and the wallet is low, so what Kando translates next is paid from it.
+	UrgeTopUp bool
 }
 
 // EveryAPIProblem is why Kando is not signed in to EveryAPI when something went wrong (EveryAPIAccount.Problem).

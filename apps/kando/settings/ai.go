@@ -186,7 +186,11 @@ func everyAPIAccountRow(cx *core.Scope, a App, get func() EveryAPIAccount, extra
 	}}
 	signedIn := func() bool { return acc().SignedIn }
 	topUp := core.Show{When: signedIn, Then: func(cx *core.Scope) core.Node {
-		return form.Button{Text: locales.EveryAPITopUp(cx), TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+		return core.Show{When: func() bool { return acc().UrgeTopUp }, Then: func(cx *core.Scope) core.Node {
+			return ui.Button{Text: locales.EveryAPITopUp(cx), Size: ui.SizeSmall, TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+		}, Else: func(cx *core.Scope) core.Node {
+			return form.Button{Text: locales.EveryAPITopUp(cx), TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+		}}
 	}}
 	signOut := core.Show{When: signedIn, Then: func(cx *core.Scope) core.Node {
 		return form.Button{Text: locales.EveryAPISignOut(cx), TestID: "settings-everyapi-signout", OnPress: live.Do(a, a.EveryAPISignOut)}

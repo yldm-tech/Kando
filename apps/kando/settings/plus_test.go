@@ -208,3 +208,34 @@ func TestPlusAISummary(t *testing.T) {
 		t.Fatalf("详情 opened %q", a.section)
 	}
 }
+
+// 充值 is the account's primary button only while Kando Plus's allowance is spent and the wallet that pays meanwhile is low, and only while Kando's own sign-in pays.
+func TestPlusUrgesTopUp(t *testing.T) {
+	spent := everyapi.Plus{Active: true, AIAllowance: everyapi.Allowance{Total: 2_500_000, Used: 2_600_000, QuotaPerUnit: 500_000}}
+	low := func(x PlusAccount) PlusAccount { x.EveryAPI.Low = true; return x }
+	for _, c := range []struct {
+		name string
+		x    PlusAccount
+		want bool
+	}{
+		{"spent and low", low(plusSignedIn(spent)), true},
+		{"spent, wallet fine", plusSignedIn(spent), false},
+		{"allowance left", low(plusSignedIn(everyapi.Plus{Active: true, AIAllowance: everyapi.Allowance{Total: 2_500_000, Used: 600_000, QuotaPerUnit: 500_000}})), false},
+		{"unlimited", low(plusSignedIn(everyapi.Plus{Active: true})), false},
+		{"no Kando Plus", low(plusSignedIn(everyapi.Plus{AIAllowance: spent.AIAllowance})), false},
+		{"a key pays", func() PlusAccount { x := low(plusSignedIn(spent)); x.ServiceKey = PlusKey; return x }(), false},
+		{"another service", func() PlusAccount { x := low(plusSignedIn(spent)); x.OtherService = true; return x }(), false},
+	} {
+		if got := c.x.urgeTopUp(); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	a := newFakeApp()
+	a.section = SectionPlus
+	a.plus = low(plusSignedIn(spent))
+	app := start(t, a)
+	app.Press("id:settings-everyapi-topup")
+	if a.calls[len(a.calls)-1] != "everyapi top up" {
+		t.Fatalf("calls %q", a.calls)
+	}
+}
