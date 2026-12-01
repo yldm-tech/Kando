@@ -107,7 +107,7 @@ func (a *app) phoneRelayRestart() {
 // phoneRelayStale reports whether the relay would run elsewhere than the running one started in: another store, or 看懂托管 asked with another credential of the AI service.
 func (a *app) phoneRelayStale() bool {
 	sig := a.phoneRelaySig()
-	return sig != a.phone.relaySig || (sig == "hosted" && a.phoneHostCred() != a.phone.host.cred)
+	return sig != a.phone.relaySig || (sig == "hosted" && a.plusCred() != a.phone.host.cred)
 }
 
 // phoneRelayFollow restarts a running Phone Sync phoneRelayRestartAfter after the store the relay would run in stopped being the one it started with. 离线模式 turned on stops a running relay at once rather than after the wait, as it stops everything else under way over the network; it reports whether it did, which changes what the page reads. UI thread only.
