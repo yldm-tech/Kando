@@ -141,6 +141,14 @@ func video(ctx context.Context, c Source, id, dir, etag string, saveETag func(st
 		return "", err
 	}
 	defer part.Body.Close()
+	// An answer that came as the download was stopped is not kept: over HTTP/2 a desktop that gives up the request as the phone cancels it can answer an empty 200 that reaches the phone before its own cancel does (yldm-tech/Kando#595).
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	// A video is never empty: an empty answer is a desktop that ended its answer without the file, not the whole of it.
+	if part.Start == 0 && part.Total == 0 {
+		return "", io.ErrUnexpectedEOF
+	}
 	if err := saveETag(part.ETag); err != nil {
 		return "", err
 	}
