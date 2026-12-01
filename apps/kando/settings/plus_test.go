@@ -208,3 +208,84 @@ func TestPlusAISummary(t *testing.T) {
 		t.Fatalf("详情 opened %q", a.section)
 	}
 }
+
+// 改为在看懂内登录 shows for an API Key typed and for the everyapi program's sign-in, beside Kando's own sign-in too, and never for a key from the environment, offline or while a sign-in is under way; it asks first, saying what the switch does for each, and 取消 or 继续 answers.
+func TestPlusPageSwitch(t *testing.T) {
+	a := newFakeApp()
+	a.section = SectionPlus
+	a.plus = PlusAccount{Mode: PlusKey, Asks: true, Key: EveryAPIAccount{Shown: true, KeyMode: KeyModeKey, Balance: "$3.00"}, Now: plusNow}
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	if !app.Exists("id:settings-plus-switch") || !app.Exists(whole(msgs.PlusUsingKeyBalance("$3.00"))) {
+		t.Fatalf("a key: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-switch")
+	app.Settle()
+	if !app.Exists("id:settings-plus-switch-confirm") || !app.Exists(whole(msgs.PlusSwitchKeyMessage())) {
+		t.Fatalf("asking about a key: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-switch-cancel")
+	app.Settle()
+	if app.Exists("id:settings-plus-switch-confirm") || a.calls[len(a.calls)-1] != "everyapi switch false" {
+		t.Fatalf("取消: %q", a.calls)
+	}
+	change(app, a, func() { a.plus.Mode, a.plus.Key.KeyMode = PlusCLI, KeyModeCLI })
+	app.Press("id:settings-plus-switch")
+	app.Settle()
+	if !app.Exists(whole(msgs.PlusSwitchCLIMessage())) {
+		t.Fatalf("asking about the everyapi program: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-switch-ok")
+	app.Settle()
+	if a.calls[len(a.calls)-1] != "everyapi switch true" {
+		t.Fatalf("继续: %q", a.calls)
+	}
+	change(app, a, func() { a.plus = plusSignedIn(everyapi.Plus{}); a.plus.ServiceKey = PlusKey })
+	if !app.Exists("id:settings-plus-switch") {
+		t.Fatalf("a key beside the sign-in: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-switch")
+	app.Settle()
+	if !app.Exists(whole(msgs.PlusSwitchSignedInMessage())) {
+		t.Fatalf("asking beside the sign-in: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-switch-cancel")
+	app.Settle()
+	for _, x := range []PlusAccount{
+		{Mode: PlusEnv, Asks: true, Now: plusNow},
+		{Mode: PlusOffline, Now: plusNow},
+		{Mode: PlusSignIn, ServiceKey: PlusKey, EveryAPI: EveryAPIAccount{Shown: true, SigningIn: true}, Now: plusNow},
+	} {
+		change(app, a, func() { a.plus = x })
+		if app.Exists("id:settings-plus-switch") {
+			t.Fatalf("offered for %+v: %q", x, app.Texts())
+		}
+	}
+}
+
+// The AI page while a key or the everyapi program's sign-in pays shows that account's balance with 充值, and nothing to sign in or out with; Kando's own sign-in keeps its row.
+func TestAIPageKeyAccount(t *testing.T) {
+	a := newFakeApp()
+	a.section = SectionAI
+	a.provider = "everyapi"
+	a.account = EveryAPIAccount{Shown: true, KeyMode: KeyModeKey, Name: "Mika", Balance: "$3.00"}
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	if !app.Exists("id:settings-everyapi-key") || !app.Exists(whole(msgs.EveryAPIAccountLine("Mika", "$3.00"))) || !app.Exists("id:settings-everyapi-topup") || app.Exists("id:settings-everyapi-signin") || app.Exists("id:settings-everyapi-account") {
+		t.Fatalf("a key: %q", app.Texts())
+	}
+	change(app, a, func() { a.account = EveryAPIAccount{Shown: true, KeyMode: KeyModeCLI, Name: "EveryAPI"} })
+	if !app.Exists(whole(msgs.EveryAPIUsingCLI())) || app.Exists("id:settings-everyapi-topup") || app.Exists("id:settings-everyapi-signin") {
+		t.Fatalf("the everyapi program: %q", app.Texts())
+	}
+	change(app, a, func() {
+		a.account = EveryAPIAccount{Shown: true, KeyMode: KeyModeEnv, Name: "EveryAPI", BalanceFailed: true}
+	})
+	if !app.Exists(whole(msgs.EveryAPIBalanceFailed("EveryAPI"))) {
+		t.Fatalf("a key from the environment: %q", app.Texts())
+	}
+	change(app, a, func() { a.account = EveryAPIAccount{Shown: true} })
+	if !app.Exists("id:settings-everyapi-signin") || app.Exists("id:settings-everyapi-key") {
+		t.Fatalf("Kando's own sign-in: %q", app.Texts())
+	}
+}
