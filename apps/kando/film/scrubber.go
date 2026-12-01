@@ -128,7 +128,7 @@ func (s *screen) scrubber(cx *ns.Scope) ns.Node {
 				return ns.Style{Left: ns.Pt(x)}
 			},
 			Children: []ns.Node{ns.View{
-				Style: theme.GlassTip.Floating(10).Merge(ns.Style{FlexShrink: 0, MaxWidth: ns.Pt(280), Gap: 2, Padding: ns.Symmetric(7, 10)}),
+				Style: theme.GlassTip.Floating(10).Merge(ns.Style{FlexShrink: ns.NoShrink, MaxWidth: ns.Pt(280), Gap: 2, Padding: ns.Symmetric(7, 10)}),
 				Children: []ns.Node{
 					ns.Text{TestID: "film-scrub-time", ContentFunc: func() string { _, when := where(); return cueClock(when) },
 						Style: ns.Style{FontSize: 12, LineHeight: 16, FontWeight: ns.FontWeightBold, FontVariant: ns.FontTabularNums, Color: onGlass}},

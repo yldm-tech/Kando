@@ -54,7 +54,7 @@ func (s *screen) recapCard() core.Node {
 		muted := core.RGBA(0xFFFFFF, 0.6)
 		head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 			core.Text{TestID: "film-recap-at", ContentFunc: func() string { return locales.RecapLastAt(cx, at()) }, Role: core.RoleHeader,
-				Style: core.Style{FlexGrow: 1, FlexShrink: 1, FontSize: 14, LineHeight: 19, FontWeight: core.FontWeightBold, Color: onGlass}},
+				Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FontSize: 14, LineHeight: 19, FontWeight: core.FontWeightBold, Color: onGlass}},
 			barGlyph(cx, "×", func() string { return locales.RecapClose(cx) }, "escape", "film-recap-close", live.Do(a, a.CloseRecap)),
 		}}
 		items := core.NewMemoFunc(cx, live.Func(a, func() []RecapItem { return r().Items }), slices.Equal[[]RecapItem]).Get
@@ -117,7 +117,7 @@ func recapRow(cx *core.Scope, it RecapItem, press func()) core.Node {
 			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(cx, -2)},
 		Children: []core.Node{
 			core.Text{Content: cueClock(it.At), PointerEvents: core.PointerEventsNone,
-				Style: core.Style{Width: core.Pt(38), FlexShrink: 0, FontSize: 11, LineHeight: 18, Color: core.RGBA(0xFFFFFF, 0.6), FontVariant: core.FontTabularNums}},
-			core.Text{Content: it.Text, PointerEvents: core.PointerEventsNone, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), FontSize: 13, LineHeight: 18, Color: onGlass}},
+				Style: core.Style{Width: core.Pt(38), FlexShrink: core.NoShrink, FontSize: 11, LineHeight: 18, Color: core.RGBA(0xFFFFFF, 0.6), FontVariant: core.FontTabularNums}},
+			core.Text{Content: it.Text, PointerEvents: core.PointerEventsNone, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: 13, LineHeight: 18, Color: onGlass}},
 		}}
 }

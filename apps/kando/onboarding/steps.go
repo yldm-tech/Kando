@@ -29,7 +29,7 @@ func card(children ...core.Node) core.Node {
 func rule() core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		k := theme.Of(cx)
-		return core.View{Style: core.Style{Height: core.Pt(0.5), FlexShrink: 0}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} }}
+		return core.View{Style: core.Style{Height: core.Pt(0.5), FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} }}
 	})
 }
 
@@ -50,7 +50,7 @@ func note(text func() string) core.Node {
 // rowText is a row's name over its second line, which takes the color sub gives with it.
 func rowText(name func() string, sub func() (string, core.Color)) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
+		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 			core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
 			core.Text{ContentFunc: func() string { s, _ := sub(); return s }, Style: core.Style{FontSize: 11},
 				StyleFunc: func() core.Style { _, c := sub(); return core.Style{Color: c} }},
@@ -64,7 +64,7 @@ var rowStyle = core.Style{Direction: core.Row, Padding: core.Symmetric(5, 14), G
 // smallButton is a row's 24-point button, its words following text.
 func smallButton(cx *core.Scope, id string, text func() string, b ui.Button) core.Node {
 	b.TestID, b.Size, b.Variant = id, ui.SizeSmall, ui.ButtonSecondary
-	return core.View{Style: core.Style{FlexShrink: 0}, Children: []core.Node{button(cx, text, b)}}
+	return core.View{Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{button(cx, text, b)}}
 }
 
 // progress is a row's bar of a download, 72 wide, at value from 0 to 1, or moving while it is negative, its size not known yet.
@@ -72,7 +72,7 @@ func progress(cx *core.Scope, value func() float64) core.Node {
 	// The bar's accessible name is set as it is built, so it is built again in another language; it holds no focus to lose.
 	name := core.NewMemo(cx, func() string { return locales.OnboardingDownloadProgress(cx) })
 	return core.Dynamic(func(*core.Scope) core.Node {
-		return ui.Progress{Label: name.Get(), Style: core.Style{Width: core.Pt(72), FlexShrink: 0},
+		return ui.Progress{Label: name.Get(), Style: core.Style{Width: core.Pt(72), FlexShrink: core.NoShrink},
 			Value:         func() float32 { return float32(max(value(), 0) * 100) },
 			Indeterminate: func() bool { return value() < 0 }}
 	})
@@ -95,7 +95,7 @@ func (s languagesStep) Render(cx *core.Scope) core.Node {
 	return core.View{Style: core.Style{Gap: 16, AlignItems: core.AlignStretch}, Children: []core.Node{
 		card(core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(44), Padding: core.Edges{Left: 14, Right: 8}, Gap: 12, AlignItems: core.AlignCenter},
 			Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.OnboardingTranslateInto(cx) }, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: 1}},
+				core.Text{ContentFunc: func() string { return locales.OnboardingTranslateInto(cx) }, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1)}},
 				languageSelect(cx, a),
 			}}),
 		core.View{Style: core.Style{Gap: 8, AlignItems: core.AlignStretch}, Children: []core.Node{
@@ -124,7 +124,7 @@ func languageSelect(cx *core.Scope, a App) core.Node {
 		for _, choice := range strings.Split(f.choices, "\x00") {
 			options = append(options, ui.Option[string]{Value: choice, Label: choice})
 		}
-		return ui.Select[string]{TestID: "onboarding-language", Label: f.label, Options: options, Style: core.Style{Width: core.Pt(160), FlexShrink: 0, AlignSelf: core.AlignCenter},
+		return ui.Select[string]{TestID: "onboarding-language", Label: f.label, Options: options, Style: core.Style{Width: core.Pt(160), FlexShrink: core.NoShrink, AlignSelf: core.AlignCenter},
 			Value: live.Func(a, func() string { return *a.Language() }),
 			OnChange: live.On(a, func(v string) {
 				*a.Language() = v
@@ -189,7 +189,7 @@ func (s modelsStep) Render(cx *core.Scope) core.Node {
 		toolsCard{a},
 		card(
 			core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(38), Padding: core.Symmetric(0, 14), AlignItems: core.AlignCenter}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return modelsHead(cx, models.Get()) }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: func() string { return modelsHead(cx, models.Get()) }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
 			}},
 			modelRows,
 		),
@@ -215,7 +215,7 @@ func (t toolsCard) Render(cx *core.Scope) core.Node {
 	return core.View{Style: core.Style{Gap: 16, AlignItems: core.AlignStretch}, Children: []core.Node{
 		card(
 			core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(38), Padding: core.Symmetric(0, 14), Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { head, _, _ := toolsHead(cx, tools.Get()); return head }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)},
+				core.Text{ContentFunc: func() string { head, _, _ := toolsHead(cx, tools.Get()); return head }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)},
 				core.Show{When: ready, Then: func(cx *core.Scope) core.Node {
 					return core.View{Role: core.RoleImage, Accessible: true, LabelFunc: func() string { head, _, _ := toolsHead(cx, tools.Get()); return head },
 						Children: []core.Node{mark(readyMark)}}
@@ -276,7 +276,7 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 		case ToolUnavailable:
 			if page := t().Page; page != "" {
 				return ui.Link{Text: locales.SettingsGeneralToolPage(cx), Label: locales.SettingsGeneralToolPageLabel(cx, name), Href: page, TestID: "onboarding-tool-page-" + name,
-					Style: core.Style{AlignSelf: core.AlignCenter, FlexShrink: 0}}
+					Style: core.Style{AlignSelf: core.AlignCenter, FlexShrink: core.NoShrink}}
 			}
 		}
 		return core.Group(nil)
@@ -327,7 +327,7 @@ func (r modelRow) Render(cx *core.Scope) core.Node {
 			return smallButton(cx, "onboarding-use-"+id, func() string { return locales.OnboardingUse(cx) },
 				ui.Button{OnPress: live.Do(a, func() { a.OnboardingUseModel(id) })})
 		case ModelDownloading:
-			return core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
+			return core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 				progress(cx, func() float64 { return m().Progress }),
 				smallButton(cx, "onboarding-cancel-"+id, func() string { return locales.OnboardingCancel(cx) },
 					ui.Button{OnPress: live.Do(a, a.OnboardingCancelDownload)}),
@@ -344,10 +344,10 @@ func (r modelRow) Render(cx *core.Scope) core.Node {
 			return smallButton(cx, "onboarding-mirror-"+id, func() string { return locales.SettingsSpeechDownloadFromMirror(cx) },
 				ui.Button{Disabled: r.busy, OnPress: live.Do(a, func() { a.OnboardingDownloadFromMirror(id) })})
 		}}
-		return core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
+		return core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 			mirror,
 			ui.Tooltip{TextFunc: func() string { return locales.OnboardingDownloadTooltip(cx, m().Name, m().Size) }, Trigger: download,
-				Style: core.Style{FlexShrink: 0}},
+				Style: core.Style{FlexShrink: core.NoShrink}},
 		}}
 	})
 	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return m().Name }, Style: rowStyle.Merge(core.Style{MinHeight: core.Pt(46)}), Children: []core.Node{
@@ -428,7 +428,7 @@ func (s linkStep) Render(cx *core.Scope) core.Node {
 		}),
 		OnFocus: func() { focused.Set(true) },
 		OnBlur:  func() { focused.Set(false) },
-		Style:   core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), FontSize: 14, CaretColor: theme.Accent, SelectionColor: theme.Accent.Faded(0.22)},
+		Style:   core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: 14, CaretColor: theme.Accent, SelectionColor: theme.Accent.Faded(0.22)},
 		StyleFunc: func() core.Style {
 			return core.Style{Color: colors.Text(), PlaceholderColor: k.Placeholder()}
 		},
@@ -444,7 +444,7 @@ func (s linkStep) Render(cx *core.Scope) core.Node {
 			return s
 		},
 		Children: []core.Node{
-			core.Icon{SVG: linkIcon, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), FlexShrink: 0}, StyleFunc: ui.Colored(k.Placeholder)},
+			core.Icon{SVG: linkIcon, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(k.Placeholder)},
 			input,
 		},
 	}

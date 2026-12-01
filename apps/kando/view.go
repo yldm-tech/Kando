@@ -49,17 +49,17 @@ func (a *app) view(cx *core.Scope) core.Node {
 			if showSidebar() {
 				left = 0
 			}
-			return core.Style{Height: core.Pt(a.contentBand(bar.Top)), Padding: core.Edges{Right: bar.Right, Left: left}, FlexShrink: 0}
+			return core.Style{Height: core.Pt(a.contentBand(bar.Top)), Padding: core.Edges{Right: bar.Right, Left: left}, FlexShrink: core.NoShrink}
 		}),
 	}
 	// With the window's material on, the sidebar shows it and the content stays opaque.
 	content := core.View{
-		Style:     core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), AlignItems: core.AlignStretch},
+		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), AlignItems: core.AlignStretch},
 		StyleFunc: ui.Filled(colors.Background),
 		Children:  []core.Node{band, a.mainColumn(cx)},
 	}
 	body := core.View{
-		Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
+		Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
 		Children: []core.Node{
 			core.Show{When: showSidebar, Then: func(*core.Scope) core.Node { return a.sidebarColumn() }},
 			content,
@@ -67,7 +67,7 @@ func (a *app) view(cx *core.Scope) core.Node {
 	}
 	return core.View{
 		TestID: "main-window",
-		Style:  core.Style{FlexGrow: 1, FlexShrink: 1, AlignItems: core.AlignStretch},
+		Style:  core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), AlignItems: core.AlignStretch},
 		// The window's text is in the platform's font of the design (theme.FontOf), which every text under it inherits, in the interface's language as it changes.
 		StyleFunc: func() core.Style {
 			s := core.Style{FontFamily: theme.FontOf(cx)}
@@ -91,7 +91,7 @@ func (a *app) mainColumn(cx *core.Scope) core.Node {
 	dragOver := core.NewSignal(cx, false)
 	return core.View{
 		TestID: "main-column",
-		Style:  core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 20},
+		Style:  core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 20},
 		StyleFunc: live.Func(a, func() core.Style {
 			padX, padY := pagePadX, core.Points(28)
 			if a.filmFillsWindow() {

@@ -93,7 +93,7 @@ func (s *screen) chaptersHeader(cx *ns.Scope) ns.Node {
 		atSite := live.Func(a, func() bool { return CutsAtSite(a.Info(), a.ImportChapters()) })
 		return ns.View{Style: ns.Style{Direction: ns.Row, Gap: 8, AlignItems: ns.AlignCenter}, Children: []ns.Node{
 			ns.Text{TestID: "film-clips-note", ContentFunc: live.Func(a, func() string { return chapterNote(cx, a.Info(), a.ImportChapters(), s.item().Source) }),
-				Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), FontSize: 11, LineHeight: 15, Color: onGlass, Opacity: ns.Alpha(0.7)}},
+				Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), FontSize: 11, LineHeight: 15, Color: onGlass, Opacity: ns.Alpha(0.7)}},
 			// The pill of the prototype's clips tab, which follows the cut the film is in without being built again, so it keeps the keyboard focus after a press.
 			base.Button{TestID: "film-clips-cut",
 				LabelFunc: func() string { return cutLabel(cx, atSite()) },
@@ -104,7 +104,7 @@ func (s *screen) chaptersHeader(cx *ns.Scope) ns.Node {
 					}
 					a.SetFilmChapterUse(use)
 				}),
-				Style: ns.Style{FlexShrink: 0, Height: ns.Pt(22), Padding: ns.Symmetric(0, 9), CornerRadius: 11, Background: ns.RGBA(0xFFFFFF, 0.12), JustifyContent: ns.JustifyCenter,
+				Style: ns.Style{FlexShrink: ns.NoShrink, Height: ns.Pt(22), Padding: ns.Symmetric(0, 9), CornerRadius: 11, Background: ns.RGBA(0xFFFFFF, 0.12), JustifyContent: ns.JustifyCenter,
 					Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, 2)},
 				Children: []ns.Node{ns.Text{ContentFunc: func() string { return cutLabel(cx, atSite()) }, Style: ns.Style{FontSize: 11, LineHeight: 14, Color: onGlass}}}},
 		}}

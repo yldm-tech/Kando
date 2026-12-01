@@ -115,7 +115,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 	s.room = live.Memo(cx, a, func() bool { return panelShown(a) })
 	return core.View{
 		TestID:      "film",
-		Style:       core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignStretch, Background: core.RGB(0x000000), Overflow: core.Hidden},
+		Style:       core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch, Background: core.RGB(0x000000), Overflow: core.Hidden},
 		OnLayout:    func(b core.Bounds) { s.size.Set(b.Size) },
 		OnMouseMove: func(core.MouseEvent) { s.moved() },
 		Children: []core.Node{
@@ -277,7 +277,7 @@ func (s *screen) pluginsRemedy(note func() stageNoteState) core.Node {
 		copied := core.NewSignal(cx, false)
 		return core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, MaxWidth: core.Pct(100)}, Children: []core.Node{
 			core.Text{TestID: "film-stage-command", Content: GStreamerInstall, Selectable: core.SelectableOn,
-				Style: core.Style{FontFamily: "monospace", FontSize: 11, LineHeight: 16, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontFamily: "monospace", FontSize: 11, LineHeight: 16, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
 			ui.Button{TestID: "film-stage-copy-command", Variant: ui.ButtonSecondary, Size: ui.SizeSmall,
 				TextFunc: func() string {
 					if copied.Get() {

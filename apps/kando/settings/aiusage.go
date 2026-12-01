@@ -46,7 +46,7 @@ func aiUsage(cx *core.Scope, a App) core.Node {
 	}}
 	return core.Group([]core.Node{
 		form.Label(locales.AiusageTitle(cx), 14),
-		core.View{TestID: "settings-aiusage", Style: core.Style{FlexShrink: 0, AlignItems: core.AlignStretch}, Children: []core.Node{card}},
+		core.View{TestID: "settings-aiusage", Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{card}},
 		estimated,
 		aiUsageLimit(cx, a),
 	})

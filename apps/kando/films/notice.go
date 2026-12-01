@@ -59,13 +59,13 @@ func noticeBar(cx *core.Scope, a App, look func() noticeLook) core.Node {
 		}
 		return k.WarnText()
 	}
-	mark := core.SVGView{Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: 0}, SVGFunc: func() *core.SVG {
+	mark := core.SVGView{Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink}, SVGFunc: func() *core.SVG {
 		if look().success {
 			return okMark
 		}
 		return warningMark
 	}}
-	text := core.Text{ContentFunc: func() string { return look().text }, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)},
+	text := core.Text{ContentFunc: func() string { return look().text }, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 		StyleFunc: func() core.Style { return core.Style{Color: ink()} }}
 	settings := core.Show{When: func() bool { return look().section != "" }, Then: func(*core.Scope) core.Node {
 		return textButton(locales.FilmsOpenSettings, ui.Button{Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "notice-settings",
@@ -107,7 +107,7 @@ func noticeBar(cx *core.Scope, a App, look func() noticeLook) core.Node {
 	}}
 	close := base.Button{TestID: "notice-close", LabelFunc: func() string { return locales.FilmsCloseNotice(cx) },
 		OnPress: live.On(a, func(core.PressEvent) { a.Notice().Open = false }),
-		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: k.Shade(0.06)}} },
 		Children:  []core.Node{core.Text{Content: "×", Style: core.Style{FontSize: 15}, StyleFunc: func() core.Style { return core.Style{Color: ink()} }}}}

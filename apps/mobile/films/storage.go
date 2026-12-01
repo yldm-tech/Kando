@@ -63,7 +63,7 @@ func (v *view) storageBanner(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Padding: core.Edges{Top: 1}}, Children: []core.Node{
 				core.Icon{SVG: warnIcon, Style: core.Style{Width: core.Pt(18), Height: core.Pt(18)}}}},
-			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 2}, Children: []core.Node{
+			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 2}, Children: []core.Node{
 				core.Text{TestID: "films-storage-title", ContentFunc: title, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(warn)},
 				core.Text{ContentFunc: body, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(warn)},
 			}},

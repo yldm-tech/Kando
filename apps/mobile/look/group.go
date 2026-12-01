@@ -52,7 +52,7 @@ func ColorTile(cx *core.Scope, icon func() *core.SVG, fill func() core.Color) co
 func GlyphTile(cx *core.Scope, glyph func() string, fill func() core.Color) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{AccessibilityElementsHidden: func() bool { return true },
-		Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0,
+		Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: ui.Filled(fill),
 		Children: []core.Node{core.Text{ContentFunc: glyph, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 16, FontWeight: Heavy, TextAlign: core.TextAlignCenter},
@@ -61,7 +61,7 @@ func GlyphTile(cx *core.Scope, glyph func() string, fill func() core.Color) core
 
 // tile is a 30pt tile, 8 round, filled with fill, with icon in tint.
 func tile(icon func() *core.SVG, fill, tint func() core.Color) core.Node {
-	return core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0,
+	return core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: ui.Filled(fill),
 		Children:  []core.Node{ui.IconOf(icon, 17, tint)}}

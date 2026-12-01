@@ -87,7 +87,7 @@ func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 		Value:   func() string { return appearanceName(cx, s.Prefs().Appearance) },
 		OnPress: func() { s.SetAppearance(session.NextAppearance(s.Prefs().Appearance)) }})
 	return look.TabRoot(cx, base.NavPage{TestID: "settings-page", Children: []core.Node{
-		core.Scroll{TestID: "settings-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{TestID: "settings-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: column(cx), Children: []core.Node{
 				profile(cx, s),
 				section(cx, func() string { return locales.SettingsSubtitles(cx) },
@@ -142,8 +142,8 @@ func profile(cx *core.Scope, s *session.Session) core.Node {
 		StyleFunc: func() core.Style { return look.Card(cx) },
 		Children: []core.Node{
 			core.Image{Source: brand.Icon(), ResizeMode: core.Cover, ElementsHidden: true,
-				Style: core.Style{Width: core.Pt(54), Height: core.Pt(54), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0}},
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+				Style: core.Style{Width: core.Pt(54), Height: core.Pt(54), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink}},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.AppName(cx) }, Role: core.RoleHeader, MaxLines: 1,
 					Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
 				core.Text{TestID: "settings-profile-detail", ContentFunc: detail, MaxLines: 3, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
@@ -216,7 +216,7 @@ func LanguagePage(cx *core.Scope, s *session.Session, back func()) base.NavPage 
 			OnPress: func() { s.SetLanguage(tag) }})
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsLanguage(cx) }, TestID: "settings-language-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Role: core.RoleRadioGroup, LabelFunc: func() string { return locales.SettingsLanguage(cx) }, Children: []core.Node{look.Group{Children: rows}}},
 			}},
@@ -325,7 +325,7 @@ func TargetPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			OnPress: func() { s.SetTarget(l.Code) }})
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsTarget(cx) }, TestID: "settings-target-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
 					// The note goes over the list, which runs past the screen's foot.
@@ -403,11 +403,11 @@ func Computers(cx *core.Scope, s *session.Session, open func()) core.Node {
 		},
 		Children: []core.Node{
 			look.Laptop(40),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
-					core.Text{ContentFunc: names, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: names, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 					core.Show{When: func() bool { return len(s.Desktops()) > 0 }, Then: func(cx *core.Scope) core.Node {
-						return core.View{TestID: "sidebar-computers-dot", Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: 0},
+						return core.View{TestID: "sidebar-computers-dot", Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: core.NoShrink},
 							StyleFunc: func() core.Style {
 								if online() {
 									return core.Style{Background: theme.StatusOK}

@@ -71,7 +71,7 @@ func ParseTarget(address, code string) (Target, bool) {
 func Page(cx *core.Scope, s *session.Session, done, back func()) base.NavPage {
 	f := New(cx, s, func(store.Desktop) { done() }, func() core.Points { return ui.NavInset(cx) }, false)
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.PairTitle(cx) }, TestID: "pair-page", Children: []core.Node{
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{f.Body, look.ActionBar(cx, f.Actions)}},
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{f.Body, look.ActionBar(cx, f.Actions)}},
 	}}, ui.NavHeader{OnBack: back, Scroll: f.Scroll})
 }
 
@@ -283,7 +283,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 		}},
 		core.Show{When: busy, Then: func(cx *core.Scope) core.Node { return connecting(cx, fill, relaying.Get) }},
 	}}
-	form := core.Scroll{Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{fields}}
+	form := core.Scroll{Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{fields}}
 	compare := core.View{TestID: "pair-compare", Style: core.Style{FlexGrow: 1, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter, Gap: 20},
 		// The comparison does not scroll, so it keeps clear of iOS's header itself.
 		StyleFunc: func() core.Style { return core.Style{Padding: core.Edges{Top: top(), Right: 24, Left: 24}} },
@@ -339,16 +339,16 @@ func Steps(cx *core.Scope, fill func() core.Color) core.Node {
 		text := look.Caption.Merge(core.Style{LineHeight: 21})
 		rows = append(rows, core.View{Style: core.Style{Direction: core.Row, Gap: 6}, Children: []core.Node{
 			core.Text{Content: strconv.Itoa(i+1) + ".", Style: text.Merge(core.Style{MinWidth: core.Pt(14), FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(ink)},
-			core.Text{ContentFunc: func() string { return line(cx) }, Style: text.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(ink)},
+			core.Text{ContentFunc: func() string { return line(cx) }, Style: text.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(ink)},
 		}})
 	}
-	steps := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, JustifyContent: core.JustifyCenter}, Children: rows}
+	steps := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), JustifyContent: core.JustifyCenter}, Children: rows}
 	children := []core.Node{steps}
 	if scans {
 		// The picture of a QR code is the design's 96-point white tile: the steps say what it is, so assistive technology skips it.
 		code := core.View{TestID: "pair-steps-qr", AccessibilityElementsHidden: func() bool { return true },
 			Style: core.Style{Width: core.Pt(96), Height: core.Pt(96), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, Background: core.RGB(0xFFFFFF),
-				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 			Children: []core.Node{ui.Icon(lucide.QrCode, 80, func() core.Color { return core.RGB(0x000000) })}}
 		children = []core.Node{code, steps}
 	}
@@ -371,7 +371,7 @@ func connecting(cx *core.Scope, fill func() core.Color, relaying func() bool) co
 					return locales.PairConnectingRelay(cx)
 				}
 				return locales.PairConnecting(cx)
-			}, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+			}, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 		}}
 }
 

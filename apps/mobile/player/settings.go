@@ -37,7 +37,7 @@ func settingsSheet(cx *core.Scope, p *play, l *Layer, open *core.Signal[bool]) c
 			st = st.Merge(hairline)
 		}
 		return core.View{Style: st, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{ContentFunc: title, Style: core.Style{FontSize: 16, LineHeight: 21, Color: theme.PlayerInk}},
 				note(detail),
 			}},
@@ -48,7 +48,7 @@ func settingsSheet(cx *core.Scope, p *play, l *Layer, open *core.Signal[bool]) c
 	link := func(id string, title, value func() string, press func()) core.Node {
 		st := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, MinHeight: core.Pt(52), Padding: core.Symmetric(8, 16), Active: &core.Style{Background: faint(0.06)}}
 		return base.Button{TestID: id, LabelFunc: title, OnPress: func(core.PressEvent) { press() }, Style: st, Children: []core.Node{
-			core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FlexGrow: 1, FlexShrink: 1, Color: theme.PlayerInk}},
+			core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: theme.PlayerInk}},
 			core.Text{ContentFunc: value, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 19, Color: faint(0.5)}},
 			ui.IconOf(look.Chevron, 13, func() core.Color { return faint(0.3) }),
 		}}
@@ -63,7 +63,7 @@ func settingsSheet(cx *core.Scope, p *play, l *Layer, open *core.Signal[bool]) c
 	// The title stays over the scroll, so a drag down on it, as on the grabber, swipes the sheet away whatever the scroll does.
 	return appSheet{Dark: true, TestID: "player-settings-sheet", Open: open.Get, OnClose: func() { open.Set(false) }, Label: func() string { return locales.PlayerSettings(cx) }, Children: []core.Node{
 		core.Text{ContentFunc: func() string { return locales.PlayerSettings(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{FontWeight: look.Heavy, Padding: core.Edges{Top: 4, Left: 4}, Color: theme.PlayerInk})},
-		core.Scroll{TestID: "player-settings", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+		core.Scroll{TestID: "player-settings", Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 			core.View{Style: core.Style{Gap: 16, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 				core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
 					label(func() string { return locales.PlayerSpeed(cx) }),
@@ -75,7 +75,7 @@ func settingsSheet(cx *core.Scope, p *play, l *Layer, open *core.Signal[bool]) c
 				}},
 				core.View{Style: core.Style{Gap: 8, Padding: core.Symmetric(12, 14), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, Background: faint(0.08)}, Children: []core.Node{
 					core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
-						core.Text{ContentFunc: func() string { return locales.PlayerDelay(cx) }, Style: core.Style{FontSize: 16, LineHeight: 21, FlexGrow: 1, FlexShrink: 1, Color: theme.PlayerInk}},
+						core.Text{ContentFunc: func() string { return locales.PlayerDelay(cx) }, Style: core.Style{FontSize: 16, LineHeight: 21, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: theme.PlayerInk}},
 						round("player-delay-earlier", lucide.Minus, func() string { return locales.PlayerDelayEarlier(cx) }, func() { p.setDelay(p.delay.GetUntracked() - delayStep) }),
 						core.Text{TestID: "player-delay", Role: core.RoleButton, ContentFunc: func() string { return locales.PlayerDelaySeconds(cx, delayText(p.delay.Get())) },
 							LabelFunc: func() string { return locales.PlayerDelayReset(cx, delayText(p.delay.Get())) },

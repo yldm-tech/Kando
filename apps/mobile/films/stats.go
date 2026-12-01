@@ -55,7 +55,7 @@ func statTile(cx *core.Scope, testID string, number func() int, unit, spoken, la
 		Children: []core.Node{core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Gap: 1}, Children: []core.Node{
 			core.View{TestID: testID + "-value", Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 2}, Children: []core.Node{
 				ui.Tabular(core.Text{ContentFunc: func() string { return strconv.Itoa(number()) }, MaxLines: 1, Style: core.Style{FontSize: 20, LineHeight: 24, FontWeight: look.Heavy, LetterSpacing: -0.4}, StyleFunc: ui.Colored(tone)}),
-				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: 1}, StyleFunc: ui.Colored(tone)},
+				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(tone)},
 			}},
 			core.Text{ContentFunc: label, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
 		}}}}

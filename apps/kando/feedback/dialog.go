@@ -104,9 +104,9 @@ func (c content) Render(cx *core.Scope) core.Node {
 	form := a.FeedbackForm()
 	// Escape closes the dialog wherever the keyboard focus is in it, before the window's own Escape, which would close the open film behind it.
 	cx.OnKeyWith("escape", core.KeyOptions{When: core.KeyAlways}, live.Do(a, a.CloseFeedback))
-	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 12, AlignItems: core.AlignStretch}, Children: []core.Node{
+	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 12, AlignItems: core.AlignStretch}, Children: []core.Node{
 		header(cx),
-		core.Scroll{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+		core.Scroll{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 			core.View{Style: core.Style{Gap: 12, AlignItems: core.AlignStretch, Padding: core.Symmetric(0, 2)}, Children: []core.Node{
 				kinds(cx, a, form),
 				fields(cx, a, form),
@@ -129,10 +129,10 @@ func (c content) Render(cx *core.Scope) core.Node {
 func header(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignStart}, Children: []core.Node{
-		core.View{Style: core.Style{Width: core.Pt(tileSize), Height: core.Pt(tileSize), FlexShrink: 0, CornerRadius: tileRadius, Background: tile,
+		core.View{Style: core.Style{Width: core.Pt(tileSize), Height: core.Pt(tileSize), FlexShrink: core.NoShrink, CornerRadius: tileRadius, Background: tile,
 			JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter},
 			Children: []core.Node{core.Icon{SVG: iconGitHub, Style: core.Style{Width: core.Pt(20), Height: core.Pt(20)}}}},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			// The title is the dialog's heading of level 1; core.Text carries no level, so a view around it is the heading and the text inside it is read through it.
 			core.View{TestID: "feedback-heading", Role: core.RoleHeader, AccessibilityLevel: headingLevel, LabelFunc: func() string { return locales.FeedbackTitle(cx) }, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.FeedbackTitle(cx) }, Role: core.RoleNone,
@@ -206,7 +206,7 @@ func fields(cx *core.Scope, a App, form *Form) core.Node {
 func fieldRow(cx *core.Scope, label func() string, align core.Align, field core.Node) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: align, Padding: core.Symmetric(8, 12)}, Children: []core.Node{
-		core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, Width: core.Pt(72), FlexShrink: 0, Padding: core.Edges{Top: alignTop(align)}}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, Width: core.Pt(72), FlexShrink: core.NoShrink, Padding: core.Edges{Top: alignTop(align)}}, StyleFunc: ui.Colored(colors.Text)},
 		field,
 	}}
 }
@@ -251,7 +251,7 @@ func attachment(cx *core.Scope, a App, id string, on *bool, label func() string,
 		Disabled: func() bool { return !at().Enabled },
 		OnChange: live.On(a, func(checked bool) { *on = checked }),
 		Style:    core.Style{Padding: core.Symmetric(9, 12), AlignItems: core.AlignCenter},
-		Children: []core.Node{core.View{Style: core.Style{FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+		Children: []core.Node{core.View{Style: core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{ContentFunc: label, Style: core.Style{FontSize: 13}, StyleFunc: ui.Colored(colors.Text)},
 			core.Text{ContentFunc: func() string { return at().Detail }, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
 		}}},
@@ -262,7 +262,7 @@ func attachment(cx *core.Scope, a App, id string, on *bool, label func() string,
 func preview(cx *core.Scope, view func() View) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.Group{
-		core.Scroll{Style: core.Style{MaxHeight: core.Pt(previewMaxH), FlexShrink: 0, CornerRadius: 12},
+		core.Scroll{Style: core.Style{MaxHeight: core.Pt(previewMaxH), FlexShrink: core.NoShrink, CornerRadius: 12},
 			StyleFunc: func() core.Style { return core.Style{Background: theme.Of(cx).Shade(0.045)} }, Children: []core.Node{
 				core.Text{TestID: "feedback-preview", ContentFunc: func() string { return view().Issue.Preview(locales.For(cx)) }, Selectable: core.SelectableOn,
 					Style:     core.Style{FontFamily: ui.Mono, FontSize: 12, LineHeight: 18, Padding: core.Symmetric(10, 12)},
@@ -291,7 +291,7 @@ func footer(cx *core.Scope, a App, form *Form, view func() View) core.Node {
 		}},
 		core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
 			core.Text{Content: strings.TrimPrefix(NewIssue, "https://"), MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-				Style: core.Style{FontFamily: ui.Mono, FontSize: 11, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontFamily: ui.Mono, FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
 			ui.Button{TextFunc: func() string { return locales.FeedbackCancel(cx) }, Variant: ui.ButtonSecondary, TestID: "feedback-cancel", OnPress: live.Do(a, a.CloseFeedback)},
 			ui.Button{TextFunc: copyTitle, LabelFunc: func() string { return locales.FeedbackCopy(cx) }, Variant: ui.ButtonSecondary, TestID: "feedback-copy", OnPress: live.Do(a, func() {
 				cx.SetClipboard(core.Untracked(cx, view).Issue.Full)

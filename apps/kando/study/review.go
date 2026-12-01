@@ -75,7 +75,7 @@ func (r Review) Render(cx *core.Scope) core.Node {
 			a.ReviewReplay()
 		}
 	}))
-	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
+	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1}, Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Children: []core.Node{
 			core.Text{ContentFunc: title, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
 		}},
@@ -96,7 +96,7 @@ func (r Review) Render(cx *core.Scope) core.Node {
 		},
 		Else: func(cx *core.Scope) core.Node { return lineCard(cx, a, card, revealed) },
 	}
-	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, JustifyContent: core.JustifyEnd, FlexShrink: 0}, Children: []core.Node{
+	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, JustifyContent: core.JustifyEnd, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.Show{When: func() bool { return !done() && revealed() }, Then: func(cx *core.Scope) core.Node {
 			return core.Group([]core.Node{
 				ui.Button{TextFunc: func() string { return locales.SavedReviewAgain(cx) }, Variant: ui.ButtonSecondary, TestID: "review-again", OnPress: grade(false)},
@@ -122,7 +122,7 @@ func (r Review) Render(cx *core.Scope) core.Node {
 				a.Changed()
 			}
 		},
-		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 16, Padding: core.All(20)}, Children: []core.Node{head, body, footer, clipPlayer(cx, a, card)}}},
+		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 16, Padding: core.All(20)}, Children: []core.Node{head, body, footer, clipPlayer(cx, a, card)}}},
 	}
 }
 
@@ -138,7 +138,7 @@ func lineCard(cx *core.Scope, a ReviewApp, card func() Card, revealed func() boo
 	contextTranslation := func() string { return card().ContextTranslation }
 	return core.View{Style: core.Style{FlexGrow: 1, Gap: 12}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 			core.Show{When: func() bool { return card().NoAudio }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "review-no-audio", ContentFunc: func() string { return locales.SavedReviewNoAudio(cx) }, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
 			}, Else: func(cx *core.Scope) core.Node {

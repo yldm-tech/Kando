@@ -22,13 +22,13 @@ func Page(children ...core.Node) core.Node {
 func Label(text string, top core.Points, suffix ...core.Node) core.Node {
 	title := core.Func(func(cx *core.Scope) core.Node {
 		return core.Text{Content: text, Role: core.RoleHeader,
-			Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+			Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
 	})
 	children := []core.Node{title}
 	if len(suffix) > 0 {
-		children = append(children, core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter}, Children: suffix})
+		children = append(children, core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter}, Children: suffix})
 	}
-	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter, Padding: core.Edges{Top: top, Right: 12, Left: 12}},
+	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Padding: core.Edges{Top: top, Right: 12, Left: 12}},
 		Children: children}
 }
 
@@ -41,14 +41,14 @@ func Card(rows ...core.Node) core.View {
 				return core.Style{Background: k.Card(), Shadows: []core.BoxShadow{{Spread: 0.5, Color: k.Shade(0.07)}}}
 			}, Children: rows}
 	})
-	return core.View{Style: core.Style{FlexShrink: 0, AlignItems: core.AlignStretch}, Children: []core.Node{face}}
+	return core.View{Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{face}}
 }
 
 // Separator is the hairline between two rows of a card. inset starts it 14 points in, under the rows' text; otherwise it crosses the card, as between the items of a list.
 func Separator(inset bool) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		// A line of one point: at the prototype's 0.5 a line between pixels on a 1x display fades away.
-		style := core.Style{Height: core.Pt(1), FlexShrink: 0}
+		style := core.Style{Height: core.Pt(1), FlexShrink: core.NoShrink}
 		if inset {
 			style.Margin = core.Edges{Left: 14}
 		}
@@ -77,9 +77,9 @@ type Row struct {
 func (r Row) Render(*core.Scope) core.Node {
 	children := []core.Node{Titles{Title: r.Title, TitleFunc: r.TitleFunc, Subtitle: r.Subtitle, SubtitleFunc: r.SubtitleFunc}}
 	if len(r.Trailing) > 0 {
-		children = append(children, core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter, Gap: 8}, Children: r.Trailing})
+		children = append(children, core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Gap: 8}, Children: r.Trailing})
 	}
-	row := core.View{TestID: r.TestID, Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+	row := core.View{TestID: r.TestID, Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: children}
 	if !r.NoGroup {
 		row.Role, row.Label, row.LabelFunc = core.RoleGroup, r.Title, r.TitleFunc
@@ -112,14 +112,14 @@ func (t Titles) Render(cx *core.Scope) core.Node {
 	case t.Subtitle != "":
 		children = append(children, subtitle(func() string { return t.Subtitle }))
 	}
-	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: children}
+	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: children}
 }
 
 // Value is a row's trailing value, such as a version or a path, in the secondary color, on one line, which the user can select and copy.
 func Value(text func() string, size core.Points) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: text, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Selectable: core.SelectableOn,
-			Style: core.Style{FontSize: size, LineHeight: size + 5, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+			Style: core.Style{FontSize: size, LineHeight: size + 5, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
 	})
 }
 
@@ -132,13 +132,13 @@ func Note(text func() string, bottom core.Points) core.Node {
 
 // Dot is a status's dot, 7 points across, before its word, in the color color returns.
 func Dot(color func() core.Color) core.Node {
-	return core.View{Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: 0}, StyleFunc: ui.Filled(color)}
+	return core.View{Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(color)}
 }
 
 // Status is a dot and a word after it, as a tool's version or a connection's state; the word can be selected and copied, as an error it says.
 func Status(dot, color func() core.Color, text func() string) core.Node {
-	word := core.Text{ContentFunc: text, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(240), FlexShrink: 1}, StyleFunc: ui.Colored(color)}
-	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 6, AlignItems: core.AlignCenter}, Children: []core.Node{Dot(dot), word}}
+	word := core.Text{ContentFunc: text, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(240), FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(color)}
+	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 6, AlignItems: core.AlignCenter}, Children: []core.Node{Dot(dot), word}}
 }
 
 // Badge is a small tag in the accent, as 推荐 after a title.
@@ -146,7 +146,7 @@ func Badge(text string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		k := theme.Of(cx)
 		return core.Text{Content: text, MaxLines: 1, Role: core.RoleNone,
-			Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, Background: theme.Accent.Faded(0.12), CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: 0},
+			Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, Background: theme.Accent.Faded(0.12), CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: core.NoShrink},
 			StyleFunc: ui.Colored(k.AccentInk)}
 	})
 }
@@ -176,9 +176,9 @@ func (r SwitchRow) Render(cx *core.Scope) core.Node {
 	}
 	// The labels are pressed with the pointer only: the switch is the control the keyboard reaches and assistive technology reads.
 	labels := core.View{NoFocus: true, OnPress: func(core.PressEvent) { r.OnChange(!r.On()) },
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: texts}
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: texts}
 	toggle := ui.Switch{Checked: r.On, OnChange: r.OnChange, Label: r.Title, LabelFunc: r.TitleFunc, TestID: r.TestID}
-	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
+	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
 		Children: []core.Node{labels, toggle}}
 }
 

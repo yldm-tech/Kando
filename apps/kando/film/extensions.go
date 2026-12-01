@@ -82,10 +82,10 @@ func (s *screen) extensionsTab(cx *ns.Scope) ns.Node {
 						return icon()
 					}
 					return nil
-				}, Style: ns.Style{Width: ns.Pt(14), Height: ns.Pt(14), FlexShrink: 0, Color: onGlass}}
+				}, Style: ns.Style{Width: ns.Pt(14), Height: ns.Pt(14), FlexShrink: ns.NoShrink, Color: onGlass}}
 			}},
 			ns.Text{TestID: "film-extension-title", ContentFunc: func() string { return chosen().Title }, Role: ns.RoleHeader, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
-				Style: ns.Style{FontSize: 15, LineHeight: 21, FontWeight: ns.FontWeightBold, Color: onGlass, FlexShrink: 1}},
+				Style: ns.Style{FontSize: 15, LineHeight: 21, FontWeight: ns.FontWeightBold, Color: onGlass, FlexShrink: ns.Shrink(1)}},
 		}}
 	}, Else: func(cx *ns.Scope) ns.Node {
 		return s.extensionSelect(cx, panels)
@@ -108,8 +108,8 @@ func (s *screen) extensionsTab(cx *ns.Scope) ns.Node {
 		})
 	})
 	return ns.View{TestID: "film-extensions", Role: ns.RoleGroup, LabelFunc: func() string { return locales.FilmTabExtensions(cx) },
-		Style:    ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)},
-		Children: []ns.Node{head, ns.View{TestID: "film-extension-body", Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{body}}}}
+		Style:    ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)},
+		Children: []ns.Node{head, ns.View{TestID: "film-extension-body", Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{body}}}}
 }
 
 // extensionSelect is the drop-down of the panels joined lists, each its id, title and icon. Its options are bound, so a plugin's panel added or gone updates it in place and keeps its focus.

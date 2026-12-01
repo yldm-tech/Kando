@@ -326,7 +326,7 @@ func startOn(t *testing.T, a *fakeApp, os core.OS) *nsgotest.App {
 	account := core.Text{TestID: "account-page", Content: "account"}
 	return nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		a.Attach(cx)
-		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{Window{App: a, Version: "1.2.3", Account: account}}}
+		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{Window{App: a, Version: "1.2.3", Account: account}}}
 	}, nsgotest.Size(880, 640), nsgotest.Environment(env))
 }
 

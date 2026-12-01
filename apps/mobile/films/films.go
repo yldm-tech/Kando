@@ -177,7 +177,7 @@ func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 		blocks = append(blocks, core.Show{When: func() bool { return !v.searching() }, Then: func(cx *core.Scope) core.Node { return sources.Group(cx, s, act.Source) }})
 	}
 	blocks = append(blocks, v.list(cx))
-	body := core.Scroll{TestID: "films-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1},
+	body := core.Scroll{TestID: "films-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)},
 		OnRefresh:  func() { pulled.Set(true); s.Reconnect(); s.Refresh() },
 		Refreshing: pulled.Get,
 		// A tap on a result while the search's keyboard shows opens it; one on nothing puts the keyboard away.
@@ -194,7 +194,7 @@ func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 	}
 	var trailing []core.Node
 	if inline {
-		trailing = []core.Node{core.View{Style: core.Style{Width: core.Pt(300), FlexShrink: 1}, Children: []core.Node{v.search(cx)}}, addPill(cx, addLabel, add)}
+		trailing = []core.Node{core.View{Style: core.Style{Width: core.Pt(300), FlexShrink: core.Shrink(1)}, Children: []core.Node{v.search(cx)}}, addPill(cx, addLabel, add)}
 	} else {
 		trailing = []core.Node{look.CircleButton{TestID: "films-add", Icon: look.Plus, Label: addLabel, Primary: true, OnPress: add}}
 	}
@@ -227,7 +227,7 @@ func column(cx *core.Scope) func() core.Style {
 func addPill(cx *core.Scope, label func() string, press func()) core.Node {
 	colors := ui.ColorsOf(cx)
 	return base.Button{TestID: "films-add", LabelFunc: label, OnPress: func(core.PressEvent) { press() },
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pt(38), Padding: core.Symmetric(0, 16), CornerRadius: 19, FlexShrink: 0,
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pt(38), Padding: core.Symmetric(0, 16), CornerRadius: 19, FlexShrink: core.NoShrink,
 			Active: &core.Style{Opacity: core.Alpha(0.7)}},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: colors.Accent(), Color: colors.OnAccent(), Shadows: []core.BoxShadow{{Offset: core.Point{Y: 4}, Blur: 12, Color: ui.Alpha(colors.Accent(), 0.3)}}}

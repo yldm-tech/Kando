@@ -23,7 +23,7 @@ func (l List) Render(cx *ns.Scope) ns.Node {
 	rows := ns.NewMemoFunc(cx, live.Func(a, a.Subscriptions), slices.Equal[[]Item])
 	colors := ui.ColorsOf(cx)
 	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.SubscribeAddButton(cx) }, Size: 22, TestID: "subscribe-add", OnPress: live.Do(a, a.AskSubscription)}
-	actions := ui.Tooltip{TextFunc: func() string { return locales.SubscribeAddTooltip(cx) }, Trigger: add, Style: ns.Style{FlexShrink: 0}}
+	actions := ui.Tooltip{TextFunc: func() string { return locales.SubscribeAddTooltip(cx) }, Trigger: add, Style: ns.Style{FlexShrink: ns.NoShrink}}
 	empty := ns.Text{TestID: "subscribe-empty", ContentFunc: func() string { return locales.SubscribeEmpty(cx) }, Style: ns.Style{FontSize: 11, LineHeight: 16, Padding: ns.Edges{Top: 2, Right: 10, Left: 10}}, StyleFunc: ui.Colored(colors.Muted)}
 	return ui.Sidebar{
 		TestID: "sidebar-subscriptions",
@@ -60,7 +60,7 @@ func rowName(cx *ns.Scope, it Item) string {
 func rowContent(cx *ns.Scope, it Item) ns.Node {
 	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	name := ui.Text(it.Name, 13, ui.Regular, colors.Text)
-	name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, 1
+	name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, ns.Shrink(1)
 	if it.Paused {
 		name.StyleFunc = ui.Colored(colors.Muted)
 	}
@@ -72,14 +72,14 @@ func rowContent(cx *ns.Scope, it Item) ns.Node {
 			tip = locales.SubscribeWarnGone(cx)
 		}
 		bang := ns.Text{Content: "!", Label: tip, TestID: "subscription-warn-" + it.ID, MaxLines: 1,
-			Style:     ns.Style{Width: ns.Pt(16), Height: ns.Pt(16), CornerRadius: 8, FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, TextAlign: ns.TextAlignCenter, FlexShrink: 0},
+			Style:     ns.Style{Width: ns.Pt(16), Height: ns.Pt(16), CornerRadius: 8, FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, TextAlign: ns.TextAlignCenter, FlexShrink: ns.NoShrink},
 			StyleFunc: func() ns.Style { return ns.Style{Background: k.WarnMark(), Color: colors.OnAccent()} }}
-		children = append(children, ui.Tooltip{Text: tip, Trigger: bang, Style: ns.Style{FlexShrink: 0}})
+		children = append(children, ui.Tooltip{Text: tip, Trigger: bang, Style: ns.Style{FlexShrink: ns.NoShrink}})
 	case it.Checking:
-		children = append(children, ns.Text{Content: locales.SubscribeChecking(cx), MaxLines: 1, Style: ns.Style{FontSize: 11, FlexShrink: 0}, StyleFunc: ui.Colored(colors.Muted)})
+		children = append(children, ns.Text{Content: locales.SubscribeChecking(cx), MaxLines: 1, Style: ns.Style{FontSize: 11, FlexShrink: ns.NoShrink}, StyleFunc: ui.Colored(colors.Muted)})
 	case it.Waiting > 0:
 		count := ui.Tabular(ns.Text{Content: strconv.Itoa(it.Waiting), TestID: "subscription-waiting-" + it.ID, MaxLines: 1,
-			Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 8, FlexShrink: 0},
+			Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 8, FlexShrink: ns.NoShrink},
 			StyleFunc: func() ns.Style { return ns.Style{Background: colors.AccentFill(), Color: colors.OnAccent()} }})
 		children = append(children, count)
 	}
@@ -89,14 +89,14 @@ func rowContent(cx *ns.Scope, it Item) ns.Node {
 // Mark is a site's mark, size points square: YouTube's red with a ▶, bilibili's blue with a B, any other site's grey with a ◎, the white glyph on the site's own color (theme's source marks) as the sidebar of the design draws them.
 func Mark(platform core.Platform, size ns.Points) ns.Node {
 	glyph, fill := siteMark(platform)
-	return ns.View{Role: ns.RoleNone, Style: ns.Style{Width: ns.Pt(size), Height: ns.Pt(size), CornerRadius: size * 5 / 18, Background: fill, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, FlexShrink: 0},
+	return ns.View{Role: ns.RoleNone, Style: ns.Style{Width: ns.Pt(size), Height: ns.Pt(size), CornerRadius: size * 5 / 18, Background: fill, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, FlexShrink: ns.NoShrink},
 		Children: []ns.Node{ns.Text{Content: glyph, Role: ns.RoleNone, MaxLines: 1, Style: ns.Style{FontSize: size * 10 / 18, FontWeight: ui.Bold, Color: ns.RGB(0xFFFFFF)}}}}
 }
 
 // Thumb is a site's mark as wide as width and as high as height, as the design's card draws a list it has no picture of.
 func Thumb(platform core.Platform, width, height ns.Points) ns.Node {
 	glyph, fill := siteMark(platform)
-	return ns.View{Role: ns.RoleNone, Style: ns.Style{Width: ns.Pt(width), Height: ns.Pt(height), CornerRadius: 10, Background: fill, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, FlexShrink: 0},
+	return ns.View{Role: ns.RoleNone, Style: ns.Style{Width: ns.Pt(width), Height: ns.Pt(height), CornerRadius: 10, Background: fill, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, FlexShrink: ns.NoShrink},
 		Children: []ns.Node{ns.Text{Content: glyph, Role: ns.RoleNone, MaxLines: 1, Style: ns.Style{FontSize: 18, FontWeight: ui.Bold, Color: ns.RGB(0xFFFFFF)}}}}
 }
 
@@ -104,7 +104,7 @@ func Thumb(platform core.Platform, width, height ns.Points) ns.Node {
 func SiteBadge(text string, platform core.Platform) ns.Node {
 	_, fill := siteMark(platform)
 	return ns.Text{Content: text, MaxLines: 1, Role: ns.RoleNone,
-		Style: ns.Style{FontSize: 10, LineHeight: 17, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 7), CornerRadius: 7, Background: fill, Color: ns.RGB(0xFFFFFF), FlexShrink: 0}}
+		Style: ns.Style{FontSize: 10, LineHeight: 17, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 7), CornerRadius: 7, Background: fill, Color: ns.RGB(0xFFFFFF), FlexShrink: ns.NoShrink}}
 }
 
 // siteMark is a site's glyph and color: YouTube's ▶ on its red, bilibili's B on its blue, ◎ on grey for any other.

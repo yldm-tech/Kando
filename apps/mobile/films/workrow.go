@@ -67,7 +67,7 @@ func (v *view) workUnreachable(w catalog.Work) bool {
 func (v *view) workMark(cx *core.Scope, w func() catalog.Work, id string) core.Node {
 	colors := ui.ColorsOf(cx)
 	left := func() int { return catalog.Unwatched(w()) }
-	return core.View{Style: core.Style{Width: core.Pt(44), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0}, Children: []core.Node{
+	return core.View{Style: core.Style{Width: core.Pt(44), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.Show{When: func() bool { return left() > 0 },
 			Then: func(cx *core.Scope) core.Node {
 				return look.Count{TestID: "films-work-unwatched-" + id, Count: left}
@@ -113,7 +113,7 @@ func (v *view) workRow(cx *core.Scope, r func() catalog.Row, i func() int) core.
 					return st
 				}},
 			v.poster(cx, goOnEntry(w), 112, 9, false),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 4}, Children: v.workText(cx, w, id)},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 4}, Children: v.workText(cx, w, id)},
 			v.workMark(cx, w, id),
 		}}
 }
@@ -130,7 +130,7 @@ func (v *view) workText(cx *core.Scope, w func() catalog.Work, id string) []core
 				}
 				return ""
 			}),
-			core.Text{TestID: "films-work-facts-" + id, ContentFunc: func() string { return workFacts(cx, w()) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{TestID: "films-work-facts-" + id, ContentFunc: func() string { return workFacts(cx, w()) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 		}},
 		core.Show{When: func() bool { _, ok := v.workDownload(w()); return ok }, Then: func(cx *core.Scope) core.Node {
 			return ui.Progress{LabelFunc: func() string { return locales.FilmDownload(cx) }, Value: func() float32 { t, _ := v.workDownload(w()); return t.Fraction() * 100 }, Style: core.Style{Margin: core.Edges{Top: 2}}}

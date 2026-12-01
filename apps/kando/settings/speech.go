@@ -57,7 +57,7 @@ func (p speech) Render(cx *core.Scope) core.Node {
 			return form.Button{TextFunc: func() string { return locales.SettingsSpeechDownloadFromMirror(cx) }, TestID: "settings-download-mirror", OnPress: live.Do(a, a.DownloadFromMirror)}
 		}}
 		return core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 12)}, Children: []core.Node{
-			core.Text{ContentFunc: live.Func(a, a.DownloadErr), Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Danger)},
+			core.Text{ContentFunc: live.Func(a, a.DownloadErr), Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Danger)},
 			mirror,
 		}}
 	}}
@@ -141,12 +141,12 @@ func (r fileRow) Render(cx *core.Scope) core.Node {
 		file := path.Get()
 		name := filepath.Base(file)
 		radio := ui.Radio{Label: name, TestID: "settings-model-file", Checked: func() bool { return true }, OnChange: func(bool) {}}
-		texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+		texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
 			form.Value(static(a.DisplayPath(file)), 11),
 		}}
 		return core.View{TestID: "settings-model-row-file",
-			Style:    core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(54), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
+			Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(54), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
 			Children: []core.Node{radio, texts}}
 	})
 }
@@ -258,13 +258,13 @@ func (r modelRow) Render(cx *core.Scope) core.Node {
 		title = append(title, form.Badge(locales.SettingsSpeechRecommended(cx)))
 	}
 	about := SpeechModelBlurb(cx, model.ID) + "\n" + locales.SettingsSpeechModelStats(cx, stars(model.Speed), stars(model.Accuracy), model.SizeLabel)
-	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter}, Children: title},
 		core.Text{Content: about, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)},
 	}}
-	end := core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{modelAction{a: a, model: model}}}
+	end := core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{modelAction{a: a, model: model}}}
 	return core.View{TestID: "settings-model-row-" + model.ID,
-		Style:    core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(54), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(54), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
 		Children: []core.Node{radio, texts, end}}
 }
 
@@ -340,7 +340,7 @@ func (m modelMore) Render(cx *core.Scope) core.Node {
 		nsdesktop.PopupMenu(cx, modelMenu(cx, m.a, m.model), at, nil)
 	}
 	button := ui.IconButton{Icon: svg(iconMore), Label: locales.SettingsSpeechModelActions(cx, SpeechModelName(cx, m.model.ID)), Size: 24, OnPress: press, TestID: "settings-model-more-" + m.model.ID}
-	return core.View{Ref: place, Style: core.Style{FlexShrink: 0}, Children: []core.Node{button}}
+	return core.View{Ref: place, Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{button}}
 }
 
 // modelMenu is what can be done with a downloaded model's file, from ⋯ after 已下载: show it in the system's file manager, wherever it is, and move it to the Trash when Kando downloaded it, unless it is a model in use (the one chosen, or the one a running job started with) or a download is running. It is built as the menu opens, so it says what is true then.

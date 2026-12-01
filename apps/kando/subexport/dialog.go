@@ -124,7 +124,7 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 // row is a row of the dialog: what it chooses, then its control at the end.
 func row(cx *ns.Scope, label func() string, control ns.Node) ns.Node {
 	return ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifySpaceBetween, Gap: 16, MinHeight: ns.Pt(28)}, Children: []ns.Node{
-		ns.Text{ContentFunc: label, Style: ui.TypeBody.Merge(ns.Style{FlexShrink: 1})},
+		ns.Text{ContentFunc: label, Style: ui.TypeBody.Merge(ns.Style{FlexShrink: ns.Shrink(1)})},
 		control,
 	}}
 }

@@ -64,7 +64,7 @@ func (s Sheet) Render(cx *core.Scope) core.Node {
 	// The sites the search finds, which the grid and the footer read; they change only with the search.
 	found := core.NewMemoFunc(cx, func() []catalog.Site { return cat.Filter(query()) }, sameSites)
 	body := core.View{
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 12, AlignItems: core.AlignStretch, Padding: core.All(20)},
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 12, AlignItems: core.AlignStretch, Padding: core.All(20)},
 		Children: []core.Node{
 			header(cx, cat),
 			search{a: a, query: query},
@@ -112,7 +112,7 @@ func header(cx *core.Scope, cat catalog.Catalog) core.Node {
 	line := func(text func() string) core.Node {
 		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}
 	}
-	return core.View{Style: core.Style{Gap: 2, FlexShrink: 0}, Children: []core.Node{
+	return core.View{Style: core.Style{Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Children: []core.Node{
 			core.Text{ContentFunc: title, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},
 		}},
@@ -161,7 +161,7 @@ func (s search) Render(cx *core.Scope) core.Node {
 	}}
 	glass := core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Position: core.Absolute, Top: core.Pt(8), Left: core.Pt(10)},
 		Children: []core.Node{ui.Icon(lucide.Search, 14, colors.Muted)}}
-	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0}, Children: []core.Node{
+	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{input, glass, clearButton, escape}},
 	}}
 }
@@ -176,7 +176,7 @@ func grid(cx *core.Scope, a App, found *core.Memo[[]catalog.Site]) core.Node {
 		EstimatedSize: tileH,
 		Gap:           gap,
 		ColumnGap:     gap,
-		Style:         core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)},
+		Style:         core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
 		Row: func(cx *core.Scope, row core.ListRow) core.Node {
 			site := func() catalog.Site {
 				if sites, i := found.Get(), row.Index(); i < len(sites) {
@@ -190,7 +190,7 @@ func grid(cx *core.Scope, a App, found *core.Memo[[]catalog.Site]) core.Node {
 	return core.View{
 		Role:      core.RoleGroup,
 		LabelFunc: func() string { return locales.SitesGridLabel(cx) },
-		Style:     core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
+		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
 		Children:  []core.Node{list},
 	}
 }
@@ -211,7 +211,7 @@ func Tile(cx *core.Scope, logos Logos, site func() catalog.Site, open func()) co
 		},
 		Children: []core.Node{
 			logo(cx, logos, site),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 				core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold},
 					StyleFunc: ui.Colored(colors.Text)},
 				core.Text{ContentFunc: domain, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11}, StyleFunc: ui.Colored(colors.Muted)},
@@ -222,7 +222,7 @@ func Tile(cx *core.Scope, logos Logos, site func() catalog.Site, open func()) co
 
 // logo is the site's logo on a white plate, or its initial on a plate of a color of its own when it has none.
 func logo(cx *core.Scope, logos Logos, site func() catalog.Site) core.Node {
-	plateStyle := core.Style{Width: core.Pt(logoSize), Height: core.Pt(logoSize), FlexShrink: 0, CornerRadius: logoR, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter}
+	plateStyle := core.Style{Width: core.Pt(logoSize), Height: core.Pt(logoSize), FlexShrink: core.NoShrink, CornerRadius: logoR, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter}
 	data := func() []byte { return logos.SiteLogo(site()) }
 	return core.Show{
 		When: func() bool { return data() != nil },
@@ -294,8 +294,8 @@ func footer(cx *core.Scope, cat catalog.Catalog, found *core.Memo[[]catalog.Site
 		}
 		return source
 	}
-	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.Text{ContentFunc: note, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)},
+	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
+		core.Text{ContentFunc: note, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 			StyleFunc: ui.Colored(colors.Muted)},
 		// The button's words are set as it is built, so it is built again for another language.
 		core.Dynamic(func(cx *core.Scope) core.Node {

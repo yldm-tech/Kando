@@ -63,7 +63,7 @@ func panel(cx *core.Scope, p *play, w *words) core.Node {
 		}}
 	page := func(t tab, build func(cx *core.Scope) core.Node) core.Node {
 		seen := false
-		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)},
+		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
 			StyleFunc: func() core.Style {
 				if selected.Get() != t {
 					return core.Style{Display: core.DisplayNone}
@@ -72,7 +72,7 @@ func panel(cx *core.Scope, p *play, w *words) core.Node {
 			},
 			Children: []core.Node{core.Show{When: func() bool { seen = seen || selected.Get() == t; return seen }, Then: build}}}
 	}
-	return core.View{TestID: "player-panel", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+	return core.View{TestID: "player-panel", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 		core.Scroll{Horizontal: true, HideIndicator: true, NoShrink: true, Style: core.Style{Height: core.Pt(38.5), Margin: core.Edges{Top: 10}, Borders: core.Edges{Bottom: 0.5}, BorderColors: core.EdgeColors{Bottom: theme.PlayerInk.Faded(0.14)}},
 			Children: []core.Node{core.View{Style: core.Style{Height: core.Pt(38), Padding: core.Symmetric(0, 20)}, Children: []core.Node{bar}}}},
 		page(linesTab, func(cx *core.Scope) core.Node { return lines(cx, p, false) }),
@@ -150,7 +150,7 @@ func notesPage(cx *core.Scope, p *play) core.Node {
 		i := target()
 		return locales.PlayerNoteHeading(cx, i+1, len(p.list()), clock(p.line(i).Start))
 	}
-	return core.Scroll{TestID: "player-notes", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
+	return core.Scroll{TestID: "player-notes", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 12, Right: 12, Bottom: 16, Left: 12}, Gap: 16}, Children: []core.Node{
 			core.View{Style: core.Style{Gap: 10, Padding: core.All(12), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, Background: faint(0.08)}, Children: []core.Node{
 				core.Text{ContentFunc: heading, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, Color: faint(0.55)}},
@@ -158,7 +158,7 @@ func notesPage(cx *core.Scope, p *play) core.Node {
 					ui.Input{TestID: "player-note", LabelFunc: func() string { return locales.PlayerNoteFor(cx, target()+1) }, Value: draft.Get, OnChange: write, OnSubmit: func(string) { save() },
 						PlaceholderFunc: func() string { return locales.PlayerNotePlaceholder(cx) }, ReturnKeyType: core.ReturnKeyDone, Disabled: func() bool { return target() < 0 },
 						OnFocus: func() { noteFocused.Set(true) }, OnBlur: func() { noteFocused.Set(false) },
-						Style:     core.Style{FlexGrow: 1, FlexShrink: 1, Height: core.Pt(38), FontSize: 14, CornerRadius: 10, Padding: core.Symmetric(0, 12)},
+						Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Height: core.Pt(38), FontSize: 14, CornerRadius: 10, Padding: core.Symmetric(0, 12)},
 						StyleFunc: func() core.Style { return rimless(faint(0.1), noteFocused.Get(), theme.PlayerBlue) }},
 					base.Button{TestID: "player-note-save", LabelFunc: func() string { return locales.PlayerNoteSave(cx) }, OnPress: func(core.PressEvent) { save() },
 						Style: core.Style{Height: core.Pt(38), Padding: core.Symmetric(0, 16), CornerRadius: 10, JustifyContent: core.JustifyCenter, Background: theme.PlayerBlue,
@@ -233,7 +233,7 @@ func partsPage(cx *core.Scope, p *play) core.Node {
 		f, _ := p.s.Film(p.key)
 		return look.LocalPoster(p.s, f)
 	}
-	return core.Scroll{TestID: "player-parts", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	return core.Scroll{TestID: "player-parts", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 12, Right: 10, Bottom: 16, Left: 10}, Gap: 4}, Children: []core.Node{
 			core.Text{ContentFunc: func() string { return locales.PlayerPartsHint(cx) }, Style: core.Style{FontSize: 12, LineHeight: 16, Padding: core.Edges{Left: 10, Right: 10, Bottom: 6}, Color: faint(0.55)}},
 			core.Each(all, func(pt part) int { return pt.n }, func(cx *core.Scope, pt func() part, _ func() int) core.Node {
@@ -254,9 +254,9 @@ func partsPage(cx *core.Scope, p *play) core.Node {
 						return st
 					},
 					Children: []core.Node{
-						core.View{Style: core.Style{Width: core.Pt(84), Height: core.Pt(47), CornerRadius: 7, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: 0, Background: faint(0.08)},
+						core.View{Style: core.Style{Width: core.Pt(84), Height: core.Pt(47), CornerRadius: 7, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink, Background: faint(0.08)},
 							Children: []core.Node{core.Image{SourceFunc: poster, ResizeMode: core.Cover, ElementsHidden: true, Style: fill}}},
-						core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+						core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 							core.Text{ContentFunc: func() string { return locales.PlayerPart(cx, pt().n, clock(pt().start), clock(pt().end)) }, MaxLines: 1,
 								Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightSemibold, Color: theme.PlayerInk}},
 							core.Text{ContentFunc: func() string { return pt().first }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 19, Color: theme.PlayerInk}},
@@ -302,8 +302,8 @@ func infoPage(cx *core.Scope, p *play) core.Node {
 			return core.Style{}
 		},
 			Children: []core.Node{
-				core.Text{ContentFunc: name, Style: core.Style{FontSize: 14, LineHeight: 20, Width: core.Pt(96), FlexShrink: 0, Color: faint(0.55)}},
-				core.Text{ContentFunc: value, Style: core.Style{FontSize: 14, LineHeight: 20, FlexGrow: 1, FlexShrink: 1, Color: theme.PlayerInk}},
+				core.Text{ContentFunc: name, Style: core.Style{FontSize: 14, LineHeight: 20, Width: core.Pt(96), FlexShrink: core.NoShrink, Color: faint(0.55)}},
+				core.Text{ContentFunc: value, Style: core.Style{FontSize: 14, LineHeight: 20, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: theme.PlayerInk}},
 			}}
 	}
 	when := func(on func() bool, node core.Node) core.Node {
@@ -323,7 +323,7 @@ func infoPage(cx *core.Scope, p *play) core.Node {
 		row("player-info-computer", func() string { return locales.PlayerInfoComputer(cx) }, func() string { return computer(p) }),
 		row("player-info-library", func() string { return locales.PlayerInfoLibrary(cx) }, func() string { _, l := film(); return l }),
 	)
-	return core.Scroll{TestID: "player-info", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	return core.Scroll{TestID: "player-info", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 12, Right: 12, Bottom: 16, Left: 12}, Gap: 16}, Children: []core.Node{
 			core.View{Style: core.Style{Padding: core.Symmetric(0, 14), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, Background: faint(0.08)}, Children: rows},
 			glossaryList(cx, p),
@@ -358,8 +358,8 @@ func glossaryList(cx *core.Scope, p *play) core.Node {
 					return core.Style{}
 				},
 				Children: []core.Node{
-					core.Text{TestID: "player-term-source", ContentFunc: func() string { return t().Source }, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), Color: theme.PlayerInk}},
-					core.Text{TestID: "player-term-target", ContentFunc: func() string { return t().Target }, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), Color: faint(0.7)}},
+					core.Text{TestID: "player-term-source", ContentFunc: func() string { return t().Source }, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), Color: theme.PlayerInk}},
+					core.Text{TestID: "player-term-target", ContentFunc: func() string { return t().Target }, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), Color: faint(0.7)}},
 					core.Show{When: func() bool { return t().Locked }, Then: func(cx *core.Scope) core.Node {
 						return core.View{TestID: "player-term-locked", Role: core.RoleImage, LabelFunc: func() string { return locales.PlayerTermLocked(cx) }, Children: []core.Node{ui.IconOf(lucide.Lock, 13, func() core.Color { return faint(0.55) })}}
 					}},

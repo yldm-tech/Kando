@@ -187,7 +187,7 @@ func watchedList(cx *core.Scope, a App) core.Node {
 		return core.View{TestID: "settings-phone-storage-watched-" + film.ID, Role: core.RoleGroup, Label: film.Title,
 			Style: core.Style{Direction: core.Row, Wrap: core.Wrap, MinHeight: core.Pt(36), Padding: core.Edges{Top: 4, Right: 14, Bottom: 4, Left: 28}, Gap: 10, AlignItems: core.AlignCenter},
 			Children: []core.Node{
-				core.Text{Content: film.Title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(180), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{Content: film.Title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(180), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
 				core.Text{ContentFunc: meta, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
 				core.Text{ContentFunc: func() string { return byteSize(w().Size) }, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(64), TextAlign: core.TextAlignRight}, StyleFunc: ui.Colored(colors.Muted)},
 				ui.Button{Text: locales.SettingsPhoneStorageClean(cx), Label: locales.SettingsPhoneStorageCleanLabel(cx, film.Title), Variant: ui.ButtonSecondary, Size: ui.SizeSmall,
@@ -254,7 +254,7 @@ func moveRow(cx *core.Scope, a App) core.Node {
 		from := live.Func(a, func() string { return a.PhoneSync().Relay.Store })
 		done := func() { asking.Set(false) }
 		return core.View{Role: core.RoleGroup, Label: locales.SettingsPhoneStorageMoveAsk(cx, to.Name), TestID: "settings-phone-storage-move-ask",
-			Style:     core.Style{FlexShrink: 0, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
+			Style:     core.Style{FlexShrink: core.NoShrink, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
 			StyleFunc: ui.Filled(func() core.Color { return k.Shade(0.04) }),
 			Children: []core.Node{
 				core.Text{Content: locales.SettingsPhoneStorageMoveAsk(cx, to.Name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},

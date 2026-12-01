@@ -70,7 +70,7 @@ func languagesStep(cx *core.Scope, s *session.Session) core.Node {
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: ui.Filled(colors.Background),
 			Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.OnboardingTarget(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: func() string { return locales.OnboardingTarget(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
 				core.Text{ContentFunc: func() string { return langs.TargetName(s.Target()) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FontWeight: core.FontWeightBold}), StyleFunc: ui.Colored(colors.Accent)},
 			}},
 		targetSheet(cx, s, picking),
@@ -94,7 +94,7 @@ func targetSheet(cx *core.Scope, s *session.Session, open *core.Signal[bool]) co
 			}})
 	}
 	return look.Dialog{TestID: "onboarding-target-sheet", Open: open.Get, OnClose: func() { open.Set(false) }, Title: func() string { return locales.OnboardingTarget(cx) },
-		Children: []core.Node{core.Scroll{Style: core.Style{FlexShrink: 1}, Children: []core.Node{
+		Children: []core.Node{core.Scroll{Style: core.Style{FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{Role: core.RoleRadioGroup, LabelFunc: func() string { return locales.OnboardingTarget(cx) }, Children: []core.Node{look.Group{Children: rows}}},
 		}}}}
 }

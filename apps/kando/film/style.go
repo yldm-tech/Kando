@@ -148,7 +148,7 @@ func (s *screen) faceGroup(cx *core.Scope, line subtitle.Line, look func() Look,
 	size := subtitle.SizeSlider(cx, "film-style-size-"+id, line, look, func(fn func(l *Look)) { edit(fn)() })
 	sizeRow := core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
 		size,
-		core.Text{ContentFunc: func() string { return fmt.Sprintf("%.0f", face().Size) }, Style: core.Style{FontVariant: core.FontTabularNums, FontSize: 13, LineHeight: 18, Width: core.Pt(22), TextAlign: core.TextAlignEnd, FlexShrink: 0, Color: onGlass, Opacity: core.Alpha(0.7)}},
+		core.Text{ContentFunc: func() string { return fmt.Sprintf("%.0f", face().Size) }, Style: core.Style{FontVariant: core.FontTabularNums, FontSize: 13, LineHeight: 18, Width: core.Pt(22), TextAlign: core.TextAlignEnd, FlexShrink: core.NoShrink, Color: onGlass, Opacity: core.Alpha(0.7)}},
 	}}
 	colors := make([]core.Node, 0, len(subtitle.Colors)+2)
 	for _, hex := range subtitle.Colors {
@@ -157,7 +157,7 @@ func (s *screen) faceGroup(cx *core.Scope, line subtitle.Line, look func() Look,
 			edit(func(l *Look) { of(l).Color = hex })))
 	}
 	colors = append(colors,
-		core.View{Style: core.Style{Width: core.Pt(1), Height: core.Pt(18), FlexShrink: 0, Background: core.RGBA(0xFFFFFF, 0.2)}},
+		core.View{Style: core.Style{Width: core.Pt(1), Height: core.Pt(18), FlexShrink: core.NoShrink, Background: core.RGBA(0xFFFFFF, 0.2)}},
 		glyphToggleText(cx, "film-style-bold-"+id, "B", func() string { return locales.FilmFaceBold(cx, name()) }, func() bool { return face().Bold },
 			edit(func(l *Look) { of(l).Bold = !of(l).Bold })),
 	)
@@ -174,7 +174,7 @@ func (s *screen) faceGroup(cx *core.Scope, line subtitle.Line, look func() Look,
 func glyphToggleText(cx *core.Scope, id, text string, label func() string, on func() bool, press func()) core.Node {
 	return base.Button{TestID: id, LabelFunc: label, Selected: on, Role: core.RoleButton,
 		OnPress: func(core.PressEvent) { press() },
-		Style: core.Style{Width: core.Pt(28), Height: core.Pt(24), CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0,
+		Style: core.Style{Width: core.Pt(28), Height: core.Pt(24), CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink,
 			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() core.Style {
 			if on() {
@@ -189,8 +189,8 @@ func glyphToggleText(cx *core.Scope, id, text string, label func() string, on fu
 func styleRow(label func() string, divided bool, controls core.Node) core.Node {
 	st := core.Style{Direction: core.Row, Gap: 10, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 12), AlignItems: core.AlignCenter}
 	children := []core.Node{
-		core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, LineHeight: 18, MinWidth: core.Pt(40), FlexShrink: 0, Color: onGlass}},
-		core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 10, AlignItems: core.AlignCenter, JustifyContent: core.JustifyEnd}, Children: []core.Node{controls}},
+		core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, LineHeight: 18, MinWidth: core.Pt(40), FlexShrink: core.NoShrink, Color: onGlass}},
+		core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 10, AlignItems: core.AlignCenter, JustifyContent: core.JustifyEnd}, Children: []core.Node{controls}},
 	}
 	if divided {
 		children = append(children, core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Position: core.Absolute, Top: core.Pt(0), Left: core.Pt(12), Right: core.Pt(0), Height: core.Pt(0.5), Background: core.RGBA(0xFFFFFF, 0.12)}})
@@ -203,7 +203,7 @@ func colorDot(cx *core.Scope, id, hex string, label func() string, on func() boo
 	c, _ := core.ParseColor(hex)
 	return base.Button{TestID: id, LabelFunc: label, Selected: on, Role: core.RoleRadio,
 		OnPress: func(core.PressEvent) { press() },
-		Style:   core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: 0, Background: c, FocusVisible: ui.FocusRing(cx, 2)},
+		Style:   core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, Background: c, FocusVisible: ui.FocusRing(cx, 2)},
 		StyleFunc: func() core.Style {
 			if on() {
 				return core.Style{BorderWidth: 1.5, BorderColor: onGlass, Shadows: []core.BoxShadow{{Spread: 2, Color: core.RGB(0x1C1C20)}}}

@@ -248,12 +248,12 @@ func (p panel) Render(cx *core.Scope) core.Node {
 		}),
 	}}
 	return core.View{
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignStretch, Overflow: core.Hidden, CornerRadius: panelRadius,
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch, Overflow: core.Hidden, CornerRadius: panelRadius,
 			Background: theme.GlassSheet.Fill, Shadows: []core.BoxShadow{theme.GlassSheet.Rim()}, Color: ink},
 		Children: []core.Node{
 			field(cx, a, view, send),
 			core.View{Style: core.Style{Height: core.Pt(0.5), Background: hairline}},
-			core.Scroll{Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{results}},
+			core.Scroll{Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{results}},
 			core.View{Style: core.Style{Height: core.Pt(0.5), Background: hairline}},
 			core.Text{ContentFunc: func() string { return view.Get().Footer }, Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.6), Padding: core.Symmetric(9, 18)}},
 		},
@@ -277,9 +277,9 @@ func field(cx *core.Scope, a App, view *core.Memo[View], send func(fill func(*Ev
 			CaretColor: selected, SelectionColor: selected.Faded(0.4)},
 	}
 	return core.View{Style: core.Style{Direction: core.Row, Padding: core.Symmetric(14, 18), Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.View{Style: core.Style{FlexShrink: 0, Opacity: core.Alpha(0.7)}, Children: []core.Node{ui.Icon(svg(iconSearch), 16, func() core.Color { return ink })}},
+		core.View{Style: core.Style{FlexShrink: core.NoShrink, Opacity: core.Alpha(0.7)}, Children: []core.Node{ui.Icon(svg(iconSearch), 16, func() core.Color { return ink })}},
 		input,
-		core.Text{Content: "Esc", Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.5), FlexShrink: 0}},
+		core.Text{Content: "Esc", Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.5), FlexShrink: core.NoShrink}},
 	}}
 }
 
@@ -308,9 +308,9 @@ func commandRow(cx *core.Scope, ref *core.Ref, cmd func() Command, on func() boo
 		Style:     core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Height: core.Pt(commandHeight), Padding: core.Symmetric(0, 10), CornerRadius: rowRadius, Color: ink},
 		StyleFunc: rowStyle(on),
 		Children: []core.Node{
-			core.Text{ContentFunc: func() string { return cmd().Label }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}},
+			core.Text{ContentFunc: func() string { return cmd().Label }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}},
 			core.Show{When: func() bool { return keys() != "" }, Then: func(*core.Scope) core.Node {
-				return core.Text{ContentFunc: keys, Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.55), FlexShrink: 0}}
+				return core.Text{ContentFunc: keys, Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.55), FlexShrink: core.NoShrink}}
 			}},
 		},
 	}}}
@@ -331,12 +331,12 @@ func lineRow(cx *core.Scope, ref *core.Ref, line func() Line, on func() bool, pr
 		StyleFunc: rowStyle(on),
 		Children: []core.Node{
 			core.Text{ContentFunc: func() string { return line().At }, Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.7), FontVariant: core.FontTabularNums,
-				Width: core.Pt(timeWidth), FlexShrink: 0, Padding: core.Edges{Top: 2}}},
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+				Width: core.Pt(timeWidth), FlexShrink: core.NoShrink, Padding: core.Edges{Top: 2}}},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				text(func(l Line) string { return l.Translation }, core.Style{FontSize: 13}),
 				text(func(l Line) string { return l.Original }, core.Style{FontSize: 12, Opacity: core.Alpha(0.7)}),
 			}},
-			text(func(l Line) string { return l.Film }, core.Style{FontSize: 11, Opacity: core.Alpha(0.55), FlexShrink: 0, MaxWidth: core.Pt(160), Padding: core.Edges{Top: 2}}),
+			text(func(l Line) string { return l.Film }, core.Style{FontSize: 11, Opacity: core.Alpha(0.55), FlexShrink: core.NoShrink, MaxWidth: core.Pt(160), Padding: core.Edges{Top: 2}}),
 		},
 	}}}
 }

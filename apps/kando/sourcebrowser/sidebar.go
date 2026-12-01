@@ -21,7 +21,7 @@ func (l SidebarList) Render(cx *core.Scope) core.Node {
 	list := core.NewMemoFunc(cx, live.Func(a, a.MediaBrowseSources), slices.Equal[[]Source])
 	colors := ui.ColorsOf(cx)
 	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.MediaSourceAddSource(cx) }, Size: 22, TestID: "media-sources-sidebar-add", OnPress: live.Do(a, a.AddMediaBrowseSource)}
-	actions := ui.Tooltip{TextFunc: func() string { return locales.MediaSourceAddSource(cx) }, Trigger: add, Style: core.Style{FlexShrink: 0}}
+	actions := ui.Tooltip{TextFunc: func() string { return locales.MediaSourceAddSource(cx) }, Trigger: add, Style: core.Style{FlexShrink: core.NoShrink}}
 	empty := core.Text{TestID: "media-sources-sidebar-empty", ContentFunc: func() string { return locales.MediaSourceSidebarEmpty(cx) }, Style: core.Style{FontSize: 11, LineHeight: 16, Padding: core.Edges{Top: 2, Right: 10, Left: 10}}, StyleFunc: ui.Colored(colors.Muted)}
 	return ui.Sidebar{
 		TestID: "sidebar-media-sources",
@@ -30,7 +30,7 @@ func (l SidebarList) Render(cx *core.Scope) core.Node {
 			items := make([]ui.SidebarItem, len(sources))
 			for i, s := range sources {
 				name := ui.Text(s.Name, 13, ui.Regular, colors.Text)
-				name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, 1
+				name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, core.Shrink(1)
 				items[i] = ui.SidebarItem{ID: s.ID, Text: s.Name, TestID: "media-sources-source-" + s.ID, Content: core.Group{ui.Icon(lucide.Server, 16, theme.Of(cx).Glyph), name}}
 			}
 			section := ui.SidebarSection{Title: locales.MediaSourceSidebar(cx), Items: items, Actions: actions}

@@ -224,5 +224,5 @@ func (s sortButton) Render(cx *core.Scope) core.Node {
 			ui.Icon(svg(chevronIcon), 10, colors.Muted),
 		},
 	}
-	return core.View{Ref: place, Style: core.Style{FlexShrink: 0}, Children: []core.Node{button}}
+	return core.View{Ref: place, Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{button}}
 }

@@ -111,10 +111,10 @@ func (p panel) Render(cx *core.Scope) core.Node {
 	// The header: the title 17 bold, the hint 12 at 60%, the close button.
 	header := core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Margin: core.Edges{Bottom: headerGap}}, Children: []core.Node{
 		core.Text{ContentFunc: func() string { return locales.CheatsheetTitle(cx) }, Role: core.RoleHeader,
-			Style: core.Style{FontSize: 17, FontWeight: ui.Bold, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}},
-		core.Text{ContentFunc: func() string { return locales.CheatsheetHint(cx) }, Style: core.Style{FontSize: 12, Opacity: core.Alpha(0.6), FlexShrink: 1}},
+			Style: core.Style{FontSize: 17, FontWeight: ui.Bold, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}},
+		core.Text{ContentFunc: func() string { return locales.CheatsheetHint(cx) }, Style: core.Style{FontSize: 12, Opacity: core.Alpha(0.6), FlexShrink: core.Shrink(1)}},
 		base.Button{TestID: "cheatsheet-close", LabelFunc: func() string { return locales.CheatsheetClose(cx) }, OnPress: func(core.PressEvent) { p.close() },
-			Style: core.Style{Width: core.Pt(closeSize), Height: core.Pt(closeSize), FlexShrink: 0, CornerRadius: closeSize / 2, Background: closeFill,
+			Style: core.Style{Width: core.Pt(closeSize), Height: core.Pt(closeSize), FlexShrink: core.NoShrink, CornerRadius: closeSize / 2, Background: closeFill,
 				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			Children: []core.Node{ui.Icon(svg(iconClose), 16, func() core.Color { return ink })}},
 	}}
@@ -133,10 +133,10 @@ func (p panel) Render(cx *core.Scope) core.Node {
 			return nodes
 		})}}
 	return core.View{
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Overflow: core.Hidden, CornerRadius: sheetRadius, Background: theme.GlassSheet.Fill,
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Overflow: core.Hidden, CornerRadius: sheetRadius, Background: theme.GlassSheet.Fill,
 			Shadows: []core.BoxShadow{theme.GlassSheet.Rim()}, Color: ink,
 			Padding: core.Edges{Top: sheetPadTop, Right: sheetPadX, Bottom: sheetPadBot, Left: sheetPadX}},
-		Children: []core.Node{header, core.Scroll{Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{grid}}},
+		Children: []core.Node{header, core.Scroll{Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{grid}}},
 	}
 }
 
@@ -145,7 +145,7 @@ func group(cx *core.Scope, g Group) core.Node {
 	nodes := []core.Node{core.Text{Content: g.Title, Role: core.RoleHeader, Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, Opacity: core.Alpha(0.55)}}}
 	for _, k := range g.Keys {
 		nodes = append(nodes, core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, MinHeight: core.Pt(lineHeight)}, Children: []core.Node{
-			core.Text{Content: k.Label, Style: core.Style{FontSize: 13, Opacity: core.Alpha(0.9), FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}},
+			core.Text{Content: k.Label, Style: core.Style{FontSize: 13, Opacity: core.Alpha(0.9), FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}},
 			keycap(cx, k.Combos),
 		}})
 	}
@@ -170,14 +170,14 @@ func keycap(cx *core.Scope, combos []string) core.Node {
 			caps = append(caps, plate(text))
 		}
 	}
-	return core.View{Role: core.RoleText, Label: label, Style: core.Style{Direction: core.Row, Gap: 4, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: caps}
+	return core.View{Role: core.RoleText, Label: label, Style: core.Style{Direction: core.Row, Gap: 4, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: caps}
 }
 
 // plate is one keycap, drawn as a macOS keycap in the dark theme: 22 high and at least as wide, padded 8 either side, corners of 6, the text 12 at 600, a line of shade inside its bottom.
 func plate(text string) core.Node {
 	return core.View{
 		Style: core.Style{MinHeight: core.Pt(22), MinWidth: core.Pt(22), Padding: core.Symmetric(0, 8), CornerRadius: 6, Background: keycapFill,
-			Shadows: []core.BoxShadow{{Offset: core.Point{Y: -1}, Color: keycapShade, Inset: true}}, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+			Shadows: []core.BoxShadow{{Offset: core.Point{Y: -1}, Color: keycapShade, Inset: true}}, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 		Children: []core.Node{core.Text{Content: text, Role: core.RoleNone, MaxLines: 1, Style: core.Style{FontSize: 12, FontWeight: core.FontWeightSemibold}}},
 	}
 }

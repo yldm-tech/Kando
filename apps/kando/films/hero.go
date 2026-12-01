@@ -233,7 +233,7 @@ type heroButton struct {
 func (b heroButton) Render(cx *ns.Scope) ns.Node {
 	fill, ink := onPicture.Faded(0.2), onPicture
 	weight := ui.Medium
-	shape := ns.Style{Direction: ns.Row, Height: ns.Pt(34), CornerRadius: 17, Gap: 8, FlexShrink: 0, AlignItems: ns.AlignCenter, Cursor: ns.CursorDefault}
+	shape := ns.Style{Direction: ns.Row, Height: ns.Pt(34), CornerRadius: 17, Gap: 8, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, Cursor: ns.CursorDefault}
 	var children []ns.Node
 	if b.main {
 		fill, ink, weight = onPicture, heroMainInk, ui.Semibold

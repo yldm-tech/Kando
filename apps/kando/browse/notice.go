@@ -57,12 +57,12 @@ func noticeBar(cx *core.Scope, a App) core.Node {
 			return core.Style{Background: tints.Warn()}
 		},
 		Children: []core.Node{
-			core.Text{ContentFunc: text, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: text, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
 			settings,
 			film,
 			list,
 			closer,
 		},
 	}
-	return core.View{Style: core.Style{FlexShrink: 0, AlignItems: core.AlignStretch, Padding: core.Edges{Top: 10, Right: 14, Left: 14}}, Children: []core.Node{bar}}
+	return core.View{Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch, Padding: core.Edges{Top: 10, Right: 14, Left: 14}}, Children: []core.Node{bar}}
 }

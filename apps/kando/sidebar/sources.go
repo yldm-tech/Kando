@@ -46,7 +46,7 @@ func (s sources) Render(cx *core.Scope) core.Node {
 	})
 	colors := ui.ColorsOf(cx)
 	return core.View{
-		Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0), Padding: core.Symmetric(0, inset)},
+		Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Padding: core.Symmetric(0, inset)},
 		Children: []core.Node{ui.Sidebar{
 			TestID: "sidebar-sources",
 			SectionsFunc: func() []ui.SidebarSection {
@@ -113,11 +113,11 @@ func rowName(cx *core.Scope, label string, count int, counted bool) string {
 // sourceContent is a row's icon, label and count, as ui.Sidebar draws an item's icon and label, with the count at its end.
 func sourceContent(colors ui.Colors, glyph func() core.Color, r sourceRow) core.Node {
 	label := ui.Text(r.label, 13, ui.Regular, colors.Text)
-	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, 1
+	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
 	children := []core.Node{ui.Icon(r.icon, 16, glyph), label}
 	if r.counted {
 		count := ui.Tabular(ui.Text(strconv.Itoa(r.count), 12, ui.Regular, colors.Muted))
-		count.TestID, count.Style.FlexShrink = "count-"+r.id, 0
+		count.TestID, count.Style.FlexShrink = "count-"+r.id, core.NoShrink
 		children = append(children, count)
 	}
 	return core.Group(children)

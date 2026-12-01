@@ -209,7 +209,7 @@ func conflictRow(cx *core.Scope, a App, c PhoneConflict) core.Node {
 		}})
 	}
 	return core.View{Role: core.RoleGroup, Label: strings.Join(where, " · "), TestID: "settings-phone-conflict-" + c.ID,
-		Style: core.Style{FlexShrink: 0, Gap: 8, Padding: core.Symmetric(12, 14)}, Children: children}
+		Style: core.Style{FlexShrink: core.NoShrink, Gap: 8, Padding: core.Symmetric(12, 14)}, Children: children}
 }
 
 // conflictField is what a conflict's field is called on the page.
@@ -249,11 +249,11 @@ func (v activity) Render(cx *core.Scope) core.Node {
 			if device == "" {
 				device = locales.SettingsPhoneThisComputer(cx)
 			}
-			rows = append(rows, core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(36), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+			rows = append(rows, core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(36), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 				Children: []core.Node{
-					core.Text{ContentFunc: live.Func(a, func() string { return ago(cx, item.At, a.PhoneNow()) }), MaxLines: 1, Style: core.Style{FontSize: 11, Width: core.Pt(72), FlexShrink: 0}, StyleFunc: ui.Colored(colors.Muted)},
-					core.Text{Content: device, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FontWeight: ui.Semibold, MaxWidth: core.Pt(140), FlexShrink: 0}, StyleFunc: ui.Colored(colors.Text)},
-					core.Text{Content: activityText(cx, item), MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: live.Func(a, func() string { return ago(cx, item.At, a.PhoneNow()) }), MaxLines: 1, Style: core.Style{FontSize: 11, Width: core.Pt(72), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{Content: device, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FontWeight: ui.Semibold, MaxWidth: core.Pt(140), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{Content: activityText(cx, item), MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
 				}})
 		}
 		return core.Group(rows)

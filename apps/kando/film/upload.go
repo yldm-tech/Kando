@@ -34,7 +34,7 @@ func (s *screen) uploadCapsule() core.Node {
 		busy := func() bool { return view().Status == UploadBusy }
 		fix := live.Memo(cx, a, func() string { return a.FilmUpload().Fix })
 		closeNote := live.Do(a, func() { *a.UploadNote() = false })
-		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: 0}, StyleFunc: func() core.Style {
+		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
 			c, ok := uploadDots[view().Status]
 			if !ok {
 				c = uploadDots[UploadDone]
@@ -45,7 +45,7 @@ func (s *screen) uploadCapsule() core.Node {
 			Style: uploadGlass.style().Merge(core.Style{Direction: core.Row, Wrap: core.Wrap, MaxWidth: core.Pct(70), Gap: 10, Padding: core.Edges{Top: 8, Right: 8, Bottom: 8, Left: 16}, AlignItems: core.AlignCenter}),
 			Children: []core.Node{
 				dot,
-				core.Text{TestID: "film-upload-detail", ContentFunc: func() string { return view().Detail }, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: 1, Color: onGlass}},
+				core.Text{TestID: "film-upload-detail", ContentFunc: func() string { return view().Detail }, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1), Color: onGlass}},
 				core.Show{When: busy, Then: func(cx *core.Scope) core.Node {
 					return row(10,
 						ui.Progress{Value: func() float32 { return float32(view().Progress * 100) }, Style: core.Style{Width: core.Pt(120), Height: core.Pt(4)}},

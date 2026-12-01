@@ -98,7 +98,7 @@ func ComputerPage(cx *core.Scope, s *session.Session, pair func(), unpaired func
 	}
 	ref := &core.Ref{}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsComputer(cx) }, TestID: "computer-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: column(cx), Children: []core.Node{
 				core.Show{When: func() bool { return id() != "" }, Then: func(cx *core.Scope) core.Node {
 					return core.View{Style: core.Style{Gap: 23}, Children: []core.Node{
@@ -115,9 +115,9 @@ func ComputerPage(cx *core.Scope, s *session.Session, pair func(), unpaired func
 						// The connection's card, 12 under the list as the design sets it: its value beside its name, and the note across the card under them.
 						core.View{TestID: "computer-connection", Style: core.Style{Gap: 8, Padding: core.Symmetric(14, 16), Margin: core.Edges{Top: -11}}, StyleFunc: func() core.Style { return look.Card(cx) }, Children: []core.Node{
 							core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
-								core.Text{ContentFunc: func() string { return locales.ComputerConnection(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexShrink: 0}), StyleFunc: ui.Colored(colors.Text)},
+								core.Text{ContentFunc: func() string { return locales.ComputerConnection(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexShrink: core.NoShrink}), StyleFunc: ui.Colored(colors.Text)},
 								core.Text{TestID: "computer-connection-value", ContentFunc: func() string { return connection(cx, s.Queue(id())) }, MaxLines: 2,
-									Style: core.Style{FontSize: 14, LineHeight: 20, FlexGrow: 1, FlexShrink: 1, TextAlign: core.TextAlignEnd}, StyleFunc: ui.Colored(colors.Muted)},
+									Style: core.Style{FontSize: 14, LineHeight: 20, FlexGrow: 1, FlexShrink: core.Shrink(1), TextAlign: core.TextAlignEnd}, StyleFunc: ui.Colored(colors.Muted)},
 							}},
 							core.Text{ContentFunc: func() string { return locales.ComputerConnectionNote(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
 						}},
@@ -181,14 +181,14 @@ func computerCard(cx *core.Scope, s *session.Session, id func() string, d func()
 		StyleFunc: func() core.Style { return look.Card(cx) },
 		Children: []core.Node{
 			look.Laptop(60),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
 				core.Text{TestID: "computer-name", ContentFunc: func() string { return d().Name }, Role: core.RoleHeader, MaxLines: 2,
 					Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
 				core.Show{When: func() bool { return status() != "" }, Then: func(cx *core.Scope) core.Node {
 					online := func() bool { return reach(s, id()) == session.Online }
 					return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
 						statusDot(online),
-						core.Text{TestID: "computer-status", ContentFunc: status, MaxLines: 2, Style: look.Caption.Merge(core.Style{FlexShrink: 1}),
+						core.Text{TestID: "computer-status", ContentFunc: status, MaxLines: 2, Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1)}),
 							StyleFunc: func() core.Style {
 								if online() {
 									return core.Style{Color: theme.StatGreen}
@@ -203,7 +203,7 @@ func computerCard(cx *core.Scope, s *session.Session, id func() string, d func()
 
 // statusDot is the 8-point dot of a computer that answers, green, or not, grey.
 func statusDot(online func() bool) core.Node {
-	return core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: 0},
+	return core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
 			if online() {
 				return core.Style{Background: theme.StatusOK}

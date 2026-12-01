@@ -81,7 +81,7 @@ func relayCard(cx *core.Scope, a App) core.Node {
 				return s
 			}
 			return locales.SettingsPhoneRelayNoStore(cx)
-		}), MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(220), FlexShrink: 1}, StyleFunc: ui.Colored(colors.Muted)},
+		}), MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(220), FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
 		form.Button{Text: locales.SettingsPhoneRelaySetUp(cx), TestID: "settings-phone-relay-set-up", OnPress: live.Do(a, func() { a.SetSettingsSection(SectionAccount) })},
 	}}
 	state := core.NewMemo(cx, live.Func(a, func() relayState { return relay().state() }))

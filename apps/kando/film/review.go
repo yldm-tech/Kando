@@ -124,9 +124,9 @@ func (s *screen) proofView(cx *ns.Scope) ns.Node {
 			return Proof{}
 		}, i, busy)
 	})
-	return ns.View{TestID: "film-proofs", Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
+	return ns.View{TestID: "film-proofs", Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 6, Padding: ns.Edges{Right: 6, Bottom: 8, Left: 6}}, Children: []ns.Node{
-			ns.Text{TestID: "film-proofs-head", ContentFunc: head, Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), FontSize: 11, LineHeight: 15, Color: onGlass, Opacity: ns.Alpha(0.7)}},
+			ns.Text{TestID: "film-proofs-head", ContentFunc: head, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), FontSize: 11, LineHeight: 15, Color: onGlass, Opacity: ns.Alpha(0.7)}},
 			pillButton(cx, pill{id: "film-proofs-accept-all", label: func() string { return locales.ReviewAcceptAll(cx) }, color: func() ns.Color { return theme.Of(cx).AccentInk() },
 				disabled: func() bool { return busy() || !anyWaiting() }, press: live.Do(a, a.AcceptProofs)}),
 			pillButton(cx, pill{id: "film-proofs-roll-back", label: func() string { return locales.ReviewRollBack(cx) }, color: func() ns.Color { return ns.RGBA(0xFFFFFF, 0.14) },
@@ -171,7 +171,7 @@ func (s *screen) proofRow(cx *ns.Scope, proof func() Proof, index func() int, bu
 					Children: []ns.Node{ns.Text{TestID: "film-proof-kind", ContentFunc: kind, MaxLines: 1, Style: ns.Style{FontSize: 11, LineHeight: 16, FontWeight: ns.FontWeightBold},
 						StyleFunc: func() ns.Style { _, fg := proofKindColors(cx, proof().Kind); return ns.Style{Color: fg} }}}},
 				ns.Text{TestID: "film-proof-status", ContentFunc: func() string { return proofStatus(cx, proof()) }, MaxLines: 1,
-					Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), FontSize: 11, LineHeight: 14, Color: onGlass, Opacity: ns.Alpha(0.65)}},
+					Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), FontSize: 11, LineHeight: 14, Color: onGlass, Opacity: ns.Alpha(0.65)}},
 			}},
 			ns.View{Selectable: true, Style: ns.Style{Gap: 4}, Children: []ns.Node{
 				ns.Text{TestID: "film-proof-old", ContentFunc: func() string { return proof().Old },

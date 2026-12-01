@@ -59,7 +59,7 @@ func card(cx *core.Scope, p *play, w *words) core.Node {
 				reveal(e)
 			}
 		}}
-	translation := core.Text{TestID: "player-card-translation", Style: core.Style{FontSize: 15, LineHeight: 22, FlexShrink: 1},
+	translation := core.Text{TestID: "player-card-translation", Style: core.Style{FontSize: 15, LineHeight: 22, FlexShrink: core.Shrink(1)},
 		ContentFunc: func() string { return p.line(i()).Translation },
 		StyleFunc:   func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.72)}.Merge(hidden(false)()) },
 		LabelFunc: func() string {
@@ -80,9 +80,9 @@ func card(cx *core.Scope, p *play, w *words) core.Node {
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignStart, Gap: 12}, Children: []core.Node{
 					core.Text{TestID: "player-card-place", ContentFunc: func() string {
 						return locales.PlayerCardPlace(cx, i()+1, len(p.list()), clock(p.line(i()).Start))
-					}, MaxLines: 1, Style: mono.Merge(core.Style{FontSize: 12, LineHeight: 16, FlexShrink: 0}), StyleFunc: faint},
+					}, MaxLines: 1, Style: mono.Merge(core.Style{FontSize: 12, LineHeight: 16, FlexShrink: core.NoShrink}), StyleFunc: faint},
 					// The hint takes what the place leaves on the row, one line of it, cut short where there is not room for it all: the place, as 第 1 / 1,236 句 · 0:54, keeps to one line whole.
-					core.Text{TestID: "player-card-hint", ContentFunc: hint, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: faint},
+					core.Text{TestID: "player-card-hint", ContentFunc: hint, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: faint},
 				}},
 				original,
 				core.Show{When: func() bool { return p.line(i()).Translation != "" }, Then: func(cx *core.Scope) core.Node {
@@ -127,7 +127,7 @@ func actions(cx *core.Scope, p *play, w *words) core.Node {
 			},
 			Children: []core.Node{
 				ui.IconOf(icon, 14, ink),
-				core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold, FlexShrink: 1}},
+				core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}},
 			}}
 	}
 	plain := func() (core.Color, core.Color) { return ui.Alpha(colors.Text(), 0.12), colors.Text() }

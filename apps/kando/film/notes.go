@@ -140,7 +140,7 @@ func (s *screen) reviewCard(cx *ns.Scope) ns.Node {
 			Hover:   &ns.Style{Opacity: ns.Alpha(0.9)}, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() ns.Style { return ns.Style{Background: ui.Alpha(ui.ColorsOf(cx).AccentFill(), 0.35)} },
 		Children: []ns.Node{
-			ns.View{PointerEvents: ns.PointerEventsNone, Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
+			ns.View{PointerEvents: ns.PointerEventsNone, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
 				ns.Text{ContentFunc: title, Style: ns.Style{FontSize: 13, LineHeight: 17, FontWeight: ns.FontWeightBold, Color: onGlass}},
 				ns.Text{TestID: "film-notes-review-sub", ContentFunc: sub, Style: ns.Style{FontSize: 11, LineHeight: 15, Color: onGlass, Opacity: ns.Alpha(0.75)}},
 			}},
@@ -194,7 +194,7 @@ func (s *screen) noteRow(cx *ns.Scope, note func() Note, index func() int) ns.No
 			base.Button{TestID: "film-note-play", LabelFunc: func() string { return locales.FilmNotesPlay(cx, cueClockTenths(note().Start), first()) },
 				Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
 				OnPress: live.On(a, func(ns.PressEvent) { a.Seek(note().Start + a.Delay()) }),
-				Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 2, CornerRadius: 6,
+				Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2, CornerRadius: 6,
 					Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(cx, -2)},
 				Children: []ns.Node{
 					ns.Text{ContentFunc: meta, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 11, LineHeight: 14, FontVariant: ns.FontTabularNums, Color: onGlass, Opacity: ns.Alpha(0.6)}},

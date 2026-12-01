@@ -63,7 +63,7 @@ func (s *screen) speedRow(cx *core.Scope, rate float64) core.Node {
 	name := func() string { return RateText(cx, rate) }
 	children := []core.Node{check(on), core.Text{ContentFunc: name, Style: core.Style{FontSize: 13, LineHeight: 18, FontVariant: core.FontTabularNums, FlexGrow: 1, Color: onGlass}}}
 	if rate == 1 {
-		children = append(children, core.Text{ContentFunc: func() string { return locales.FilmSpeedNormal(cx) }, Style: core.Style{FontSize: 11, LineHeight: 18, FlexShrink: 0, Color: onGlass, Opacity: core.Alpha(0.5)}})
+		children = append(children, core.Text{ContentFunc: func() string { return locales.FilmSpeedNormal(cx) }, Style: core.Style{FontSize: 11, LineHeight: 18, FlexShrink: core.NoShrink, Color: onGlass, Opacity: core.Alpha(0.5)}})
 	}
 	return menuRow(cx, "film-speed-"+strconv.FormatFloat(rate, 'f', -1, 64), core.RoleRadio, name, on, live.Do(a, func() {
 		a.SetRate(rate)

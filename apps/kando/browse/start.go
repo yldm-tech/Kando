@@ -44,7 +44,7 @@ func (s start) Render(cx *core.Scope) core.Node {
 	status := core.View{
 		Role:      core.RoleGroup,
 		LabelFunc: heading,
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, Width: core.Pct(100), MinWidth: core.Pt(0), MaxWidth: core.Pt(startWidth), JustifyContent: core.JustifyCenter,
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Width: core.Pct(100), MinWidth: core.Pt(0), MaxWidth: core.Pt(startWidth), JustifyContent: core.JustifyCenter,
 			AlignItems: core.AlignCenter, Padding: core.Symmetric(24, 24)},
 		Children: []core.Node{
 			core.View{Style: core.Style{Margin: core.Edges{Bottom: 16}}, Children: []core.Node{ui.Icon(svg(iconGlobeThin), 48, colors.Muted)}},
@@ -57,14 +57,14 @@ func (s start) Render(cx *core.Scope) core.Node {
 	}
 	clear := core.Show{When: func() bool { return state().Clearable }, Then: func(cx *core.Scope) core.Node {
 		return core.View{
-			Style: core.Style{Direction: core.Row, FlexShrink: 0, JustifyContent: core.JustifyCenter, Padding: core.Edges{Bottom: 24}},
+			Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, JustifyContent: core.JustifyCenter, Padding: core.Edges{Bottom: 24}},
 			Children: []core.Node{ui.Button{TextFunc: func() string { return locales.BrowseClearData(cx) }, Variant: ui.ButtonSecondary, TestID: "browse-clear",
 				Disabled: func() bool { return state().Clearing }, OnPress: live.Do(a, a.BrowseAskClear)}},
 		}
 	}}
 	return core.View{
 		TestID:   "browse-start",
-		Style:    core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignCenter},
+		Style:    core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignCenter},
 		Children: []core.Node{status, clear},
 	}
 }
@@ -84,7 +84,7 @@ func startTiles(cx *core.Scope, a App) core.Node {
 	for i := 0; i < len(found); i += startColumns {
 		var cells []core.Node
 		for j := i; j < i+startColumns; j++ {
-			cell := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), AlignItems: core.AlignStretch}}
+			cell := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), AlignItems: core.AlignStretch}}
 			if j < len(found) {
 				site := found[j]
 				cell.Children = []core.Node{sites.Tile(cx, a, func() catalog.Site { return site }, live.Do(a, func() { a.OpenSite(site) }))}
@@ -113,7 +113,7 @@ func signInLine(cx *core.Scope, a App, state func() State) core.Node {
 			}
 			return locales.BrowseSignInOff(cx)
 		},
-		Style:     core.Style{FontSize: 12, LineHeight: 16, FlexShrink: 1, TextAlign: core.TextAlignCenter},
+		Style:     core.Style{FontSize: 12, LineHeight: 16, FlexShrink: core.Shrink(1), TextAlign: core.TextAlignCenter},
 		StyleFunc: ui.Colored(colors.Muted),
 	}
 	settings := live.Do(a, func() { a.OpenSettings(sectionid.General) })
@@ -133,7 +133,7 @@ func signInLine(cx *core.Scope, a App, state func() State) core.Node {
 	}
 	return core.View{
 		TestID:   "browse-signin-line",
-		Style:    core.Style{Direction: core.Row, FlexShrink: 0, Wrap: core.Wrap, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter, Gap: 2, Margin: core.Edges{Top: 4}},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Wrap: core.Wrap, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter, Gap: 2, Margin: core.Edges{Top: 4}},
 		Children: []core.Node{text, buttons},
 	}
 }

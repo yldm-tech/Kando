@@ -58,7 +58,7 @@ func (q queueSection) Render(cx *ns.Scope) ns.Node {
 		retryable, failed := a.Failures(q.source())
 		return [2]int{retryable, failed}
 	})
-	bulk := ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, FlexShrink: 0}, Children: []ns.Node{
+	bulk := ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, FlexShrink: ns.NoShrink}, Children: []ns.Node{
 		ns.Show{When: func() bool { return failures()[1] > 1 }, Then: func(*ns.Scope) ns.Node {
 			return textButton(locales.FilmsRemoveFailed, ui.Button{Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "queue-remove-failed", OnPress: live.Do(a, func() { a.RemoveFailed(q.source()) })})
 		}},
@@ -121,19 +121,19 @@ func (q queueCard) Render(cx *ns.Scope) ns.Node {
 	thumb := ns.Show{When: func() bool { return Openable(item()) }, Then: func(cx *ns.Scope) ns.Node {
 		return base.Button{TestID: "queue-watch", LabelFunc: func() string { return locales.FilmsQueueWatch(cx, filmName(item())) },
 			OnPress:  live.On(a, func(ns.PressEvent) { a.Open(item()) }),
-			Style:    ns.Style{FlexShrink: 0, CornerRadius: 9, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
+			Style:    ns.Style{FlexShrink: ns.NoShrink, CornerRadius: 9, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
 			Children: []ns.Node{queueThumb{a: a, item: item, watch: true}}}
 	}, Else: func(*ns.Scope) ns.Node { return queueThumb{a: a, item: item} }}
 	// The end keeps clear of the cancel button over the card's corner.
 	// A waiting or running card says beside its title the language it translates into, as one translated again into another language does.
 	into := ns.Show{When: func() bool { return !failed() && item().Target != "" }, Then: func(cx *ns.Scope) ns.Node {
 		return ns.Text{TestID: "queue-into", ContentFunc: func() string { return locales.FilmsQueueInto(cx, subtitle.TargetLanguageName(cx, item().Target)) }, MaxLines: 1,
-			Style: ns.Style{FontSize: 11, FlexShrink: 0}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: ns.Style{FontSize: 11, FlexShrink: ns.NoShrink}, StyleFunc: ui.Colored(colors.Muted)}
 	}}
 	// Only the title's row keeps clear of the × at the card's top right; the rows under it, a failed card's actions among them, take the card's whole width.
-	text := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 4}, Children: []ns.Node{
+	text := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 4}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignBaseline, MinWidth: ns.Pt(0), Padding: ns.Edges{Right: 18}}, Children: []ns.Node{
-			ns.Text{ContentFunc: func() string { return filmName(item()) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail, Style: ns.Style{FontSize: 13, FontWeight: ui.Semibold, FlexShrink: 1, MinWidth: ns.Pt(0)},
+			ns.Text{ContentFunc: func() string { return filmName(item()) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail, Style: ns.Style{FontSize: 13, FontWeight: ui.Semibold, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)},
 				StyleFunc: ui.Colored(colors.Text)},
 			into,
 		}},
@@ -191,7 +191,7 @@ func (q queueThumb) Render(cx *ns.Scope) ns.Node {
 		return a.Thumbnail(item())
 	})
 	return ns.View{
-		Style:     ns.Style{Width: ns.Pt(112), FlexShrink: 0, AspectRatio: 16.0 / 9, CornerRadius: 9, Overflow: ns.Hidden, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter},
+		Style:     ns.Style{Width: ns.Pt(112), FlexShrink: ns.NoShrink, AspectRatio: 16.0 / 9, CornerRadius: 9, Overflow: ns.Hidden, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter},
 		StyleFunc: ui.Filled(theme.Of(cx).Thumb),
 		Children: []ns.Node{
 			ns.Show{When: func() bool { return hasImage(picture()) }, Then: func(*ns.Scope) ns.Node { return cover(picture) },

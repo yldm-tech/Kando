@@ -207,17 +207,17 @@ func recapSheet(cx *core.Scope, p *play, r *recapper) core.Node {
 				ui.Tabular(core.Text{ContentFunc: func() string { return clock(it().start) }, MaxLines: 1, PointerEvents: core.PointerEventsNone,
 					Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightSemibold}), StyleFunc: ui.Colored(colors.Accent)}),
 				core.Text{TestID: "player-recap-text", ContentFunc: func() string { return it().text }, PointerEvents: core.PointerEventsNone,
-					Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
+					Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
 			}}
 	})
 	at := func() string { return clock(c().at) }
 	return appSheet{Dark: true, Open: func() bool { return c().open }, OnClose: r.close, Label: func() string { return locales.PlayerRecapTitle(cx) }, Children: []core.Node{
-		core.Scroll{TestID: "player-recap", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+		core.Scroll{TestID: "player-recap", Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 			core.View{Style: core.Style{Gap: 14, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 					core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(32), CornerRadius: 9, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.AI.Faded(0.18)},
 						Children: []core.Node{ui.IconOf(lucide.Clock, 18, ai)}},
-					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 						core.Text{ContentFunc: func() string { return locales.PlayerRecapTitle(cx) }, Role: core.RoleHeader, Style: look.Title, StyleFunc: ui.Colored(colors.Text)},
 						core.Text{TestID: "player-recap-at", ContentFunc: func() string { return locales.PlayerRecapStoppedAt(cx, at()) }, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
 					}},

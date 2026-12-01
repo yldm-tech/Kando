@@ -18,7 +18,7 @@ func SettingsPage(cx *core.Scope, s *session.Session, edit func(id string), back
 	ref := &core.Ref{}
 	count := func() int { return len(s.Sources()) }
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SourcesTitle(cx) }, TestID: "sources-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 7}, Children: []core.Node{
 					look.Group{TestID: "sources-list", Children: []core.Node{

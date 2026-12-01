@@ -100,7 +100,7 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 		if action == nil {
 			return status
 		}
-		return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{status, action}}
+		return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{status, action}}
 	}
 	end := core.Dynamic(func(cx *core.Scope) core.Node {
 		switch state.Get() {
@@ -127,7 +127,7 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 				})})
 		case toolDownloading:
 			progress := live.Func(a, func() float64 { return fetch().Progress })
-			return ui.Progress{Label: locales.SettingsGeneralDownloading(cx), TestID: "settings-tool-progress-" + r.name, Style: core.Style{Width: core.Pt(72), FlexShrink: 0},
+			return ui.Progress{Label: locales.SettingsGeneralDownloading(cx), TestID: "settings-tool-progress-" + r.name, Style: core.Style{Width: core.Pt(72), FlexShrink: core.NoShrink},
 				Value:         func() float32 { return float32(max(progress(), 0) * 100) },
 				Indeterminate: func() bool { return progress() < 0 }}
 		case toolDownloadable:
@@ -143,7 +143,7 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 		return beside(form.Status(colors.Danger, colors.Muted, static(locales.SettingsGeneralNotInstalled(cx))), page())
 	})
 	k := theme.Of(cx)
-	tile := core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), FlexShrink: 0, CornerRadius: 8, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, StyleFunc: ui.Filled(k.Tile),
+	tile := core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), FlexShrink: core.NoShrink, CornerRadius: 8, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, StyleFunc: ui.Filled(k.Tile),
 		Children: []core.Node{core.Text{Content: r.mark, Role: core.RoleNone, Style: core.Style{FontFamily: "monospace", FontSize: 10, FontWeight: ui.Bold}, StyleFunc: ui.Colored(k.Strong)}}}
 	detailStyle := core.Style{FontSize: 11}
 	// other is the computer's copy that works besides Kando's own; while there is one, which copy runs is chosen under the name, and the choice is built again only when that copy moves.
@@ -167,7 +167,7 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 						return copyComputer
 					}),
 					OnChange: live.On(a, func(value string) { a.UseComputerTool(r.name, value == copyComputer) }),
-					Style:    core.Style{Width: core.Pt(220), FlexShrink: 1, Height: core.Pt(ui.SizeSmall.Height()), FontSize: 12}}
+					Style:    core.Style{Width: core.Pt(220), FlexShrink: core.Shrink(1), Height: core.Pt(ui.SizeSmall.Height()), FontSize: 12}}
 			})
 			return core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, MinWidth: core.Pt(0)}, Children: []core.Node{
 				core.Text{Content: r.use, Style: detailStyle, StyleFunc: ui.Colored(colors.Muted)},
@@ -178,12 +178,12 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: live.Func(a, func() string { return toolhealth.Why(locales.For(cx), health().Health) }), Selectable: core.SelectableOn,
 			Style: detailStyle, StyleFunc: ui.Colored(colors.Danger), TestID: "settings-tool-why-" + r.name}
 	}}
-	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
+	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 		core.Text{Content: r.name, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
 		detail,
 		why,
 	}}
 	return core.View{Role: core.RoleGroup, Label: r.name, TestID: "settings-tool-" + r.name,
-		Style:    core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(48), Padding: core.Symmetric(6, 14), Gap: 12, AlignItems: core.AlignCenter},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(48), Padding: core.Symmetric(6, 14), Gap: 12, AlignItems: core.AlignCenter},
 		Children: []core.Node{tile, texts, end}}
 }
