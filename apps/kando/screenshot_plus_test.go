@@ -1,0 +1,60 @@
+package main
+
+import (
+	"testing"
+	"time"
+
+	"kando/apps/kando/everyapi"
+	"kando/apps/kando/settings"
+	"kando/packages/media"
+)
+
+// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of EveryAPI; signed in without Kando Plus, with the plan EveryAPI offers; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; and the AI 服务 page's line about it. Nothing asks EveryAPI: the answer is made up, and the page counts as open already, so opening it asks nothing.
+func TestScreenshotsPlus(t *testing.T) {
+	f := newScreenshotFixture(t)
+	shown, models, turbo := settingsShotFolders(t, f)
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-signed-out", shown, models, turbo, shotPlusSignedOut)
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-free", shown, models, turbo, func(a *app) { shotPlus(a, everyapi.Plus{Offer: shotPlusOffer()}) })
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-active", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)) })
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-exhausted", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(2_600_000)) })
+	shootSettings(t, f, settings.SectionAI, "settings-ai-plus", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)) })
+}
+
+// shotPlusNow is the day the scenes of 会员 read their dates against.
+var shotPlusNow = time.Date(2026, 12, 1, 9, 0, 0, 0, time.Local)
+
+// shotPlusSignedOut is EveryAPI as the AI service without a key, Kando not signed in and no everyapi program on the computer.
+func shotPlusSignedOut(a *app) {
+	tools, ok := a.pipeline.(media.Tools)
+	if !ok {
+		return
+	}
+	tools.EveryAPI = ""
+	a.syncLLM(tools.UseEveryAPICLI())
+	a.plus.shown = true
+}
+
+// shotPlus shows Kando signed in to EveryAPI as Mika, with plus as EveryAPI's last answer about Kando Plus, for that sign-in.
+func shotPlus(a *app, plus everyapi.Plus) {
+	shotEveryAPISignedIn(a, 12.40)
+	p := &a.plus
+	p.now = func() time.Time { return shotPlusNow }
+	p.plus, p.known, p.err, p.with = plus, true, nil, a.plusCred()
+	p.checkedAt, p.answeredAt = shotPlusNow, shotPlusNow
+	p.shown = true
+}
+
+// shotPlusActive is Kando Plus renewing in 20 days, with $5 of AI allowance this period of which used is spent, in quota units, and 1.2 GB of its 10 GB hosted storage used.
+func shotPlusActive(used int64) everyapi.Plus {
+	return everyapi.Plus{Active: true, PlanName: "Kando Plus", RenewsAt: shotPlusNow.Add(20 * 24 * time.Hour), ManageURL: "https://example.com/manage",
+		AIAllowance: everyapi.Allowance{Total: 2_500_000, Used: used, QuotaPerUnit: 500_000},
+		Relay:       everyapi.Usage{QuotaBytes: 10 << 30, UsedBytes: 1288490188}}
+}
+
+// shotPlusOffer is a plan as EveryAPI offers it, with a made-up price and seller.
+func shotPlusOffer() *everyapi.Offer {
+	tax, allowance := true, 5.0
+	return &everyapi.Offer{PlanID: 7, PlanName: "Kando Plus", PriceDisplay: "$4.99", TaxIncluded: &tax, BillingPeriod: "month", AllowanceUSD: &allowance,
+		RelayQuotaBytes: 10 << 30, LegalSeller: "Example Seller", TermsURL: "https://example.com/terms", TokushohoURL: "https://example.com/tokushoho",
+		RefundURL: "https://example.com/refund", PurchaseURL: "https://example.com/buy"}
+}
