@@ -10,6 +10,12 @@ What changed in each version of Kando, newest first. The app shows the section o
 - Films in Kando Hosted are not encrypted, so that the phone's player can play them; the messages between the phone and the computer are. When Kando Plus ends, Kando Hosted is read-only for 7 days, then kept 30 more days and deleted; you can export what it holds until then.
 - Kando Plus lifetime, a one-time purchase beside the monthly plan: it keeps Kando Hosted and the membership for good, without the monthly AI allowance, which a lifetime member adds by also subscribing monthly. Settings › Membership compares the two and opens the Kando account site with the one you choose.
 
+## 1.5.0 - 2026-12-02
+
+### Features
+
+- Offer Kando Plus lifetime on the membership page (#618)
+
 ## 1.4.0 - 2026-12-01
 
 ### Features
