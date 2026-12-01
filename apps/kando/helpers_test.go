@@ -22,6 +22,7 @@ import (
 
 	"kando/apps/kando/cloud"
 	"kando/apps/kando/desktop"
+	"kando/apps/kando/kandocloud"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/theme"
@@ -71,8 +72,8 @@ func TestMain(m *testing.M) {
 	testlocale.Pin(locales.Default)
 	desktop.Headless()
 	showItemInFolder = func(_ *ns.Scope, _ string, done func(error)) { done(nil) }
-	// The AI service's EveryAPI key is asked with at EveryAPI's own servers (plusServiceAPI) as Settings › AI 服务 or 会员 opens; the tests never reach them, and those that ask point it at a fake.
-	plusServiceAPI = "http://127.0.0.1:1"
+	// The AI service's EveryAPI key is asked with at EveryAPI's own servers (everyapiServiceAPI) as Settings › AI 服务 or 会员 opens; the tests never reach them, and those that ask point it at a fake.
+	everyapiServiceAPI = "http://127.0.0.1:1"
 	// The fake tools' folder goes once the tests have run, headless and on a platform alike.
 	nsgotest.MainFunc(func() int {
 		defer fakeToolsCleanup()
@@ -186,6 +187,10 @@ func newTestApp(t *testing.T, p media.Pipeline, opts ...nsgotest.Option) (*app, 
 	a.prefs.overMain = true
 	a.tools.candidates = noCandidates
 	a.edit(func(s *session) { s.LibraryDir = testVideos })
+	// The Kando account goes to no Kando Cloud and keeps its sign-in in memory, unless a test points it at a fake (kandoTestCloud).
+	a.kando.cfg = kandocloud.Config{Base: "http://127.0.0.1:1"}
+	kandoMemory := &memoryVault{items: map[string]string{}}
+	a.kando.vault = func() kandoVault { return kandoMemory }
 	opts = append([]nsgotest.Option{nsgotest.Size(1100, 720), nsgotest.Environment(testEnvironment())}, opts...)
 	// The plugins' work on their folder still under way when the test ends is waited for, as quitting waits for it, so it writes nothing more into the test's folders once they go.
 	t.Cleanup(func() {

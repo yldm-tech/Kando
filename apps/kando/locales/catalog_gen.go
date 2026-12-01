@@ -1551,9 +1551,10 @@ var Parameters = map[string][]string{
 	"MediaSourceCopying":                       {"name", "source"},
 	"MediaSourceCopied":                        {"name"},
 	"MediaSourceCopyFailed":                    {"name", "source", "reason"},
-	"PlusUsingKeyBalance":                      {"balance"},
-	"PlusUsingCLIBalance":                      {"balance"},
-	"PlusUsingEnvBalance":                      {"balance"},
+	"PlusAccountNameEmail":                     {"name", "email"},
+	"PlusPayDue":                               {"date"},
+	"PlusPastDue":                              {"date"},
+	"PlusAllowanceUsedResets":                  {"used", "total", "date"},
 	"PlusStale":                                {"when"},
 	"PlusRenews":                               {"date"},
 	"PlusExpires":                              {"date"},
@@ -1562,14 +1563,9 @@ var Parameters = map[string][]string{
 	"PlusPurchasePrice":                        {"price", "period"},
 	"PlusOpenFailed":                           {"url"},
 	"PlusAllowanceUsed":                        {"used", "total"},
-	"PlusAllowanceUsedRollover":                {"used", "total", "rollover"},
 	"PlusAllowanceExhausted":                   {"date"},
 	"PlusRelayUsed":                            {"used", "total"},
 	"PlusPerPeriod":                            {"amount", "period"},
-	"PlusPriceTaxIncluded":                     {"price"},
-	"PlusSoldByRenewal":                        {"seller", "period"},
-	"PlusRenewal":                              {"period"},
-	"PlusAISummaryLeft":                        {"amount"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -2397,9 +2393,10 @@ type Translation struct {
 	MediaSourceCopying                       func(name string, source string) string
 	MediaSourceCopied                        func(name string) string
 	MediaSourceCopyFailed                    func(name string, source string, reason string) string
-	PlusUsingKeyBalance                      func(balance string) string
-	PlusUsingCLIBalance                      func(balance string) string
-	PlusUsingEnvBalance                      func(balance string) string
+	PlusAccountNameEmail                     func(name string, email string) string
+	PlusPayDue                               func(hc string, date time.Time) string
+	PlusPastDue                              func(hc string, date time.Time) string
+	PlusAllowanceUsedResets                  func(hc string, used string, total string, date time.Time) string
 	PlusStale                                func(hc string, when time.Time) string
 	PlusRenews                               func(hc string, date time.Time) string
 	PlusExpires                              func(hc string, date time.Time) string
@@ -2408,14 +2405,9 @@ type Translation struct {
 	PlusPurchasePrice                        func(price string, period string) string
 	PlusOpenFailed                           func(url string) string
 	PlusAllowanceUsed                        func(used string, total string) string
-	PlusAllowanceUsedRollover                func(used string, total string, rollover string) string
 	PlusAllowanceExhausted                   func(hc string, date time.Time) string
 	PlusRelayUsed                            func(used string, total string) string
 	PlusPerPeriod                            func(amount string, period string) string
-	PlusPriceTaxIncluded                     func(price string) string
-	PlusSoldByRenewal                        func(seller string, period string) string
-	PlusRenewal                              func(period string) string
-	PlusAISummaryLeft                        func(amount string) string
 }
 
 var supplied = map[string]Translation{}
@@ -4067,6 +4059,7 @@ const (
 	textSettingsPhoneRelayHostedFull
 	textSettingsPhoneRelayHostedSignIn
 	textSettingsPhoneRelayHostedUnavailable
+	textSettingsPhoneRelayHostedNotYet
 	textSettingsPhoneRelayStatus
 	textSettingsPhoneRelayWorking
 	textSettingsPhoneRelayChecking
@@ -4427,24 +4420,35 @@ const (
 	textSettingsSectionPlus
 	textSettingsKeywordsPlus
 	textPlusName
+	textPlusKandoAccount
+	textPlusSignIn
+	textPlusCancelSignIn
+	textPlusSignOut
+	textPlusSignedOutNote
+	textPlusSigningIn
+	textPlusAccountLoading
+	textPlusAccountSignedIn
+	textPlusAccountNotSaved
+	textPlusSignInMissing
+	textPlusSignInBrowser
+	textPlusSignInDenied
+	textPlusSignInTimedOut
+	textPlusSignInEnded
+	textPlusSignInFailed
+	textPlusPay
+	textPlusPayDueUndated
+	textPlusNotOnSale
 	textPlusMenu
 	textPlusOffline
 	textPlusOpenPrivacy
-	textPlusUsingKey
-	textPlusUsingCLI
-	textPlusUsingEnv
-	textPlusSwitchToSignIn
-	textPlusSwitchTitle
-	textPlusSwitchKeyMessage
-	textPlusSwitchCLIMessage
-	textPlusSwitchSignedInMessage
-	textPlusSwitchCancel
-	textPlusSwitchContinue
-	textPlusKeyUsageNote
+	textEveryAPISwitchToSignIn
+	textEveryAPISwitchTitle
+	textEveryAPISwitchKeyMessage
+	textEveryAPISwitchCLIMessage
+	textEveryAPISwitchSignedInMessage
+	textEveryAPISwitchCancel
+	textEveryAPISwitchContinue
 	textPlusUsageNote
-	textPlusAIService
-	textPlusOtherService
-	textPlusOpenAI
 	textPlusChecking
 	textPlusCheckFailed
 	textPlusRetry
@@ -4455,7 +4459,6 @@ const (
 	textPlusPurchaseAgain
 	textPlusManage
 	textPlusAllowance
-	textPlusAllowanceUnlimited
 	textPlusAllowanceExhaustedUndated
 	textPlusRelay
 	textPlusRelayFull
@@ -4463,15 +4466,7 @@ const (
 	textPlusCompareAI
 	textPlusCompareRelay
 	textPlusComparePrice
-	textPlusLegal
-	textPlusTerms
-	textPlusTokushoho
-	textPlusRefund
 	textPlusFreeNote
-	textPlusAISummaryUnlimited
-	textPlusAISummaryExhausted
-	textPlusAISummaryFree
-	textPlusAIDetails
 	numTexts
 )
 
@@ -6123,6 +6118,7 @@ var keyOfText = [numTexts]string{
 	"settingsPhoneRelayHostedFull",
 	"settingsPhoneRelayHostedSignIn",
 	"settingsPhoneRelayHostedUnavailable",
+	"settingsPhoneRelayHostedNotYet",
 	"settingsPhoneRelayStatus",
 	"settingsPhoneRelayWorking",
 	"settingsPhoneRelayChecking",
@@ -6483,24 +6479,35 @@ var keyOfText = [numTexts]string{
 	"settingsSectionPlus",
 	"settingsKeywordsPlus",
 	"plusName",
+	"plusKandoAccount",
+	"plusSignIn",
+	"plusCancelSignIn",
+	"plusSignOut",
+	"plusSignedOutNote",
+	"plusSigningIn",
+	"plusAccountLoading",
+	"plusAccountSignedIn",
+	"plusAccountNotSaved",
+	"plusSignInMissing",
+	"plusSignInBrowser",
+	"plusSignInDenied",
+	"plusSignInTimedOut",
+	"plusSignInEnded",
+	"plusSignInFailed",
+	"plusPay",
+	"plusPayDueUndated",
+	"plusNotOnSale",
 	"plusMenu",
 	"plusOffline",
 	"plusOpenPrivacy",
-	"plusUsingKey",
-	"plusUsingCLI",
-	"plusUsingEnv",
-	"plusSwitchToSignIn",
-	"plusSwitchTitle",
-	"plusSwitchKeyMessage",
-	"plusSwitchCLIMessage",
-	"plusSwitchSignedInMessage",
-	"plusSwitchCancel",
-	"plusSwitchContinue",
-	"plusKeyUsageNote",
+	"everyAPISwitchToSignIn",
+	"everyAPISwitchTitle",
+	"everyAPISwitchKeyMessage",
+	"everyAPISwitchCLIMessage",
+	"everyAPISwitchSignedInMessage",
+	"everyAPISwitchCancel",
+	"everyAPISwitchContinue",
 	"plusUsageNote",
-	"plusAIService",
-	"plusOtherService",
-	"plusOpenAI",
 	"plusChecking",
 	"plusCheckFailed",
 	"plusRetry",
@@ -6511,7 +6518,6 @@ var keyOfText = [numTexts]string{
 	"plusPurchaseAgain",
 	"plusManage",
 	"plusAllowance",
-	"plusAllowanceUnlimited",
 	"plusAllowanceExhaustedUndated",
 	"plusRelay",
 	"plusRelayFull",
@@ -6519,15 +6525,7 @@ var keyOfText = [numTexts]string{
 	"plusCompareAI",
 	"plusCompareRelay",
 	"plusComparePrice",
-	"plusLegal",
-	"plusTerms",
-	"plusTokushoho",
-	"plusRefund",
 	"plusFreeNote",
-	"plusAISummaryUnlimited",
-	"plusAISummaryExhausted",
-	"plusAISummaryFree",
-	"plusAIDetails",
 }
 
 // textsEn are the messages without arguments in en.
@@ -8175,8 +8173,9 @@ var textsEn = i18n.NewTexts(""+
 	"Subscribe…"+
 	"Kando Plus has ended, so nothing more is written there"+
 	"Hosted storage is full, so only subtitles sync"+
-	"Sign in to EveryAPI in AI Service first"+
+	"Sign in to your Kando account in Membership first"+
 	"Kando Hosted is unavailable right now"+
+	"Not available yet"+
 	"Status"+
 	"Working"+
 	"Checking the storage…"+
@@ -8535,14 +8534,29 @@ var textsEn = i18n.NewTexts(""+
 	"Make Subtitles Again"+
 	"This ffmpeg can't read network addresses, which a film played from a media source needs. Use the one Kando downloads, in Settings › General."+
 	"Membership"+
-	"Kando Plus plan subscription EveryAPI account balance top up AI allowance hosted storage relay price"+
+	"Kando Plus plan subscription Kando account Google sign in AI allowance hosted storage relay price"+
 	"Kando Plus"+
+	"Kando Account"+
+	"Sign In with Google"+
+	"Cancel"+
+	"Sign Out"+
+	"Sign in to subscribe to Kando Plus and see your membership."+
+	"Finish signing in in your browser…"+
+	"Checking your sign-in…"+
+	"Signed in"+
+	"Signed in, but the sign-in couldn't be saved. You may need to sign in again after restarting Kando."+
+	"Your sign-in wasn't found on this computer. Sign in again."+
+	"The browser didn't open. Check your default browser and try again."+
+	"Sign-in was canceled in the browser."+
+	"Sign-in took too long. Try again."+
+	"Your sign-in expired or was revoked. Sign in again."+
+	"Couldn't sign in. Try again."+
+	"Pay…"+
+	"Active · Payment due"+
+	"Kando Plus isn't open for subscription yet."+
 	"Membership…"+
-	"Offline mode is on, so Kando doesn't connect to EveryAPI."+
+	"Offline mode is on, so Kando doesn't connect to Kando Cloud."+
 	"Privacy…"+
-	"Using the API Key entered in AI Service"+
-	"Using the sign-in of the everyapi command line"+
-	"Using a key from an environment variable, which Kando can't change"+
 	"Sign In with Kando Instead"+
 	"Sign in to EveryAPI with Kando instead?"+
 	"Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."+
@@ -8550,38 +8564,25 @@ var textsEn = i18n.NewTexts(""+
 	"Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."+
 	"Cancel"+
 	"Continue"+
-	"This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
-	"EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
-	"AI service"+
-	"Not EveryAPI, so the Kando Plus AI allowance isn't used"+
-	"AI Service…"+
+	"Kando Cloud records how much of the Kando Plus AI allowance and hosted storage you use."+
 	"Checking…"+
 	"Couldn't check Kando Plus"+
 	"Retry"+
 	"Not subscribed"+
 	"Active"+
-	"Kando Plus has ended. AI is paid from your wallet, and Phone Sync uses your own storage or the local network."+
+	"Kando Plus has ended. Phone Sync uses your own storage or the local network."+
 	"Get Kando Plus…"+
 	"Get Kando Plus Again…"+
 	"Manage…"+
 	"AI allowance this period"+
-	"No AI limit this period"+
-	"This period's allowance is used up. Until it resets, AI is paid from your wallet."+
+	"This period's allowance is used up."+
 	"Hosted phone storage"+
 	"Full, so phones get subtitles only until there is room"+
 	"What Kando Plus Adds"+
 	"AI allowance"+
 	"Hosted phone storage"+
 	"Price"+
-	"Seller and terms"+
-	"Terms"+
-	"Commercial Disclosure"+
-	"Refunds"+
-	"Everything else in Kando is free. You can also use your own API key or a model on this computer."+
-	"Active · No AI limit this period"+
-	"Active · This period's allowance is used up"+
-	"Not subscribed"+
-	"Details…",
+	"Everything else in Kando is free. You can also use your own API key or a model on this computer.",
 	[]uint16{
 		5,
 		19,
@@ -10226,8 +10227,9 @@ var textsEn = i18n.NewTexts(""+
 		12,
 		54,
 		46,
-		39,
+		49,
 		37,
+		17,
 		6,
 		7,
 		23,
@@ -10586,14 +10588,29 @@ var textsEn = i18n.NewTexts(""+
 		20,
 		142,
 		10,
-		100,
+		97,
 		10,
 		13,
-		57,
-		10,
-		39,
-		46,
+		19,
+		6,
+		8,
+		59,
+		36,
+		24,
+		9,
+		99,
+		58,
 		66,
+		36,
+		33,
+		51,
+		28,
+		6,
+		21,
+		43,
+		13,
+		60,
+		10,
 		26,
 		39,
 		192,
@@ -10601,38 +10618,25 @@ var textsEn = i18n.NewTexts(""+
 		147,
 		6,
 		8,
-		134,
-		84,
-		10,
-		55,
-		13,
+		87,
 		11,
 		25,
 		5,
 		14,
 		6,
-		109,
+		76,
 		17,
 		23,
 		9,
 		24,
-		23,
-		81,
+		35,
 		20,
 		54,
 		20,
 		12,
 		20,
 		5,
-		16,
-		5,
-		21,
-		7,
 		96,
-		33,
-		44,
-		14,
-		10,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -12280,8 +12284,9 @@ var textsJa = i18n.NewTexts(""+
 	"登録…"+
 	"Kando Plus が終了したため、書き込みを停止しました"+
 	"ホスティングの容量がいっぱいのため、字幕だけ同期しています"+
-	"先に「AI サービス」で EveryAPI にログインしてください"+
+	"先に「メンバーシップ」で Kando アカウントにログインしてください"+
 	"Kando ホスティングは現在利用できません"+
+	"まだ利用できません"+
 	"状態"+
 	"正常"+
 	"ストレージを確認中…"+
@@ -12640,14 +12645,29 @@ var textsJa = i18n.NewTexts(""+
 	"字幕を作り直す"+
 	"この ffmpeg はネットワークアドレスを読み込めません。メディアソースから再生する作品にはそれが必要です。「設定 › 一般」で Kando がダウンロードする ffmpeg を使ってください。"+
 	"メンバーシップ"+
-	"Kando Plus プラン 登録 EveryAPI アカウント 残高 チャージ AI 利用枠 ホスト ストレージ 中継 価格"+
+	"Kando Plus プラン 登録 Kando アカウント Google ログイン AI 利用枠 ホスト ストレージ 中継 価格"+
 	"Kando Plus"+
+	"Kando アカウント"+
+	"Google でログイン"+
+	"キャンセル"+
+	"ログアウト"+
+	"ログインすると Kando Plus に登録し、メンバーシップを確認できます。"+
+	"ブラウザでログインを完了してください…"+
+	"ログインを確認しています…"+
+	"ログイン済み"+
+	"ログインしていますが、ログイン情報を保存できませんでした。Kando を再起動したあと、もう一度ログインが必要になることがあります。"+
+	"このコンピュータにログイン情報が見つかりません。もう一度ログインしてください。"+
+	"ブラウザが開きませんでした。既定のブラウザを確認して、もう一度お試しください。"+
+	"ブラウザでログインがキャンセルされました。"+
+	"ログインがタイムアウトしました。もう一度お試しください。"+
+	"ログインの有効期限が切れたか、取り消されました。もう一度ログインしてください。"+
+	"ログインできませんでした。もう一度お試しください。"+
+	"支払う…"+
+	"有効 · 支払い待ち"+
+	"Kando Plus はまだ登録を受け付けていません。"+
 	"メンバーシップ…"+
-	"オフラインモードがオンのため、Kando は EveryAPI に接続しません。"+
+	"オフラインモードがオンのため、Kando は Kando Cloud に接続しません。"+
 	"プライバシー…"+
-	"「AI サービス」で入力した API Key を使用中"+
-	"everyapi コマンドラインのサインインを使用中"+
-	"環境変数のキーを使用中（Kando からは変更できません）"+
 	"Kando でのサインインに切り替える"+
 	"Kando で EveryAPI にサインインしますか？"+
 	"サインインが完了すると、EveryAPI 用に保存した API Key を Kando から削除します。このキーは EveryAPI のダッシュボードで取り消すまで有効です。サインインするとこのコンピュータに 1 つだけの EveryAPI キー枠を使います。"+
@@ -12655,38 +12675,25 @@ var textsJa = i18n.NewTexts(""+
 	"EveryAPI 用に保存した API Key を Kando から削除し、サインインしたアカウントで翻訳します。このキーは EveryAPI のダッシュボードで取り消すまで有効です。"+
 	"キャンセル"+
 	"続ける"+
-	"このキーは Kando Plus の AI 利用枠を使いません。EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
-	"EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
-	"AI サービス"+
-	"EveryAPI ではないため、Kando Plus の AI 利用枠は使われません"+
-	"AI サービス…"+
+	"Kando Cloud は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
 	"確認中…"+
 	"Kando Plus を確認できませんでした"+
 	"再試行"+
 	"未登録"+
 	"有効"+
-	"Kando Plus は終了しました。AI はウォレットから支払われ、スマホ同期は自分のストレージかローカルネットワークを使います。"+
+	"Kando Plus は終了しました。スマホ同期は自分のストレージかローカルネットワークを使います。"+
 	"Kando Plus に登録…"+
 	"Kando Plus に再登録…"+
 	"管理…"+
 	"今期の AI 利用枠"+
-	"今期の AI は無制限"+
-	"今期の利用枠を使い切りました。リセットされるまで、AI はウォレットから支払われます。"+
+	"今期の利用枠を使い切りました。"+
 	"スマホ用ホストストレージ"+
 	"いっぱいのため、空きができるまでスマホには字幕のみ届きます"+
 	"Kando Plus で追加されるもの"+
 	"AI 利用枠"+
 	"スマホ用ホストストレージ"+
 	"価格"+
-	"販売者と規約"+
-	"利用規約"+
-	"特定商取引法に基づく表記"+
-	"返金ポリシー"+
-	"Kando のその他の機能はすべて無料です。自分の API キーやこのコンピュータのモデルも使えます。"+
-	"有効 · 今期は無制限"+
-	"有効 · 今期の利用枠を使い切りました"+
-	"未登録"+
-	"詳細…",
+	"Kando のその他の機能はすべて無料です。自分の API キーやこのコンピュータのモデルも使えます。",
 	[]uint16{
 		5,
 		30,
@@ -14331,8 +14338,9 @@ var textsJa = i18n.NewTexts(""+
 		9,
 		68,
 		87,
-		73,
+		91,
 		54,
+		27,
 		6,
 		6,
 		30,
@@ -14691,14 +14699,29 @@ var textsJa = i18n.NewTexts(""+
 		21,
 		244,
 		21,
-		125,
+		122,
 		10,
-		24,
-		88,
 		21,
+		22,
+		15,
+		15,
+		93,
 		57,
-		60,
+		39,
+		18,
+		186,
+		117,
+		117,
+		63,
+		84,
+		117,
 		75,
+		12,
+		25,
+		59,
+		24,
+		91,
+		21,
 		45,
 		52,
 		294,
@@ -14706,38 +14729,25 @@ var textsJa = i18n.NewTexts(""+
 		206,
 		15,
 		9,
-		164,
-		100,
-		15,
-		78,
-		18,
+		103,
 		12,
 		44,
 		9,
 		9,
 		6,
-		170,
+		128,
 		23,
 		26,
 		9,
 		22,
-		25,
-		123,
+		45,
 		36,
 		87,
 		35,
 		12,
 		36,
 		6,
-		18,
-		12,
-		36,
-		18,
 		131,
-		28,
-		52,
-		9,
-		9,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -16385,8 +16395,9 @@ var textsKo = i18n.NewTexts(""+
 	"구독…"+
 	"Kando Plus가 끝나 더 이상 쓰지 않습니다"+
 	"호스팅 저장 공간이 가득 차서 자막만 동기화합니다"+
-	"먼저 ‘AI 서비스’에서 EveryAPI에 로그인하세요"+
+	"먼저 ‘멤버십’에서 Kando 계정에 로그인하세요"+
 	"지금은 Kando 호스팅을 사용할 수 없습니다"+
+	"아직 사용할 수 없습니다"+
 	"상태"+
 	"정상"+
 	"스토리지 확인 중…"+
@@ -16745,14 +16756,29 @@ var textsKo = i18n.NewTexts(""+
 	"자막 다시 만들기"+
 	"이 ffmpeg는 네트워크 주소를 읽을 수 없는데, 미디어 소스에서 재생하는 영상에는 그것이 필요합니다. 설정 › 일반에서 Kando가 내려받는 ffmpeg를 사용하세요."+
 	"멤버십"+
-	"Kando Plus 요금제 가입 EveryAPI 계정 잔액 충전 AI 사용량 호스팅 저장 공간 중계 가격"+
+	"Kando Plus 요금제 구독 Kando 계정 Google 로그인 AI 사용량 호스팅 저장 공간 중계 가격"+
 	"Kando Plus"+
+	"Kando 계정"+
+	"Google로 로그인"+
+	"취소"+
+	"로그아웃"+
+	"로그인하면 Kando Plus를 구독하고 멤버십을 확인할 수 있습니다."+
+	"브라우저에서 로그인을 완료하세요…"+
+	"로그인 확인 중…"+
+	"로그인됨"+
+	"로그인했지만 로그인 정보를 저장하지 못했습니다. Kando를 다시 시작하면 다시 로그인해야 할 수 있습니다."+
+	"이 컴퓨터에서 로그인 정보를 찾을 수 없습니다. 다시 로그인하세요."+
+	"브라우저가 열리지 않았습니다. 기본 브라우저를 확인한 뒤 다시 시도하세요."+
+	"브라우저에서 로그인을 취소했습니다."+
+	"로그인 시간이 초과되었습니다. 다시 시도하세요."+
+	"로그인이 만료되었거나 취소되었습니다. 다시 로그인하세요."+
+	"로그인하지 못했습니다. 다시 시도하세요."+
+	"결제…"+
+	"사용 중 · 결제 필요"+
+	"Kando Plus는 아직 구독할 수 없습니다."+
 	"멤버십…"+
-	"오프라인 모드가 켜져 있어 Kando가 EveryAPI에 연결하지 않습니다."+
+	"오프라인 모드가 켜져 있어 Kando가 Kando Cloud에 연결하지 않습니다."+
 	"개인정보 보호…"+
-	"‘AI 서비스’에 입력한 API Key 사용 중"+
-	"everyapi 명령줄의 로그인 사용 중"+
-	"환경 변수의 키 사용 중(Kando에서 변경할 수 없음)"+
 	"Kando에서 로그인하도록 전환"+
 	"Kando에서 EveryAPI에 로그인할까요?"+
 	"로그인이 끝나면 EveryAPI용으로 저장한 API Key를 Kando에서 삭제합니다. 이 키는 EveryAPI 대시보드에서 취소할 때까지 계속 유효합니다. 로그인하면 이 컴퓨터에 하나뿐인 EveryAPI 키 자리를 사용합니다."+
@@ -16760,38 +16786,25 @@ var textsKo = i18n.NewTexts(""+
 	"EveryAPI용으로 저장한 API Key를 Kando에서 삭제하고 로그인한 계정으로 번역합니다. 이 키는 EveryAPI 대시보드에서 취소할 때까지 계속 유효합니다."+
 	"취소"+
 	"계속"+
-	"이 키는 Kando Plus AI 사용량을 쓰지 않습니다. EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
-	"EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
-	"AI 서비스"+
-	"EveryAPI가 아니므로 Kando Plus AI 사용량을 쓰지 않습니다"+
-	"AI 서비스…"+
+	"Kando Cloud는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
 	"확인 중…"+
 	"Kando Plus를 확인하지 못했습니다"+
 	"다시 시도"+
 	"가입하지 않음"+
 	"사용 중"+
-	"Kando Plus가 종료되었습니다. AI는 지갑에서 결제되고, 휴대폰 동기화는 자신의 저장 공간이나 로컬 네트워크를 사용합니다."+
+	"Kando Plus가 종료되었습니다. 휴대폰 동기화는 자신의 저장 공간이나 로컬 네트워크를 사용합니다."+
 	"Kando Plus 가입…"+
 	"Kando Plus 다시 가입…"+
 	"관리…"+
 	"이번 기간 AI 사용량"+
-	"이번 기간 AI 무제한"+
-	"이번 기간 사용량을 모두 썼습니다. 초기화될 때까지 AI는 지갑에서 결제됩니다."+
+	"이번 기간 사용량을 모두 썼습니다."+
 	"호스팅 휴대폰 저장 공간"+
 	"가득 차서 공간이 생길 때까지 휴대폰에는 자막만 전송됩니다"+
 	"Kando Plus에서 추가되는 것"+
 	"AI 사용량"+
 	"호스팅 휴대폰 저장 공간"+
 	"가격"+
-	"판매자 및 약관"+
-	"이용약관"+
-	"특정상거래법에 따른 표시"+
-	"환불 정책"+
-	"Kando의 나머지 기능은 모두 무료입니다. 자신의 API 키나 이 컴퓨터의 모델도 사용할 수 있습니다."+
-	"사용 중 · 이번 기간 무제한"+
-	"사용 중 · 이번 기간 사용량 소진"+
-	"가입하지 않음"+
-	"자세히…",
+	"Kando의 나머지 기능은 모두 무료입니다. 자신의 API 키나 이 컴퓨터의 모델도 사용할 수 있습니다.",
 	[]uint16{
 		5,
 		28,
@@ -18436,8 +18449,9 @@ var textsKo = i18n.NewTexts(""+
 		9,
 		51,
 		69,
-		62,
+		63,
 		55,
+		33,
 		6,
 		6,
 		26,
@@ -18799,11 +18813,26 @@ var textsKo = i18n.NewTexts(""+
 		108,
 		10,
 		12,
-		84,
-		22,
+		19,
+		6,
+		12,
+		83,
 		50,
-		42,
-		65,
+		23,
+		12,
+		142,
+		91,
+		103,
+		51,
+		66,
+		81,
+		56,
+		9,
+		27,
+		48,
+		12,
+		87,
+		22,
 		37,
 		43,
 		259,
@@ -18811,38 +18840,25 @@ var textsKo = i18n.NewTexts(""+
 		189,
 		6,
 		6,
-		151,
-		92,
-		12,
-		71,
-		15,
+		95,
 		13,
 		42,
 		13,
 		19,
 		10,
-		162,
+		129,
 		20,
 		27,
 		9,
 		26,
-		26,
-		106,
+		47,
 		33,
 		82,
 		33,
 		12,
 		33,
 		6,
-		20,
-		12,
-		35,
-		13,
 		128,
-		37,
-		44,
-		19,
-		12,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -20490,8 +20506,9 @@ var textsZhHans = i18n.NewTexts(""+
 	"订阅…"+
 	"Kando Plus 已结束，不再写入"+
 	"托管空间已满，只同步字幕"+
-	"先在「AI 服务」里登录 EveryAPI"+
+	"先在「会员」里登录看懂账号"+
 	"看懂托管暂不可用"+
+	"暂未开放"+
 	"状态"+
 	"正常"+
 	"正在检查存储…"+
@@ -20850,14 +20867,29 @@ var textsZhHans = i18n.NewTexts(""+
 	"重新做字幕"+
 	"这个 ffmpeg 不能读网络地址，而从媒体来源播放的影片需要它。请在设置 › 通用里改用看懂下载的 ffmpeg。"+
 	"会员"+
-	"Kando Plus 套餐 开通 EveryAPI 账号 余额 充值 AI 额度 托管 存储 中继 价格"+
+	"Kando Plus 套餐 订阅 看懂账号 Google 登录 AI 额度 托管 存储 中继 价格"+
 	"Kando Plus"+
+	"看懂账号"+
+	"使用 Google 登录"+
+	"取消"+
+	"退出登录"+
+	"登录后可订阅 Kando Plus 并查看会员状态。"+
+	"请在浏览器中完成登录…"+
+	"正在检查登录…"+
+	"已登录"+
+	"已登录，但登录信息没能保存，重启看懂后可能需要重新登录。"+
+	"在这台电脑上找不到登录信息，请重新登录。"+
+	"浏览器没有打开。请检查默认浏览器后重试。"+
+	"已在浏览器中取消登录。"+
+	"登录超时，请重试。"+
+	"登录已过期或已被撤销，请重新登录。"+
+	"登录失败，请重试。"+
+	"付款…"+
+	"有效 · 待付款"+
+	"Kando Plus 暂未开放订阅。"+
 	"会员…"+
-	"离线模式已开启，看懂不连接 EveryAPI。"+
+	"离线模式已开启，看懂不连接看懂云。"+
 	"隐私…"+
-	"使用在「AI 服务」里填写的 API Key"+
-	"使用 everyapi 命令行的登录"+
-	"使用环境变量里的 key，看懂无法更改"+
 	"改为在看懂内登录"+
 	"改为在看懂内登录 EveryAPI？"+
 	"登录成功后，看懂会删除为 EveryAPI 保存的 API Key。这把 key 在 EveryAPI 控制台里仍然有效，可以去那里吊销。登录会占用这台电脑唯一的一个 EveryAPI key 名额。"+
@@ -20865,38 +20897,25 @@ var textsZhHans = i18n.NewTexts(""+
 	"看懂会删除为 EveryAPI 保存的 API Key，改用你的登录翻译。这把 key 在 EveryAPI 控制台里仍然有效，可以去那里吊销。"+
 	"取消"+
 	"继续"+
-	"这把 key 不消耗 Kando Plus 的 AI 额度。EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
-	"EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
-	"AI 服务"+
-	"不是 EveryAPI，所以不消耗 Kando Plus 的 AI 额度"+
-	"AI 服务…"+
+	"看懂云会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
 	"正在查询…"+
 	"无法查询 Kando Plus"+
 	"重试"+
 	"未开通"+
 	"有效"+
-	"Kando Plus 已结束。AI 从钱包扣费，手机同步改用你自己的存储或局域网。"+
+	"Kando Plus 已结束。手机同步改用你自己的存储或局域网。"+
 	"开通 Kando Plus…"+
 	"重新开通 Kando Plus…"+
 	"管理…"+
 	"本期 AI 额度"+
-	"本期 AI 不限额度"+
-	"本期额度已用完，重置之前从钱包扣费。"+
+	"本期额度已用完。"+
 	"托管手机存储"+
 	"已满，在腾出空间前手机只收到字幕"+
 	"Kando Plus 增加的内容"+
 	"AI 额度"+
 	"托管手机存储"+
 	"价格"+
-	"销售方与条款"+
-	"条款"+
-	"特定商业交易法标示"+
-	"退款政策"+
-	"看懂的其余功能全部免费；也可以自带 API Key 或用本机模型。"+
-	"有效 · 本期不限额度"+
-	"有效 · 本期额度已用完"+
-	"未开通"+
-	"详情…",
+	"看懂的其余功能全部免费；也可以自带 API Key 或用本机模型。",
 	[]uint16{
 		6,
 		15,
@@ -22543,6 +22562,7 @@ var textsZhHans = i18n.NewTexts(""+
 		36,
 		39,
 		24,
+		12,
 		6,
 		6,
 		21,
@@ -22901,14 +22921,29 @@ var textsZhHans = i18n.NewTexts(""+
 		15,
 		140,
 		6,
-		92,
+		89,
 		10,
+		12,
+		20,
+		6,
+		12,
+		54,
+		33,
+		21,
+		9,
+		84,
+		60,
+		60,
+		33,
+		27,
+		51,
+		27,
+		9,
+		19,
+		32,
 		9,
 		51,
 		9,
-		44,
-		34,
-		49,
 		24,
 		36,
 		206,
@@ -22916,38 +22951,25 @@ var textsZhHans = i18n.NewTexts(""+
 		150,
 		6,
 		6,
-		127,
 		79,
-		9,
-		58,
-		12,
 		15,
 		23,
 		6,
 		9,
 		6,
-		95,
+		74,
 		20,
 		26,
 		9,
 		16,
-		22,
-		54,
+		24,
 		18,
 		48,
 		26,
 		9,
 		18,
 		6,
-		18,
-		6,
-		27,
-		12,
 		81,
-		28,
-		31,
-		9,
-		9,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -24595,8 +24617,9 @@ var textsZhHant = i18n.NewTexts(""+
 	"訂閱…"+
 	"Kando Plus 已結束，不再寫入"+
 	"託管空間已滿，只同步字幕"+
-	"請先在「AI 服務」裡登入 EveryAPI"+
+	"請先在「會員」裡登入看懂帳號"+
 	"看懂託管暫時無法使用"+
+	"暫未開放"+
 	"狀態"+
 	"正常"+
 	"正在檢查儲存空間…"+
@@ -24955,14 +24978,29 @@ var textsZhHant = i18n.NewTexts(""+
 	"重新做字幕"+
 	"這個 ffmpeg 不能讀網路位址，而從媒體來源播放的影片需要它。請在設定 › 一般裡改用看懂下載的 ffmpeg。"+
 	"會員"+
-	"Kando Plus 方案 開通 EveryAPI 帳號 餘額 儲值 AI 額度 託管 儲存 中繼 價格"+
+	"Kando Plus 方案 訂閱 看懂帳號 Google 登入 AI 額度 託管 儲存 中繼 價格"+
 	"Kando Plus"+
+	"看懂帳號"+
+	"使用 Google 登入"+
+	"取消"+
+	"登出"+
+	"登入後可訂閱 Kando Plus 並查看會員狀態。"+
+	"請在瀏覽器中完成登入…"+
+	"正在檢查登入…"+
+	"已登入"+
+	"已登入，但登入資訊未能儲存，重新啟動看懂後可能需要重新登入。"+
+	"在這台電腦上找不到登入資訊，請重新登入。"+
+	"瀏覽器沒有開啟。請檢查預設瀏覽器後重試。"+
+	"已在瀏覽器中取消登入。"+
+	"登入逾時，請重試。"+
+	"登入已過期或已被撤銷，請重新登入。"+
+	"登入失敗，請重試。"+
+	"付款…"+
+	"有效 · 待付款"+
+	"Kando Plus 暫未開放訂閱。"+
 	"會員…"+
-	"離線模式已開啟，看懂不連線 EveryAPI。"+
+	"離線模式已開啟，看懂不連線看懂雲。"+
 	"隱私…"+
-	"使用在「AI 服務」裡填寫的 API Key"+
-	"使用 everyapi 命令列的登入"+
-	"使用環境變數裡的 key，看懂無法更改"+
 	"改為在看懂內登入"+
 	"改為在看懂內登入 EveryAPI？"+
 	"登入成功後，看懂會刪除為 EveryAPI 儲存的 API Key。這把 key 在 EveryAPI 控制台裡仍然有效，可以到那裡撤銷。登入會佔用這台電腦唯一的一個 EveryAPI key 名額。"+
@@ -24970,38 +25008,25 @@ var textsZhHant = i18n.NewTexts(""+
 	"看懂會刪除為 EveryAPI 儲存的 API Key，改用你的登入翻譯。這把 key 在 EveryAPI 控制台裡仍然有效，可以到那裡撤銷。"+
 	"取消"+
 	"繼續"+
-	"這把 key 不消耗 Kando Plus 的 AI 額度。EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
-	"EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
-	"AI 服務"+
-	"不是 EveryAPI，所以不消耗 Kando Plus 的 AI 額度"+
-	"AI 服務…"+
+	"看懂雲會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
 	"正在查詢…"+
 	"無法查詢 Kando Plus"+
 	"重試"+
 	"未開通"+
 	"有效"+
-	"Kando Plus 已結束。AI 從錢包扣費，手機同步改用你自己的儲存或區域網路。"+
+	"Kando Plus 已結束。手機同步改用你自己的儲存或區域網路。"+
 	"開通 Kando Plus…"+
 	"重新開通 Kando Plus…"+
 	"管理…"+
 	"本期 AI 額度"+
-	"本期 AI 不限額度"+
-	"本期額度已用完，重置之前從錢包扣費。"+
+	"本期額度已用完。"+
 	"託管手機儲存"+
 	"已滿，在騰出空間前手機只收到字幕"+
 	"Kando Plus 增加的內容"+
 	"AI 額度"+
 	"託管手機儲存"+
 	"價格"+
-	"銷售方與條款"+
-	"條款"+
-	"特定商業交易法標示"+
-	"退款政策"+
-	"看懂的其餘功能全部免費；也可以自備 API Key 或用本機模型。"+
-	"有效 · 本期不限額度"+
-	"有效 · 本期額度已用完"+
-	"未開通"+
-	"詳情…",
+	"看懂的其餘功能全部免費；也可以自備 API Key 或用本機模型。",
 	[]uint16{
 		6,
 		15,
@@ -26648,6 +26673,7 @@ var textsZhHant = i18n.NewTexts(""+
 		36,
 		42,
 		30,
+		12,
 		6,
 		6,
 		27,
@@ -27006,14 +27032,29 @@ var textsZhHant = i18n.NewTexts(""+
 		15,
 		140,
 		6,
-		92,
+		89,
 		10,
+		12,
+		20,
+		6,
+		6,
+		54,
+		33,
+		21,
+		9,
+		90,
+		60,
+		60,
+		33,
+		27,
+		51,
+		27,
+		9,
+		19,
+		32,
 		9,
 		51,
 		9,
-		44,
-		34,
-		49,
 		24,
 		36,
 		206,
@@ -27021,38 +27062,25 @@ var textsZhHant = i18n.NewTexts(""+
 		150,
 		6,
 		6,
-		127,
 		79,
-		9,
-		58,
-		12,
 		15,
 		23,
 		6,
 		9,
 		6,
-		98,
+		77,
 		20,
 		26,
 		9,
 		16,
-		22,
-		54,
+		24,
 		18,
 		48,
 		26,
 		9,
 		18,
 		6,
-		18,
-		6,
-		27,
-		12,
 		81,
-		28,
-		31,
-		9,
-		9,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -29572,14 +29600,17 @@ func Supply(lang string, t Translation) {
 	if t.MediaSourceCopyFailed != nil {
 		s.MediaSourceCopyFailed = t.MediaSourceCopyFailed
 	}
-	if t.PlusUsingKeyBalance != nil {
-		s.PlusUsingKeyBalance = t.PlusUsingKeyBalance
+	if t.PlusAccountNameEmail != nil {
+		s.PlusAccountNameEmail = t.PlusAccountNameEmail
 	}
-	if t.PlusUsingCLIBalance != nil {
-		s.PlusUsingCLIBalance = t.PlusUsingCLIBalance
+	if t.PlusPayDue != nil {
+		s.PlusPayDue = t.PlusPayDue
 	}
-	if t.PlusUsingEnvBalance != nil {
-		s.PlusUsingEnvBalance = t.PlusUsingEnvBalance
+	if t.PlusPastDue != nil {
+		s.PlusPastDue = t.PlusPastDue
+	}
+	if t.PlusAllowanceUsedResets != nil {
+		s.PlusAllowanceUsedResets = t.PlusAllowanceUsedResets
 	}
 	if t.PlusStale != nil {
 		s.PlusStale = t.PlusStale
@@ -29605,9 +29636,6 @@ func Supply(lang string, t Translation) {
 	if t.PlusAllowanceUsed != nil {
 		s.PlusAllowanceUsed = t.PlusAllowanceUsed
 	}
-	if t.PlusAllowanceUsedRollover != nil {
-		s.PlusAllowanceUsedRollover = t.PlusAllowanceUsedRollover
-	}
 	if t.PlusAllowanceExhausted != nil {
 		s.PlusAllowanceExhausted = t.PlusAllowanceExhausted
 	}
@@ -29616,18 +29644,6 @@ func Supply(lang string, t Translation) {
 	}
 	if t.PlusPerPeriod != nil {
 		s.PlusPerPeriod = t.PlusPerPeriod
-	}
-	if t.PlusPriceTaxIncluded != nil {
-		s.PlusPriceTaxIncluded = t.PlusPriceTaxIncluded
-	}
-	if t.PlusSoldByRenewal != nil {
-		s.PlusSoldByRenewal = t.PlusSoldByRenewal
-	}
-	if t.PlusRenewal != nil {
-		s.PlusRenewal = t.PlusRenewal
-	}
-	if t.PlusAISummaryLeft != nil {
-		s.PlusAISummaryLeft = t.PlusAISummaryLeft
 	}
 	supplied[lang] = s
 	Catalog.Add(lang)
@@ -66870,10 +66886,10 @@ func (msgs Messages) SettingsPhoneRelayHostedFull() string {
 	return msgs.text(textSettingsPhoneRelayHostedFull)
 }
 
-// SettingsPhoneRelayHostedSignIn says "Sign in to EveryAPI in AI Service first"
+// SettingsPhoneRelayHostedSignIn says "Sign in to your Kando account in Membership first"
 // in the language the app shows under cx.
 //
-// Status of the storage relay through Kando Hosted when Kando has no EveryAPI key, or EveryAPI refuses it. AI Service is a settings page.
+// Status of the storage relay through Kando Hosted when Kando holds no Kando account, or Kando Cloud refuses its sign-in. Membership is a settings page.
 func SettingsPhoneRelayHostedSignIn(cx *core.Scope) string {
 	return For(cx).SettingsPhoneRelayHostedSignIn()
 }
@@ -66886,7 +66902,7 @@ func (msgs Messages) SettingsPhoneRelayHostedSignIn() string {
 // SettingsPhoneRelayHostedUnavailable says "Kando Hosted is unavailable right now"
 // in the language the app shows under cx.
 //
-// Status of the storage relay through Kando Hosted when EveryAPI turned the hosted relay off or it does not answer as expected.
+// Status of the storage relay through Kando Hosted when Kando Cloud turned the hosted storage off or it does not answer as expected.
 func SettingsPhoneRelayHostedUnavailable(cx *core.Scope) string {
 	return For(cx).SettingsPhoneRelayHostedUnavailable()
 }
@@ -66894,6 +66910,19 @@ func SettingsPhoneRelayHostedUnavailable(cx *core.Scope) string {
 // SettingsPhoneRelayHostedUnavailable is the package's SettingsPhoneRelayHostedUnavailable in the language of msgs.
 func (msgs Messages) SettingsPhoneRelayHostedUnavailable() string {
 	return msgs.text(textSettingsPhoneRelayHostedUnavailable)
+}
+
+// SettingsPhoneRelayHostedNotYet says "Not available yet"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Hosted row while Kando Cloud does not offer the hosted storage yet, so the switch cannot be turned on, with or without Kando Plus.
+func SettingsPhoneRelayHostedNotYet(cx *core.Scope) string {
+	return For(cx).SettingsPhoneRelayHostedNotYet()
+}
+
+// SettingsPhoneRelayHostedNotYet is the package's SettingsPhoneRelayHostedNotYet in the language of msgs.
+func (msgs Messages) SettingsPhoneRelayHostedNotYet() string {
+	return msgs.text(textSettingsPhoneRelayHostedNotYet)
 }
 
 // SettingsPhoneRelayStatus says "Status"
@@ -78907,13 +78936,13 @@ func (msgs Messages) MediaSourceNoHTTP() string { return msgs.text(textMediaSour
 // SettingsSectionPlus says "Membership"
 // in the language the app shows under cx.
 //
-// Title of the Membership settings section, in the settings sidebar and over its page: the EveryAPI account and its Kando Plus plan.
+// Title of the Membership settings section, in the settings sidebar and over its page: the Kando account and its Kando Plus plan.
 func SettingsSectionPlus(cx *core.Scope) string { return For(cx).SettingsSectionPlus() }
 
 // SettingsSectionPlus is the package's SettingsSectionPlus in the language of msgs.
 func (msgs Messages) SettingsSectionPlus() string { return msgs.text(textSettingsSectionPlus) }
 
-// SettingsKeywordsPlus says "Kando Plus plan subscription EveryAPI account balance top up AI allowance hosted storage relay price"
+// SettingsKeywordsPlus says "Kando Plus plan subscription Kando account Google sign in AI allowance hosted storage relay price"
 // in the language the app shows under cx.
 //
 // Search keywords of the Membership settings section, separated by spaces, besides its title. Not shown.
@@ -78925,25 +78954,311 @@ func (msgs Messages) SettingsKeywordsPlus() string { return msgs.text(textSettin
 // PlusName says "Kando Plus"
 // in the language the app shows under cx.
 //
-// Name of Kando's paid plan, sold through EveryAPI; a heading and row title in Settings › Membership and a row title on the AI Service page. Keep it as a name.
+// Name of Kando's paid plan, sold by Kando Cloud, Kando's own backend; a heading and row title in Settings › Membership. Keep it as a name.
 func PlusName(cx *core.Scope) string { return For(cx).PlusName() }
 
 // PlusName is the package's PlusName in the language of msgs.
 func (msgs Messages) PlusName() string { return msgs.text(textPlusName) }
 
+// PlusKandoAccount says "Kando Account"
+// in the language the app shows under cx.
+//
+// Row title of the account card in Settings › Membership: the user's Kando account, signed in with Google through Kando Cloud, Kando's own backend.
+func PlusKandoAccount(cx *core.Scope) string { return For(cx).PlusKandoAccount() }
+
+// PlusKandoAccount is the package's PlusKandoAccount in the language of msgs.
+func (msgs Messages) PlusKandoAccount() string { return msgs.text(textPlusKandoAccount) }
+
+// PlusSignIn says "Sign In with Google"
+// in the language the app shows under cx.
+//
+// Button of the account row in Settings › Membership while signed out: opens Google's sign-in for the Kando account in the browser.
+func PlusSignIn(cx *core.Scope) string { return For(cx).PlusSignIn() }
+
+// PlusSignIn is the package's PlusSignIn in the language of msgs.
+func (msgs Messages) PlusSignIn() string { return msgs.text(textPlusSignIn) }
+
+// PlusCancelSignIn says "Cancel"
+// in the language the app shows under cx.
+//
+// Button of the account row in Settings › Membership while the sign-in waits for the browser: stops it.
+func PlusCancelSignIn(cx *core.Scope) string { return For(cx).PlusCancelSignIn() }
+
+// PlusCancelSignIn is the package's PlusCancelSignIn in the language of msgs.
+func (msgs Messages) PlusCancelSignIn() string { return msgs.text(textPlusCancelSignIn) }
+
+// PlusSignOut says "Sign Out"
+// in the language the app shows under cx.
+//
+// Button of the account row in Settings › Membership while signed in: signs out of the Kando account on this computer.
+func PlusSignOut(cx *core.Scope) string { return For(cx).PlusSignOut() }
+
+// PlusSignOut is the package's PlusSignOut in the language of msgs.
+func (msgs Messages) PlusSignOut() string { return msgs.text(textPlusSignOut) }
+
+// PlusSignedOutNote says "Sign in to subscribe to Kando Plus and see your membership."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership while signed out.
+func PlusSignedOutNote(cx *core.Scope) string { return For(cx).PlusSignedOutNote() }
+
+// PlusSignedOutNote is the package's PlusSignedOutNote in the language of msgs.
+func (msgs Messages) PlusSignedOutNote() string { return msgs.text(textPlusSignedOutNote) }
+
+// PlusSigningIn says "Finish signing in in your browser…"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership while the sign-in waits for the user in the browser.
+func PlusSigningIn(cx *core.Scope) string { return For(cx).PlusSigningIn() }
+
+// PlusSigningIn is the package's PlusSigningIn in the language of msgs.
+func (msgs Messages) PlusSigningIn() string { return msgs.text(textPlusSigningIn) }
+
+// PlusAccountLoading says "Checking your sign-in…"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership at startup, while the sign-in is read from the system's secure store.
+func PlusAccountLoading(cx *core.Scope) string { return For(cx).PlusAccountLoading() }
+
+// PlusAccountLoading is the package's PlusAccountLoading in the language of msgs.
+func (msgs Messages) PlusAccountLoading() string { return msgs.text(textPlusAccountLoading) }
+
+// PlusAccountNameEmail says "{name} · {email}"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership while signed in: the account's name and email address.
+func PlusAccountNameEmail(cx *core.Scope, name string, email string) string {
+	return For(cx).PlusAccountNameEmail(name, email)
+}
+
+// PlusAccountNameEmail is the package's PlusAccountNameEmail in the language of msgs.
+func (msgs Messages) PlusAccountNameEmail(name string, email string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAccountNameEmail(name, email))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusAccountNameEmail; f != nil {
+			return f(name, email)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(name) + " · " + msgs.arg(email)
+		case "ja":
+			return name + " · " + email
+		case "ko":
+			return name + " · " + email
+		case "zh-Hans":
+			return name + " · " + email
+		case "zh-Hant":
+			return name + " · " + email
+		}
+	}
+}
+
+// PlusAccountSignedIn says "Signed in"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership while signed in and Kando Cloud has not said the name or email yet.
+func PlusAccountSignedIn(cx *core.Scope) string { return For(cx).PlusAccountSignedIn() }
+
+// PlusAccountSignedIn is the package's PlusAccountSignedIn in the language of msgs.
+func (msgs Messages) PlusAccountSignedIn() string { return msgs.text(textPlusAccountSignedIn) }
+
+// PlusAccountNotSaved says "Signed in, but the sign-in couldn't be saved. You may need to sign in again after restarting Kando."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when a renewed sign-in could not be written to the secure store.
+func PlusAccountNotSaved(cx *core.Scope) string { return For(cx).PlusAccountNotSaved() }
+
+// PlusAccountNotSaved is the package's PlusAccountNotSaved in the language of msgs.
+func (msgs Messages) PlusAccountNotSaved() string { return msgs.text(textPlusAccountNotSaved) }
+
+// PlusSignInMissing says "Your sign-in wasn't found on this computer. Sign in again."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when the settings say Kando is signed in but the sign-in is not in the system's secure store.
+func PlusSignInMissing(cx *core.Scope) string { return For(cx).PlusSignInMissing() }
+
+// PlusSignInMissing is the package's PlusSignInMissing in the language of msgs.
+func (msgs Messages) PlusSignInMissing() string { return msgs.text(textPlusSignInMissing) }
+
+// PlusSignInBrowser says "The browser didn't open. Check your default browser and try again."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when no app opened the sign-in page.
+func PlusSignInBrowser(cx *core.Scope) string { return For(cx).PlusSignInBrowser() }
+
+// PlusSignInBrowser is the package's PlusSignInBrowser in the language of msgs.
+func (msgs Messages) PlusSignInBrowser() string { return msgs.text(textPlusSignInBrowser) }
+
+// PlusSignInDenied says "Sign-in was canceled in the browser."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when the user declined the sign-in on the browser page.
+func PlusSignInDenied(cx *core.Scope) string { return For(cx).PlusSignInDenied() }
+
+// PlusSignInDenied is the package's PlusSignInDenied in the language of msgs.
+func (msgs Messages) PlusSignInDenied() string { return msgs.text(textPlusSignInDenied) }
+
+// PlusSignInTimedOut says "Sign-in took too long. Try again."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when the browser did not come back within 10 minutes.
+func PlusSignInTimedOut(cx *core.Scope) string { return For(cx).PlusSignInTimedOut() }
+
+// PlusSignInTimedOut is the package's PlusSignInTimedOut in the language of msgs.
+func (msgs Messages) PlusSignInTimedOut() string { return msgs.text(textPlusSignInTimedOut) }
+
+// PlusSignInEnded says "Your sign-in expired or was revoked. Sign in again."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership after Kando Cloud stopped accepting the sign-in, which signed Kando out.
+func PlusSignInEnded(cx *core.Scope) string { return For(cx).PlusSignInEnded() }
+
+// PlusSignInEnded is the package's PlusSignInEnded in the language of msgs.
+func (msgs Messages) PlusSignInEnded() string { return msgs.text(textPlusSignInEnded) }
+
+// PlusSignInFailed says "Couldn't sign in. Try again."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when the sign-in failed for any other reason.
+func PlusSignInFailed(cx *core.Scope) string { return For(cx).PlusSignInFailed() }
+
+// PlusSignInFailed is the package's PlusSignInFailed in the language of msgs.
+func (msgs Messages) PlusSignInFailed() string { return msgs.text(textPlusSignInFailed) }
+
+// PlusPay says "Pay…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership while the next period's payment is due: opens the payment page in the browser.
+func PlusPay(cx *core.Scope) string { return For(cx).PlusPay() }
+
+// PlusPay is the package's PlusPay in the language of msgs.
+func (msgs Messages) PlusPay() string { return msgs.text(textPlusPay) }
+
+// PlusPayDue says "Active · Pay before {date, date, medium} to keep it"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership while the next period's payment is due: the plan ends on that day unless it is paid.
+func PlusPayDue(cx *core.Scope, date time.Time) string { return For(cx).PlusPayDue(date) }
+
+// PlusPayDue is the package's PlusPayDue in the language of msgs.
+func (msgs Messages) PlusPayDue(date time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusPayDue(date))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusPayDue; f != nil {
+			return f(msgs.hc, date)
+		}
+		switch lang {
+		case "", "en":
+			return "Active · Pay before " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle})) + " to keep it"
+		case "ja":
+			return "有効 · 継続するには " + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " までにお支払いください"
+		case "ko":
+			return "사용 중 · 계속 이용하려면 " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 전에 결제하세요"
+		case "zh-Hans":
+			return "有效 · 请在 " + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 前付款以继续使用"
+		case "zh-Hant":
+			return "有效 · 請在 " + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 前付款以繼續使用"
+		}
+	}
+}
+
+// PlusPayDueUndated says "Active · Payment due"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership while the next period's payment is due and Kando Cloud gave no end date.
+func PlusPayDueUndated(cx *core.Scope) string { return For(cx).PlusPayDueUndated() }
+
+// PlusPayDueUndated is the package's PlusPayDueUndated in the language of msgs.
+func (msgs Messages) PlusPayDueUndated() string { return msgs.text(textPlusPayDueUndated) }
+
+// PlusPastDue says "Active · Renewal payment failed. Ends on {date, date, medium}"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership when paying for the next period failed and the subscription will not renew: the plan ends on that day.
+func PlusPastDue(cx *core.Scope, date time.Time) string { return For(cx).PlusPastDue(date) }
+
+// PlusPastDue is the package's PlusPastDue in the language of msgs.
+func (msgs Messages) PlusPastDue(date time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusPastDue(date))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusPastDue; f != nil {
+			return f(msgs.hc, date)
+		}
+		switch lang {
+		case "", "en":
+			return "Active · Renewal payment failed. Ends on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle}))
+		case "ja":
+			return "有効 · 更新の支払いに失敗しました。" + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " に終了します"
+		case "ko":
+			return "사용 중 · 갱신 결제에 실패했습니다. " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 종료됩니다"
+		case "zh-Hans":
+			return "有效 · 续订付款失败，将于 " + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 到期"
+		case "zh-Hant":
+			return "有效 · 續訂付款失敗，將於 " + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 到期"
+		}
+	}
+}
+
+// PlusAllowanceUsedResets says "{used} of {total} used · Resets on {date, date, medium}"
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row: amounts in US dollars, and the day the allowance resets.
+func PlusAllowanceUsedResets(cx *core.Scope, used string, total string, date time.Time) string {
+	return For(cx).PlusAllowanceUsedResets(used, total, date)
+}
+
+// PlusAllowanceUsedResets is the package's PlusAllowanceUsedResets in the language of msgs.
+func (msgs Messages) PlusAllowanceUsedResets(used string, total string, date time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAllowanceUsedResets(used, total, date))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusAllowanceUsedResets; f != nil {
+			return f(msgs.hc, used, total, date)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(used) + " of " + msgs.arg(total) + " used · Resets on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle}))
+		case "ja":
+			return total + " 中 " + used + " 使用 · " + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " にリセット"
+		case "ko":
+			return total + " 중 " + used + " 사용 · " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 초기화"
+		case "zh-Hans":
+			return "已用 " + used + "，共 " + total + " · " + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置"
+		case "zh-Hant":
+			return "已用 " + used + "，共 " + total + " · " + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置"
+		}
+	}
+}
+
+// PlusNotOnSale says "Kando Plus isn't open for subscription yet."
+// in the language the app shows under cx.
+//
+// Footnote under the Kando Plus card while the account has no Kando Plus and nothing is on sale yet.
+func PlusNotOnSale(cx *core.Scope) string { return For(cx).PlusNotOnSale() }
+
+// PlusNotOnSale is the package's PlusNotOnSale in the language of msgs.
+func (msgs Messages) PlusNotOnSale() string { return msgs.text(textPlusNotOnSale) }
+
 // PlusMenu says "Membership…"
 // in the language the app shows under cx.
 //
-// App menu item that opens Settings › Membership, where the EveryAPI account and Kando Plus are shown.
+// App menu item that opens Settings › Membership, where the Kando account and Kando Plus are shown.
 func PlusMenu(cx *core.Scope) string { return For(cx).PlusMenu() }
 
 // PlusMenu is the package's PlusMenu in the language of msgs.
 func (msgs Messages) PlusMenu() string { return msgs.text(textPlusMenu) }
 
-// PlusOffline says "Offline mode is on, so Kando doesn't connect to EveryAPI."
+// PlusOffline says "Offline mode is on, so Kando doesn't connect to Kando Cloud."
 // in the language the app shows under cx.
 //
-// Subtitle of the account row in Settings › Membership while offline mode is on: nothing is asked of EveryAPI and nothing it said before is shown.
+// Subtitle of the account row in Settings › Membership while offline mode is on: nothing is asked of Kando Cloud, Kando's own backend, and nothing it said before is shown.
 func PlusOffline(cx *core.Scope) string { return For(cx).PlusOffline() }
 
 // PlusOffline is the package's PlusOffline in the language of msgs.
@@ -78958,243 +79273,90 @@ func PlusOpenPrivacy(cx *core.Scope) string { return For(cx).PlusOpenPrivacy() }
 // PlusOpenPrivacy is the package's PlusOpenPrivacy in the language of msgs.
 func (msgs Messages) PlusOpenPrivacy() string { return msgs.text(textPlusOpenPrivacy) }
 
-// PlusUsingKey says "Using the API Key entered in AI Service"
+// EveryAPISwitchToSignIn says "Sign In with Kando Instead"
 // in the language the app shows under cx.
 //
-// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page rather than its own sign-in. AI Service is a settings page.
-func PlusUsingKey(cx *core.Scope) string { return For(cx).PlusUsingKey() }
+// Button on the account row on the AI Service page while the AI service pays with an API Key or the everyapi command line's sign-in: asks to confirm, then signs in to EveryAPI inside Kando, after which the saved API Key is removed.
+func EveryAPISwitchToSignIn(cx *core.Scope) string { return For(cx).EveryAPISwitchToSignIn() }
 
-// PlusUsingKey is the package's PlusUsingKey in the language of msgs.
-func (msgs Messages) PlusUsingKey() string { return msgs.text(textPlusUsingKey) }
+// EveryAPISwitchToSignIn is the package's EveryAPISwitchToSignIn in the language of msgs.
+func (msgs Messages) EveryAPISwitchToSignIn() string { return msgs.text(textEveryAPISwitchToSignIn) }
 
-// PlusUsingCLI says "Using the sign-in of the everyapi command line"
+// EveryAPISwitchTitle says "Sign in to EveryAPI with Kando instead?"
 // in the language the app shows under cx.
 //
-// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in.
-func PlusUsingCLI(cx *core.Scope) string { return For(cx).PlusUsingCLI() }
+// Title of the dialog that confirms Sign In with Kando Instead on the AI Service page.
+func EveryAPISwitchTitle(cx *core.Scope) string { return For(cx).EveryAPISwitchTitle() }
 
-// PlusUsingCLI is the package's PlusUsingCLI in the language of msgs.
-func (msgs Messages) PlusUsingCLI() string { return msgs.text(textPlusUsingCLI) }
+// EveryAPISwitchTitle is the package's EveryAPISwitchTitle in the language of msgs.
+func (msgs Messages) EveryAPISwitchTitle() string { return msgs.text(textEveryAPISwitchTitle) }
 
-// PlusUsingEnv says "Using a key from an environment variable, which Kando can't change"
-// in the language the app shows under cx.
-//
-// Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable.
-func PlusUsingEnv(cx *core.Scope) string { return For(cx).PlusUsingEnv() }
-
-// PlusUsingEnv is the package's PlusUsingEnv in the language of msgs.
-func (msgs Messages) PlusUsingEnv() string { return msgs.text(textPlusUsingEnv) }
-
-// PlusUsingKeyBalance says "Using the API Key entered in AI Service · Balance {balance}"
-// in the language the app shows under cx.
-//
-// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page, once EveryAPI said what that key's account has left. AI Service is a settings page.
-func PlusUsingKeyBalance(cx *core.Scope, balance string) string {
-	return For(cx).PlusUsingKeyBalance(balance)
-}
-
-// PlusUsingKeyBalance is the package's PlusUsingKeyBalance in the language of msgs.
-func (msgs Messages) PlusUsingKeyBalance(balance string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusUsingKeyBalance(balance))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusUsingKeyBalance; f != nil {
-			return f(balance)
-		}
-		switch lang {
-		case "", "en":
-			return "Using the API Key entered in AI Service · Balance " + msgs.arg(balance)
-		case "ja":
-			return "「AI サービス」で入力した API Key を使用中 · 残高 " + balance
-		case "ko":
-			return "“AI 서비스”에 입력한 API Key 사용 중 · 잔액 " + balance
-		case "zh-Hans":
-			return "使用在「AI 服务」里填写的 API Key · 余额 " + balance
-		case "zh-Hant":
-			return "使用在「AI 服務」裡填寫的 API Key · 餘額 " + balance
-		}
-	}
-}
-
-// PlusUsingCLIBalance says "Using the sign-in of the everyapi command line · Balance {balance}"
-// in the language the app shows under cx.
-//
-// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in, once EveryAPI said what that account has left.
-func PlusUsingCLIBalance(cx *core.Scope, balance string) string {
-	return For(cx).PlusUsingCLIBalance(balance)
-}
-
-// PlusUsingCLIBalance is the package's PlusUsingCLIBalance in the language of msgs.
-func (msgs Messages) PlusUsingCLIBalance(balance string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusUsingCLIBalance(balance))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusUsingCLIBalance; f != nil {
-			return f(balance)
-		}
-		switch lang {
-		case "", "en":
-			return "Using the sign-in of the everyapi command line · Balance " + msgs.arg(balance)
-		case "ja":
-			return "everyapi コマンドラインのサインインを使用中 · 残高 " + balance
-		case "ko":
-			return "everyapi 명령줄의 로그인 사용 중 · 잔액 " + balance
-		case "zh-Hans":
-			return "使用 everyapi 命令行的登录 · 余额 " + balance
-		case "zh-Hant":
-			return "使用 everyapi 命令列的登入 · 餘額 " + balance
-		}
-	}
-}
-
-// PlusUsingEnvBalance says "Using a key from an environment variable, which Kando can't change · Balance {balance}"
-// in the language the app shows under cx.
-//
-// Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable, once EveryAPI said what that key's account has left.
-func PlusUsingEnvBalance(cx *core.Scope, balance string) string {
-	return For(cx).PlusUsingEnvBalance(balance)
-}
-
-// PlusUsingEnvBalance is the package's PlusUsingEnvBalance in the language of msgs.
-func (msgs Messages) PlusUsingEnvBalance(balance string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusUsingEnvBalance(balance))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusUsingEnvBalance; f != nil {
-			return f(balance)
-		}
-		switch lang {
-		case "", "en":
-			return "Using a key from an environment variable, which Kando can't change · Balance " + msgs.arg(balance)
-		case "ja":
-			return "環境変数のキーを使用中（Kando からは変更できません） · 残高 " + balance
-		case "ko":
-			return "환경 변수의 키 사용 중(Kando에서 변경할 수 없음) · 잔액 " + balance
-		case "zh-Hans":
-			return "使用环境变量里的 key，看懂无法更改 · 余额 " + balance
-		case "zh-Hant":
-			return "使用環境變數裡的 key，看懂無法更改 · 餘額 " + balance
-		}
-	}
-}
-
-// PlusSwitchToSignIn says "Sign In with Kando Instead"
-// in the language the app shows under cx.
-//
-// Button on the account row in Settings › Membership while the AI service pays with an API Key or the everyapi command line's sign-in: asks to confirm, then signs in to EveryAPI inside Kando, after which the saved API Key is removed.
-func PlusSwitchToSignIn(cx *core.Scope) string { return For(cx).PlusSwitchToSignIn() }
-
-// PlusSwitchToSignIn is the package's PlusSwitchToSignIn in the language of msgs.
-func (msgs Messages) PlusSwitchToSignIn() string { return msgs.text(textPlusSwitchToSignIn) }
-
-// PlusSwitchTitle says "Sign in to EveryAPI with Kando instead?"
-// in the language the app shows under cx.
-//
-// Title of the dialog that confirms Sign In with Kando Instead in Settings › Membership.
-func PlusSwitchTitle(cx *core.Scope) string { return For(cx).PlusSwitchTitle() }
-
-// PlusSwitchTitle is the package's PlusSwitchTitle in the language of msgs.
-func (msgs Messages) PlusSwitchTitle() string { return msgs.text(textPlusSwitchTitle) }
-
-// PlusSwitchKeyMessage says "Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."
+// EveryAPISwitchKeyMessage says "Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."
 // in the language the app shows under cx.
 //
 // Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with an API Key typed in Kando: the saved key is deleted only after the sign-in succeeds, it stays valid at EveryAPI, and each computer may hold only one key from Kando's sign-in.
-func PlusSwitchKeyMessage(cx *core.Scope) string { return For(cx).PlusSwitchKeyMessage() }
+func EveryAPISwitchKeyMessage(cx *core.Scope) string { return For(cx).EveryAPISwitchKeyMessage() }
 
-// PlusSwitchKeyMessage is the package's PlusSwitchKeyMessage in the language of msgs.
-func (msgs Messages) PlusSwitchKeyMessage() string { return msgs.text(textPlusSwitchKeyMessage) }
+// EveryAPISwitchKeyMessage is the package's EveryAPISwitchKeyMessage in the language of msgs.
+func (msgs Messages) EveryAPISwitchKeyMessage() string {
+	return msgs.text(textEveryAPISwitchKeyMessage)
+}
 
-// PlusSwitchCLIMessage says "Kando will translate with its own sign-in instead of the everyapi command line's. Signing in uses this computer's one EveryAPI key slot."
+// EveryAPISwitchCLIMessage says "Kando will translate with its own sign-in instead of the everyapi command line's. Signing in uses this computer's one EveryAPI key slot."
 // in the language the app shows under cx.
 //
 // Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with the everyapi command-line program's sign-in: each computer may hold only one key from Kando's sign-in.
-func PlusSwitchCLIMessage(cx *core.Scope) string { return For(cx).PlusSwitchCLIMessage() }
+func EveryAPISwitchCLIMessage(cx *core.Scope) string { return For(cx).EveryAPISwitchCLIMessage() }
 
-// PlusSwitchCLIMessage is the package's PlusSwitchCLIMessage in the language of msgs.
-func (msgs Messages) PlusSwitchCLIMessage() string { return msgs.text(textPlusSwitchCLIMessage) }
+// EveryAPISwitchCLIMessage is the package's EveryAPISwitchCLIMessage in the language of msgs.
+func (msgs Messages) EveryAPISwitchCLIMessage() string {
+	return msgs.text(textEveryAPISwitchCLIMessage)
+}
 
-// PlusSwitchSignedInMessage says "Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."
+// EveryAPISwitchSignedInMessage says "Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."
 // in the language the app shows under cx.
 //
 // Body of the dialog that confirms Sign In with Kando Instead when Kando is already signed in to EveryAPI but an API Key typed in Kando comes first: the saved key is deleted now and stays valid at EveryAPI.
-func PlusSwitchSignedInMessage(cx *core.Scope) string { return For(cx).PlusSwitchSignedInMessage() }
-
-// PlusSwitchSignedInMessage is the package's PlusSwitchSignedInMessage in the language of msgs.
-func (msgs Messages) PlusSwitchSignedInMessage() string {
-	return msgs.text(textPlusSwitchSignedInMessage)
+func EveryAPISwitchSignedInMessage(cx *core.Scope) string {
+	return For(cx).EveryAPISwitchSignedInMessage()
 }
 
-// PlusSwitchCancel says "Cancel"
+// EveryAPISwitchSignedInMessage is the package's EveryAPISwitchSignedInMessage in the language of msgs.
+func (msgs Messages) EveryAPISwitchSignedInMessage() string {
+	return msgs.text(textEveryAPISwitchSignedInMessage)
+}
+
+// EveryAPISwitchCancel says "Cancel"
 // in the language the app shows under cx.
 //
 // Button of the dialog that confirms Sign In with Kando Instead: changes nothing.
-func PlusSwitchCancel(cx *core.Scope) string { return For(cx).PlusSwitchCancel() }
+func EveryAPISwitchCancel(cx *core.Scope) string { return For(cx).EveryAPISwitchCancel() }
 
-// PlusSwitchCancel is the package's PlusSwitchCancel in the language of msgs.
-func (msgs Messages) PlusSwitchCancel() string { return msgs.text(textPlusSwitchCancel) }
+// EveryAPISwitchCancel is the package's EveryAPISwitchCancel in the language of msgs.
+func (msgs Messages) EveryAPISwitchCancel() string { return msgs.text(textEveryAPISwitchCancel) }
 
-// PlusSwitchContinue says "Continue"
+// EveryAPISwitchContinue says "Continue"
 // in the language the app shows under cx.
 //
 // Button of the dialog that confirms Sign In with Kando Instead: signs in, or, when already signed in, removes the saved API Key.
-func PlusSwitchContinue(cx *core.Scope) string { return For(cx).PlusSwitchContinue() }
+func EveryAPISwitchContinue(cx *core.Scope) string { return For(cx).EveryAPISwitchContinue() }
 
-// PlusSwitchContinue is the package's PlusSwitchContinue in the language of msgs.
-func (msgs Messages) PlusSwitchContinue() string { return msgs.text(textPlusSwitchContinue) }
+// EveryAPISwitchContinue is the package's EveryAPISwitchContinue in the language of msgs.
+func (msgs Messages) EveryAPISwitchContinue() string { return msgs.text(textEveryAPISwitchContinue) }
 
-// PlusKeyUsageNote says "This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
+// PlusUsageNote says "Kando Cloud records how much of the Kando Plus AI allowance and hosted storage you use."
 // in the language the app shows under cx.
 //
-// Footnote under the account card in Settings › Membership when the AI service pays with an API Key or the everyapi command line rather than Kando's own sign-in: requests with that key are paid from the wallet, not the plan's allowance; then what usage EveryAPI keeps on its servers for the plan.
-func PlusKeyUsageNote(cx *core.Scope) string { return For(cx).PlusKeyUsageNote() }
-
-// PlusKeyUsageNote is the package's PlusKeyUsageNote in the language of msgs.
-func (msgs Messages) PlusKeyUsageNote() string { return msgs.text(textPlusKeyUsageNote) }
-
-// PlusUsageNote says "EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
-// in the language the app shows under cx.
-//
-// Footnote under the account card in Settings › Membership: what usage EveryAPI keeps on its servers for the plan.
+// Footnote under the account card in Settings › Membership: what usage Kando Cloud, Kando's own backend, keeps on its servers for the plan.
 func PlusUsageNote(cx *core.Scope) string { return For(cx).PlusUsageNote() }
 
 // PlusUsageNote is the package's PlusUsageNote in the language of msgs.
 func (msgs Messages) PlusUsageNote() string { return msgs.text(textPlusUsageNote) }
 
-// PlusAIService says "AI service"
-// in the language the app shows under cx.
-//
-// Row title in Settings › Membership while the AI service in use is not EveryAPI.
-func PlusAIService(cx *core.Scope) string { return For(cx).PlusAIService() }
-
-// PlusAIService is the package's PlusAIService in the language of msgs.
-func (msgs Messages) PlusAIService() string { return msgs.text(textPlusAIService) }
-
-// PlusOtherService says "Not EveryAPI, so the Kando Plus AI allowance isn't used"
-// in the language the app shows under cx.
-//
-// Subtitle of the AI service row in Settings › Membership: the AI service in use is another one, and the plan's allowance only applies to EveryAPI.
-func PlusOtherService(cx *core.Scope) string { return For(cx).PlusOtherService() }
-
-// PlusOtherService is the package's PlusOtherService in the language of msgs.
-func (msgs Messages) PlusOtherService() string { return msgs.text(textPlusOtherService) }
-
-// PlusOpenAI says "AI Service…"
-// in the language the app shows under cx.
-//
-// Button of the AI service row in Settings › Membership: opens the AI Service settings page.
-func PlusOpenAI(cx *core.Scope) string { return For(cx).PlusOpenAI() }
-
-// PlusOpenAI is the package's PlusOpenAI in the language of msgs.
-func (msgs Messages) PlusOpenAI() string { return msgs.text(textPlusOpenAI) }
-
 // PlusChecking says "Checking…"
 // in the language the app shows under cx.
 //
-// Subtitle of the Kando Plus row in Settings › Membership while Kando asks EveryAPI about the plan for the first time.
+// Subtitle of the Kando Plus row in Settings › Membership while Kando asks Kando Cloud about the plan for the first time.
 func PlusChecking(cx *core.Scope) string { return For(cx).PlusChecking() }
 
 // PlusChecking is the package's PlusChecking in the language of msgs.
@@ -79203,7 +79365,7 @@ func (msgs Messages) PlusChecking() string { return msgs.text(textPlusChecking) 
 // PlusCheckFailed says "Couldn't check Kando Plus"
 // in the language the app shows under cx.
 //
-// Subtitle of the Kando Plus row in Settings › Membership when asking EveryAPI about the plan failed and nothing is known; a Retry button follows.
+// Subtitle of the Kando Plus row in Settings › Membership when asking Kando Cloud about the plan failed and nothing is known; a Retry button follows.
 func PlusCheckFailed(cx *core.Scope) string { return For(cx).PlusCheckFailed() }
 
 // PlusCheckFailed is the package's PlusCheckFailed in the language of msgs.
@@ -79242,7 +79404,7 @@ func (msgs Messages) PlusStale(when time.Time) string {
 // PlusRetry says "Retry"
 // in the language the app shows under cx.
 //
-// Button of the Kando Plus row in Settings › Membership after asking EveryAPI failed: asks again.
+// Button of the Kando Plus row in Settings › Membership after asking Kando Cloud failed: asks again.
 func PlusRetry(cx *core.Scope) string { return For(cx).PlusRetry() }
 
 // PlusRetry is the package's PlusRetry in the language of msgs.
@@ -79260,7 +79422,7 @@ func (msgs Messages) PlusFree() string { return msgs.text(textPlusFree) }
 // PlusActive says "Active"
 // in the language the app shows under cx.
 //
-// Subtitle of the Kando Plus row in Settings › Membership: the account has Kando Plus and EveryAPI gave no date.
+// Subtitle of the Kando Plus row in Settings › Membership: the account has Kando Plus and Kando Cloud gave no date.
 func PlusActive(cx *core.Scope) string { return For(cx).PlusActive() }
 
 // PlusActive is the package's PlusActive in the language of msgs.
@@ -79329,7 +79491,7 @@ func (msgs Messages) PlusExpires(date time.Time) string {
 // PlusGrace says "Kando Plus has ended. Hosted storage is read-only until {until, date, medium} and is deleted on {deleted, date, medium}."
 // in the language the app shows under cx.
 //
-// Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended: what the hosted storage keeps can be read and deleted until the first day, and EveryAPI deletes it on the second.
+// Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended: what the hosted storage keeps can be read and deleted until the first day, and Kando Cloud deletes it on the second.
 func PlusGrace(cx *core.Scope, until time.Time, deleted time.Time) string {
 	return For(cx).PlusGrace(until, deleted)
 }
@@ -79361,7 +79523,7 @@ func (msgs Messages) PlusGrace(until time.Time, deleted time.Time) string {
 // PlusGraceNoDelete says "Kando Plus has ended. Hosted storage is read-only until {until, date, medium}."
 // in the language the app shows under cx.
 //
-// Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended, when EveryAPI gave no deletion date.
+// Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended, when Kando Cloud gave no deletion date.
 func PlusGraceNoDelete(cx *core.Scope, until time.Time) string {
 	return For(cx).PlusGraceNoDelete(until)
 }
@@ -79390,7 +79552,7 @@ func (msgs Messages) PlusGraceNoDelete(until time.Time) string {
 	}
 }
 
-// PlusEnded says "Kando Plus has ended. AI is paid from your wallet, and Phone Sync uses your own storage or the local network."
+// PlusEnded says "Kando Plus has ended. Phone Sync uses your own storage or the local network."
 // in the language the app shows under cx.
 //
 // Subtitle of the Kando Plus row in Settings › Membership once the plan and its grace period ended: what Kando falls back to.
@@ -79402,7 +79564,7 @@ func (msgs Messages) PlusEnded() string { return msgs.text(textPlusEnded) }
 // PlusPurchase says "Get Kando Plus…"
 // in the language the app shows under cx.
 //
-// Button of the Kando Plus row in Settings › Membership when EveryAPI gave no price: opens EveryAPI's page where the plan is bought, in the browser.
+// Button of the Kando Plus row in Settings › Membership when the price can't be shown: opens the Kando account site, where the plan is subscribed to, in the browser.
 func PlusPurchase(cx *core.Scope) string { return For(cx).PlusPurchase() }
 
 // PlusPurchase is the package's PlusPurchase in the language of msgs.
@@ -79411,7 +79573,7 @@ func (msgs Messages) PlusPurchase() string { return msgs.text(textPlusPurchase) 
 // PlusPurchasePrice says "{period, select, year {Get Kando Plus ({price}/year)…} other {Get Kando Plus ({price}/month)…}}"
 // in the language the app shows under cx.
 //
-// Button of the Kando Plus row in Settings › Membership: opens EveryAPI's page where the plan is bought, in the browser. price is the price EveryAPI shows, period how often it renews.
+// Button of the Kando Plus row in Settings › Membership: opens the Kando account site, where the plan is subscribed to, in the browser. price is the price Kando Cloud gives, period how often it renews.
 func PlusPurchasePrice(cx *core.Scope, price string, period string) string {
 	return For(cx).PlusPurchasePrice(price, period)
 }
@@ -79498,7 +79660,7 @@ func (msgs Messages) PlusPurchasePrice(price string, period string) string {
 // PlusPurchaseAgain says "Get Kando Plus Again…"
 // in the language the app shows under cx.
 //
-// Button of the Kando Plus row in Settings › Membership after the plan ended: opens EveryAPI's page where it is bought again, in the browser.
+// Button of the Kando Plus row in Settings › Membership after the plan ended: opens the Kando account site, where it is subscribed to again, in the browser.
 func PlusPurchaseAgain(cx *core.Scope) string { return For(cx).PlusPurchaseAgain() }
 
 // PlusPurchaseAgain is the package's PlusPurchaseAgain in the language of msgs.
@@ -79507,7 +79669,7 @@ func (msgs Messages) PlusPurchaseAgain() string { return msgs.text(textPlusPurch
 // PlusManage says "Manage…"
 // in the language the app shows under cx.
 //
-// Button of the Kando Plus row in Settings › Membership while the plan is active: opens EveryAPI's page where it is managed or canceled, in the browser.
+// Button of the Kando Plus row in Settings › Membership while the plan is active: opens the Kando account site's page where it is managed or canceled, in the browser.
 func PlusManage(cx *core.Scope) string { return For(cx).PlusManage() }
 
 // PlusManage is the package's PlusManage in the language of msgs.
@@ -79516,7 +79678,7 @@ func (msgs Messages) PlusManage() string { return msgs.text(textPlusManage) }
 // PlusOpenFailed says "The browser didn't open. Go to {url}."
 // in the language the app shows under cx.
 //
-// Library message bar when a button of Settings › Membership could not open EveryAPI's page in the browser: its address.
+// Library message bar when a button of Settings › Membership could not open the Kando account site in the browser: its address.
 func PlusOpenFailed(cx *core.Scope, url string) string { return For(cx).PlusOpenFailed(url) }
 
 // PlusOpenFailed is the package's PlusOpenFailed in the language of msgs.
@@ -79584,51 +79746,10 @@ func (msgs Messages) PlusAllowanceUsed(used string, total string) string {
 	}
 }
 
-// PlusAllowanceUsedRollover says "{used} of {total} used; {rollover} of it rolled over from last period"
+// PlusAllowanceExhausted says "This period's allowance is used up. It resets on {date, date, medium}."
 // in the language the app shows under cx.
 //
-// Subtitle of the AI allowance row when part of the total carried over from the previous period: amounts in US dollars.
-func PlusAllowanceUsedRollover(cx *core.Scope, used string, total string, rollover string) string {
-	return For(cx).PlusAllowanceUsedRollover(used, total, rollover)
-}
-
-// PlusAllowanceUsedRollover is the package's PlusAllowanceUsedRollover in the language of msgs.
-func (msgs Messages) PlusAllowanceUsedRollover(used string, total string, rollover string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAllowanceUsedRollover(used, total, rollover))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusAllowanceUsedRollover; f != nil {
-			return f(used, total, rollover)
-		}
-		switch lang {
-		case "", "en":
-			return msgs.arg(used) + " of " + msgs.arg(total) + " used; " + msgs.arg(rollover) + " of it rolled over from last period"
-		case "ja":
-			return total + " 中 " + used + " 使用（うち " + rollover + " は前期から繰り越し）"
-		case "ko":
-			return total + " 중 " + used + " 사용(" + rollover + "은 지난 기간에서 이월)"
-		case "zh-Hans":
-			return "已用 " + used + "，共 " + total + "，其中 " + rollover + " 由上期结转"
-		case "zh-Hant":
-			return "已用 " + used + "，共 " + total + "，其中 " + rollover + " 由上期結轉"
-		}
-	}
-}
-
-// PlusAllowanceUnlimited says "No AI limit this period"
-// in the language the app shows under cx.
-//
-// Subtitle of the AI allowance row when the plan has no limit.
-func PlusAllowanceUnlimited(cx *core.Scope) string { return For(cx).PlusAllowanceUnlimited() }
-
-// PlusAllowanceUnlimited is the package's PlusAllowanceUnlimited in the language of msgs.
-func (msgs Messages) PlusAllowanceUnlimited() string { return msgs.text(textPlusAllowanceUnlimited) }
-
-// PlusAllowanceExhausted says "This period's allowance is used up. Until it resets on {date, date, medium}, AI is paid from your wallet."
-// in the language the app shows under cx.
-//
-// Subtitle of the AI allowance row when the allowance is used up: requests are paid from the EveryAPI wallet until the next period.
+// Subtitle of the AI allowance row when the allowance is used up, until the day it resets.
 func PlusAllowanceExhausted(cx *core.Scope, date time.Time) string {
 	return For(cx).PlusAllowanceExhausted(date)
 }
@@ -79644,23 +79765,23 @@ func (msgs Messages) PlusAllowanceExhausted(date time.Time) string {
 		}
 		switch lang {
 		case "", "en":
-			return "This period's allowance is used up. Until it resets on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle})) + ", AI is paid from your wallet."
+			return "This period's allowance is used up. It resets on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle})) + "."
 		case "ja":
-			return "今期の利用枠を使い切りました。" + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " にリセットされるまで、AI はウォレットから支払われます。"
+			return "今期の利用枠を使い切りました。" + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " にリセットされます。"
 		case "ko":
-			return "이번 기간 사용량을 모두 썼습니다. " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 초기화될 때까지 AI는 지갑에서 결제됩니다."
+			return "이번 기간 사용량을 모두 썼습니다. " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 초기화됩니다."
 		case "zh-Hans":
-			return "本期额度已用完，" + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置，在此之前从钱包扣费。"
+			return "本期额度已用完，" + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置。"
 		case "zh-Hant":
-			return "本期額度已用完，" + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置，在此之前從錢包扣費。"
+			return "本期額度已用完，" + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置。"
 		}
 	}
 }
 
-// PlusAllowanceExhaustedUndated says "This period's allowance is used up. Until it resets, AI is paid from your wallet."
+// PlusAllowanceExhaustedUndated says "This period's allowance is used up."
 // in the language the app shows under cx.
 //
-// Subtitle of the AI allowance row when the allowance is used up and EveryAPI gave no reset date.
+// Subtitle of the AI allowance row when the allowance is used up and Kando Cloud gave no reset date.
 func PlusAllowanceExhaustedUndated(cx *core.Scope) string {
 	return For(cx).PlusAllowanceExhaustedUndated()
 }
@@ -79833,226 +79954,6 @@ func (msgs Messages) PlusPerPeriod(amount string, period string) string {
 	}
 }
 
-// PlusPriceTaxIncluded says "{price}, tax included"
-// in the language the app shows under cx.
-//
-// The price value of the What Kando Plus Adds card when the price EveryAPI gives includes tax.
-func PlusPriceTaxIncluded(cx *core.Scope, price string) string {
-	return For(cx).PlusPriceTaxIncluded(price)
-}
-
-// PlusPriceTaxIncluded is the package's PlusPriceTaxIncluded in the language of msgs.
-func (msgs Messages) PlusPriceTaxIncluded(price string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusPriceTaxIncluded(price))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusPriceTaxIncluded; f != nil {
-			return f(price)
-		}
-		switch lang {
-		case "", "en":
-			return msgs.arg(price) + ", tax included"
-		case "ja":
-			return price + "（税込）"
-		case "ko":
-			return price + "(세금 포함)"
-		case "zh-Hans":
-			return price + "，含税"
-		case "zh-Hant":
-			return price + "，含稅"
-		}
-	}
-}
-
-// PlusLegal says "Seller and terms"
-// in the language the app shows under cx.
-//
-// Row title in the What Kando Plus Adds card: who sells the plan and how it renews, with links to the terms, the commercial disclosure and the refund policy.
-func PlusLegal(cx *core.Scope) string { return For(cx).PlusLegal() }
-
-// PlusLegal is the package's PlusLegal in the language of msgs.
-func (msgs Messages) PlusLegal() string { return msgs.text(textPlusLegal) }
-
-// PlusSoldByRenewal says "{period, select, year {Sold by {seller} · Renews every year until canceled} other {Sold by {seller} · Renews every month until canceled}}"
-// in the language the app shows under cx.
-//
-// Subtitle of the Seller and terms row when EveryAPI names the seller: the legal seller of the plan and how often it renews.
-func PlusSoldByRenewal(cx *core.Scope, seller string, period string) string {
-	return For(cx).PlusSoldByRenewal(seller, period)
-}
-
-// PlusSoldByRenewal is the package's PlusSoldByRenewal in the language of msgs.
-func (msgs Messages) PlusSoldByRenewal(seller string, period string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusSoldByRenewal(seller, period))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusSoldByRenewal; f != nil {
-			return f(seller, period)
-		}
-		switch lang {
-		case "", "en":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("Sold by ")
-				b.WriteString(msgs.arg(seller))
-				b.WriteString(" · Renews every year until canceled")
-			default:
-				b.WriteString("Sold by ")
-				b.WriteString(msgs.arg(seller))
-				b.WriteString(" · Renews every month until canceled")
-			}
-			return b.String()
-		case "ja":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("販売者：")
-				b.WriteString(seller)
-				b.WriteString(" · 解約するまで毎年自動更新")
-			default:
-				b.WriteString("販売者：")
-				b.WriteString(seller)
-				b.WriteString(" · 解約するまで毎月自動更新")
-			}
-			return b.String()
-		case "ko":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("판매자: ")
-				b.WriteString(seller)
-				b.WriteString(" · 해지할 때까지 매년 자동 갱신")
-			default:
-				b.WriteString("판매자: ")
-				b.WriteString(seller)
-				b.WriteString(" · 해지할 때까지 매월 자동 갱신")
-			}
-			return b.String()
-		case "zh-Hans":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("销售方：")
-				b.WriteString(seller)
-				b.WriteString(" · 每年自动续订，直到取消")
-			default:
-				b.WriteString("销售方：")
-				b.WriteString(seller)
-				b.WriteString(" · 每月自动续订，直到取消")
-			}
-			return b.String()
-		case "zh-Hant":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("銷售方：")
-				b.WriteString(seller)
-				b.WriteString(" · 每年自動續訂，直到取消")
-			default:
-				b.WriteString("銷售方：")
-				b.WriteString(seller)
-				b.WriteString(" · 每月自動續訂，直到取消")
-			}
-			return b.String()
-		}
-	}
-}
-
-// PlusRenewal says "{period, select, year {Renews every year until canceled} other {Renews every month until canceled}}"
-// in the language the app shows under cx.
-//
-// Part of the subtitle of the Seller and terms row: how often the plan renews.
-func PlusRenewal(cx *core.Scope, period string) string { return For(cx).PlusRenewal(period) }
-
-// PlusRenewal is the package's PlusRenewal in the language of msgs.
-func (msgs Messages) PlusRenewal(period string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusRenewal(period))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusRenewal; f != nil {
-			return f(period)
-		}
-		switch lang {
-		case "", "en":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("Renews every year until canceled")
-			default:
-				b.WriteString("Renews every month until canceled")
-			}
-			return b.String()
-		case "ja":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("解約するまで毎年自動更新")
-			default:
-				b.WriteString("解約するまで毎月自動更新")
-			}
-			return b.String()
-		case "ko":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("해지할 때까지 매년 자동 갱신")
-			default:
-				b.WriteString("해지할 때까지 매월 자동 갱신")
-			}
-			return b.String()
-		case "zh-Hans":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("每年自动续订，直到取消")
-			default:
-				b.WriteString("每月自动续订，直到取消")
-			}
-			return b.String()
-		case "zh-Hant":
-			var b strings.Builder
-			switch period {
-			case "year":
-				b.WriteString("每年自動續訂，直到取消")
-			default:
-				b.WriteString("每月自動續訂，直到取消")
-			}
-			return b.String()
-		}
-	}
-}
-
-// PlusTerms says "Terms"
-// in the language the app shows under cx.
-//
-// Link button of the Seller and terms row: opens the plan's terms in the browser.
-func PlusTerms(cx *core.Scope) string { return For(cx).PlusTerms() }
-
-// PlusTerms is the package's PlusTerms in the language of msgs.
-func (msgs Messages) PlusTerms() string { return msgs.text(textPlusTerms) }
-
-// PlusTokushoho says "Commercial Disclosure"
-// in the language the app shows under cx.
-//
-// Link button of the Seller and terms row: opens the disclosure Japan's Act on Specified Commercial Transactions requires, in the browser.
-func PlusTokushoho(cx *core.Scope) string { return For(cx).PlusTokushoho() }
-
-// PlusTokushoho is the package's PlusTokushoho in the language of msgs.
-func (msgs Messages) PlusTokushoho() string { return msgs.text(textPlusTokushoho) }
-
-// PlusRefund says "Refunds"
-// in the language the app shows under cx.
-//
-// Link button of the Seller and terms row: opens the refund policy in the browser.
-func PlusRefund(cx *core.Scope) string { return For(cx).PlusRefund() }
-
-// PlusRefund is the package's PlusRefund in the language of msgs.
-func (msgs Messages) PlusRefund() string { return msgs.text(textPlusRefund) }
-
 // PlusFreeNote says "Everything else in Kando is free. You can also use your own API key or a model on this computer."
 // in the language the app shows under cx.
 //
@@ -80061,74 +79962,6 @@ func PlusFreeNote(cx *core.Scope) string { return For(cx).PlusFreeNote() }
 
 // PlusFreeNote is the package's PlusFreeNote in the language of msgs.
 func (msgs Messages) PlusFreeNote() string { return msgs.text(textPlusFreeNote) }
-
-// PlusAISummaryLeft says "Active · {amount} left this period"
-// in the language the app shows under cx.
-//
-// Subtitle of the Kando Plus row on the AI Service page: what is left of this period's AI allowance, in US dollars.
-func PlusAISummaryLeft(cx *core.Scope, amount string) string {
-	return For(cx).PlusAISummaryLeft(amount)
-}
-
-// PlusAISummaryLeft is the package's PlusAISummaryLeft in the language of msgs.
-func (msgs Messages) PlusAISummaryLeft(amount string) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAISummaryLeft(amount))
-	}
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusAISummaryLeft; f != nil {
-			return f(amount)
-		}
-		switch lang {
-		case "", "en":
-			return "Active · " + msgs.arg(amount) + " left this period"
-		case "ja":
-			return "有効 · 今期の残り " + amount
-		case "ko":
-			return "사용 중 · 이번 기간 " + amount + " 남음"
-		case "zh-Hans":
-			return "有效 · 本期剩 " + amount
-		case "zh-Hant":
-			return "有效 · 本期剩 " + amount
-		}
-	}
-}
-
-// PlusAISummaryUnlimited says "Active · No AI limit this period"
-// in the language the app shows under cx.
-//
-// Subtitle of the Kando Plus row on the AI Service page when the plan has no limit.
-func PlusAISummaryUnlimited(cx *core.Scope) string { return For(cx).PlusAISummaryUnlimited() }
-
-// PlusAISummaryUnlimited is the package's PlusAISummaryUnlimited in the language of msgs.
-func (msgs Messages) PlusAISummaryUnlimited() string { return msgs.text(textPlusAISummaryUnlimited) }
-
-// PlusAISummaryExhausted says "Active · This period's allowance is used up"
-// in the language the app shows under cx.
-//
-// Subtitle of the Kando Plus row on the AI Service page when the allowance is used up.
-func PlusAISummaryExhausted(cx *core.Scope) string { return For(cx).PlusAISummaryExhausted() }
-
-// PlusAISummaryExhausted is the package's PlusAISummaryExhausted in the language of msgs.
-func (msgs Messages) PlusAISummaryExhausted() string { return msgs.text(textPlusAISummaryExhausted) }
-
-// PlusAISummaryFree says "Not subscribed"
-// in the language the app shows under cx.
-//
-// Subtitle of the Kando Plus row on the AI Service page: the account has no Kando Plus.
-func PlusAISummaryFree(cx *core.Scope) string { return For(cx).PlusAISummaryFree() }
-
-// PlusAISummaryFree is the package's PlusAISummaryFree in the language of msgs.
-func (msgs Messages) PlusAISummaryFree() string { return msgs.text(textPlusAISummaryFree) }
-
-// PlusAIDetails says "Details…"
-// in the language the app shows under cx.
-//
-// Button of the Kando Plus row on the AI Service page: opens Settings › Membership.
-func PlusAIDetails(cx *core.Scope) string { return For(cx).PlusAIDetails() }
-
-// PlusAIDetails is the package's PlusAIDetails in the language of msgs.
-func (msgs Messages) PlusAIDetails() string { return msgs.text(textPlusAIDetails) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

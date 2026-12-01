@@ -27,8 +27,10 @@ type PhoneRelay struct {
 	Storage PhoneStorage
 	// Hosted is 看懂托管 chosen, which settings.json keeps: the relay goes through Kando Plus's hosted storage rather than the one of 账号与上传, and Store names it. HostedLapsed is it chosen while its Kando Plus and the grace after it ended, so the relay went back to the storage of 账号与上传, or to the local network alone.
 	Hosted, HostedLapsed bool
-	// Plus is Kando Plus active, as EveryAPI last said: 看懂托管 can be turned on only with it. HostedUsed and HostedQuota are what the account uses of the hosted storage and its quota in bytes, 0 for not known; HostedFull is it full while the relay runs there, so the films go as subtitles only.
-	Plus                    bool
+	// Plus is Kando Plus active, as Kando Cloud last said: 看懂托管 can be turned on only with it. HostedUsed and HostedQuota are what the account uses of the hosted storage and its quota in bytes, 0 for not known; HostedFull is it full while the relay runs there, so the films go as subtitles only.
+	Plus bool
+	// HostedUnavailable is 看懂托管 not offered yet: Kando Cloud hands out no keys to its storage, so the switch turns on for no one, Plus or not.
+	HostedUnavailable       bool
 	HostedUsed, HostedQuota int64
 	HostedFull              bool
 }
@@ -139,12 +141,14 @@ func relayCard(cx *core.Scope, a App) core.Node {
 	return form.Card(toggle, hosted, own, status, subtitles)
 }
 
-// hostedRow is 看懂托管: the relay through Kando Plus's hosted storage in place of the one of 账号与上传. Without Plus its switch cannot be turned on, and 订阅… opens the 会员 page; with it, the row says how much of the storage is used.
+// hostedRow is 看懂托管: the relay through Kando Plus's hosted storage in place of the one of 账号与上传. While it is not offered yet the row says so and its switch cannot be turned on; without Plus it cannot either, and 订阅… opens the 会员 page; with it, the row says how much of the storage is used.
 func hostedRow(cx *core.Scope, a App) core.Node {
 	relay := func() PhoneRelay { return a.PhoneSync().Relay }
 	subtitle := live.Func(a, func() string {
 		r := relay()
 		switch {
+		case r.HostedUnavailable:
+			return locales.SettingsPhoneRelayHostedNotYet(cx)
 		case r.HostedLapsed:
 			return locales.SettingsPhoneRelayHostedLapsed(cx)
 		case !r.Plus:
@@ -154,13 +158,13 @@ func hostedRow(cx *core.Scope, a App) core.Node {
 		}
 		return ""
 	})
-	subscribe := core.Show{When: live.Func(a, func() bool { return !relay().Plus }), Then: func(cx *core.Scope) core.Node {
+	subscribe := core.Show{When: live.Func(a, func() bool { r := relay(); return !r.Plus && !r.HostedUnavailable }), Then: func(cx *core.Scope) core.Node {
 		return form.Button{Text: locales.SettingsPhoneRelayHostedSubscribe(cx), TestID: "settings-phone-relay-hosted-subscribe", OnPress: live.Do(a, a.SubscribePhoneRelay)}
 	}}
-	// Turning it off is always allowed, on only with Plus; neither while a move hands the phones over.
+	// Turning it off is always allowed, on only with Plus and while 看懂托管 is offered; neither while a move hands the phones over.
 	toggle := ui.Switch{Label: locales.SettingsPhoneRelayHosted(cx), TestID: "settings-phone-relay-hosted",
 		Checked:  live.Func(a, func() bool { return relay().Hosted }),
-		Disabled: live.Func(a, func() bool { r := relay(); return (!r.Plus && !r.Hosted) || r.Storage.Moving }),
+		Disabled: live.Func(a, func() bool { r := relay(); return ((!r.Plus || r.HostedUnavailable) && !r.Hosted) || r.Storage.Moving }),
 		OnChange: live.On(a, a.SetPhoneRelayHosted)}
 	return form.Row{Title: locales.SettingsPhoneRelayHosted(cx), SubtitleFunc: subtitle, NoGroup: true, TestID: "settings-phone-relay-hosted-row", Trailing: []core.Node{subscribe, toggle}}
 }

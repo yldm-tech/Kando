@@ -12,7 +12,10 @@ import (
 	"kando/packages/media"
 )
 
-// What pays for the AI service while it is EveryAPI (settings.KeyMode): Kando's own sign-in, an API Key entered on the AI page, a key from the environment, or the everyapi program's sign-in. The AI page shows a key's or the program's account by its balance alone, which is asked with that credential at EveryAPI's own servers (plusServiceAPI), as Settings › AI 服务 or 会员 opens and again as the AI service changes while one of them shows. The 会员 page offers to sign in in Kando instead (改为在看懂内登录): it asks first, then signs in, and only once the sign-in is held forgets the API Keys saved for EveryAPI, so a sign-in that fails or is stopped changes nothing, and a key typed before never stands in front of the sign-in that took this computer's one key. Nothing is offered while the environment names a key, as Kando cannot forget it and it would come back in front of the sign-in.
+// What pays for the AI service while it is EveryAPI (settings.KeyMode): Kando's own sign-in, an API Key entered on the AI page, a key from the environment, or the everyapi program's sign-in. The AI page shows a key's or the program's account by its balance alone, which is asked with that credential at EveryAPI's own servers (everyapiServiceAPI), as Settings › AI 服务 opens and again as the AI service changes while it shows. The AI page offers to sign in in Kando instead (改为在看懂内登录): it asks first, then signs in, and only once the sign-in is held forgets the API Keys saved for EveryAPI, so a sign-in that fails or is stopped changes nothing, and a key typed before never stands in front of the sign-in that took this computer's one key. Nothing is offered while the environment names a key, as Kando cannot forget it and it would come back in front of the sign-in.
+
+// everyapiServiceAPI is EveryAPI's API the AI service's EveryAPI key is asked with: the AI service is EveryAPI only at EveryAPI's own servers (media.EveryAPIBaseURL), which issued that key, so it goes there whatever API Kando's own sign-in is configured for. Tests point it at a fake EveryAPI.
+var everyapiServiceAPI = everyapi.DefaultAPIBase
 
 // everyapiPreset is EveryAPI's preset id (settings.Presets), under which settings.json keeps its key while another AI service is in use (savedLLM.LLMServices).
 const everyapiPreset = "everyapi"
@@ -59,7 +62,9 @@ func (a *app) everyapiKeyCredNow() everyapiKeyCred {
 // everyapiKeyAccount is the account of mode, a key or the everyapi program's sign-in, as the AI page shows it: its name and balance once EveryAPI said them for the credential held now.
 func (a *app) everyapiKeyAccount(mode settings.KeyMode) settings.EveryAPIAccount {
 	k := &a.everyapi.keySum
-	acc := settings.EveryAPIAccount{Shown: true, KeyMode: mode, Offline: a.privacy.offline, Name: "EveryAPI", Loading: k.loading}
+	e := &a.everyapi
+	acc := settings.EveryAPIAccount{Shown: true, KeyMode: mode, Offline: a.privacy.offline, Name: "EveryAPI", Loading: k.loading,
+		Switchable: a.everyapiSwitchable(), SignInHeld: e.cred != nil && e.loaded && !e.missing}
 	if k.with != a.everyapiKeyCredNow() || a.privacy.offline {
 		return acc
 	}
@@ -73,8 +78,8 @@ func (a *app) everyapiKeyAccount(mode settings.KeyMode) settings.EveryAPIAccount
 	return acc
 }
 
-// everyapiKeyShown reports whether a page that shows the key's account is open: Settings › AI 服务 or 会员.
-func (a *app) everyapiKeyShown() bool { return a.everyapi.pageOpen || a.plus.shown }
+// everyapiKeyShown reports whether the page that shows the key's account is open: Settings › AI 服务.
+func (a *app) everyapiKeyShown() bool { return a.everyapi.pageOpen }
 
 // everyapiKeyFollow asks for the key's account again as the AI service's settings were applied while a page that shows it is open, so another key shows its own balance. One ask runs at a time; one that lands about a credential no longer held asks again (everyapiKeyLanded).
 func (a *app) everyapiKeyFollow() {
@@ -95,7 +100,7 @@ func (a *app) everyapiRefreshKey() {
 	gen, with := k.gen, a.everyapiKeyCredNow()
 	k.loading = true
 	cfg, update, net := a.everyapi.cfg, a.update, a.privacyContext()
-	cfg.APIBase = plusServiceAPI
+	cfg.APIBase = everyapiServiceAPI
 	key, credential := t.APIKey, t.Credential
 	go func() {
 		ctx, cancel := context.WithTimeout(net, 20*time.Second)
@@ -147,7 +152,7 @@ func (a *app) everyapiKeyLanded(gen int, with everyapiKeyCred, s everyapi.Summar
 	}
 }
 
-// everyapiSwitchable reports whether the 会员 page may offer to sign in in Kando in place of what pays for the AI service: an API Key entered on the AI page or the everyapi program's sign-in, not in offline mode, not while a sign-in is under way, and not while the environment names an EveryAPI key (KANDO_LLM_API_KEY or EVERYAPI_API_KEY), which Kando cannot forget and which would come back in front of the sign-in, now or at the next start (restoreLLM). UI thread only.
+// everyapiSwitchable reports whether the AI page may offer to sign in in Kando in place of what pays for the AI service: an API Key entered on the AI page or the everyapi program's sign-in, not in offline mode, not while a sign-in is under way, and not while the environment names an EveryAPI key (KANDO_LLM_API_KEY or EVERYAPI_API_KEY), which Kando cannot forget and which would come back in front of the sign-in, now or at the next start (restoreLLM). UI thread only.
 func (a *app) everyapiSwitchable() bool {
 	mode := a.everyapiKeyMode()
 	return (mode == settings.KeyModeKey || mode == settings.KeyModeCLI) && !a.privacy.offline && !a.everyapi.signingIn && !everyapiEnvKeySet()
@@ -158,7 +163,7 @@ func everyapiEnvKeySet() bool {
 	return os.Getenv("KANDO_LLM_API_KEY") != "" || os.Getenv("EVERYAPI_API_KEY") != ""
 }
 
-// everyapiSwitchToSignIn has the 会员 page ask to confirm signing in in Kando in place of an API Key or the everyapi program's sign-in, holding the window's modal flag until it is answered, unless the switch is not offered now (everyapiSwitchable).
+// everyapiSwitchToSignIn has the AI page ask to confirm signing in in Kando in place of an API Key or the everyapi program's sign-in, holding the window's modal flag until it is answered, unless the switch is not offered now (everyapiSwitchable).
 func (a *app) everyapiSwitchToSignIn() {
 	e := &a.everyapi
 	if !a.everyapiSwitchable() {

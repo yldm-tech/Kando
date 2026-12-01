@@ -14,7 +14,12 @@ import (
 	"kando/apps/kando/settings"
 )
 
-// 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through EveryAPI's hosted storage rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks EveryAPI with the key Kando Plus asks with (plusKey): Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service; else, while the AI service is EveryAPI, the key entered on the AI 服务 page or the everyapi program's sign-in; Kando's own sign-in at EveryAPI's API as it is configured (everyapiUI.cfg), the AI service's key at EveryAPI's own servers (plusServiceAPI). Whether the account has Plus is the app's shared answer (state_plus.go): the switch turns on only while plusUsable, so it stays off while the last ask failed. EveryAPI decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
+// 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through Kando Hosted, Kando Cloud's storage, rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks Kando Cloud for keys to that storage with the Kando account's sign-in (state_kandoaccount.go). Whether the account has Plus is the app's shared answer (state_plus.go): the switch turns on only while plusUsable, so it stays off while the last ask failed. Kando Cloud decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
+//
+// Kando Cloud does not hand out keys to Kando Hosted yet (POST /v1/hosted/credentials is still to be built), so 看懂托管 is not offered (phoneHostOffered): its switch says so and does not turn on, and a relay saved with it on runs in the bucket of 账号与上传 until it is.
+
+// phoneHostOffered is whether Kando Cloud hands out keys to Kando Hosted, so 看懂托管 may be turned on. It does not yet; the tests of 看懂托管 turn it on against a fake Kando Cloud that does.
+var phoneHostOffered = false
 
 // phoneHostPoll is how often the relay polls the hosted bucket (relayhost.Poll). Tests shorten it.
 var phoneHostPoll = relayhost.Poll
@@ -23,13 +28,13 @@ var phoneHostPoll = relayhost.Poll
 type phoneHost struct {
 	// on is 看懂托管 chosen, which settings.json keeps.
 	on bool
-	// lapsed is EveryAPI having stopped the account's writes, as once Kando Plus and the grace after it ended: the relay went back to the bucket of 账号与上传 until Plus is active again.
+	// lapsed is Kando Cloud having stopped the account's writes, as once Kando Plus and the grace after it ended: the relay went back to the bucket of 账号与上传 until Plus is active again.
 	lapsed bool
 	// shown is the page showing at the last afterChange, so Plus is checked as the page opens; plusSeen the last of Kando Plus's answers (plusState.gen) the relay followed, so Plus active again after it lapsed has the relay go back to 看懂托管 once for each answer.
 	shown    bool
 	plusSeen int
-	// cred is the credential the hosted bucket made last asks with (plusCred).
-	cred plusCred
+	// cred is the Kando account the hosted bucket made its last asks with.
+	cred *kandoCred
 	// state is what the hosted bucket of the running relay last found asking for its key, known once it asked.
 	state      relayhost.State
 	stateKnown bool
@@ -55,25 +60,44 @@ func (a *app) phoneHostHooks() areaHooks {
 	}
 }
 
-// phoneHostInUse reports whether the relay goes through 看懂托管 now: chosen, and its writes not stopped.
-func (a *app) phoneHostInUse() bool { return a.phone.host.on && !a.phone.host.lapsed }
+// phoneHostInUse reports whether the relay goes through 看懂托管 now: offered, chosen, and its writes not stopped.
+func (a *app) phoneHostInUse() bool {
+	return phoneHostOffered && a.phone.host.on && !a.phone.host.lapsed
+}
 
 // phoneHostFull reports whether the hosted storage the relay runs in is full, so the films go as subtitles only.
 func (a *app) phoneHostFull() bool { return a.phoneHostInUse() && a.phone.host.state.Full }
 
-// phoneHostClient asks EveryAPI with the key Kando Plus asks with now, at the API that key belongs to (plusKey). UI thread only.
+// phoneHostClient asks Kando Cloud with the Kando account's access token, renewed once after Kando Cloud refused it; no account is relayhost.ErrNoKey. UI thread only; what it returns is safe on any goroutine.
 func (a *app) phoneHostClient() *relayhost.Client {
-	api, key := a.plusKey()
-	return &relayhost.Client{Base: api, Key: key}
+	cred, base := a.kando.cred, a.kando.cfg.Base
+	return &relayhost.Client{Base: base, Key: func(ctx context.Context, renew bool) (string, error) {
+		if cred == nil {
+			return "", relayhost.ErrNoKey
+		}
+		session, err := cred.wait(ctx)
+		if err != nil {
+			return "", errors.Join(relayhost.ErrNoKey, err)
+		}
+		rejected := ""
+		if renew {
+			rejected = session.Tokens().Access
+		}
+		access, err := session.Access(ctx, rejected)
+		if err != nil {
+			return "", errors.Join(relayhost.ErrNoKey, err)
+		}
+		return access, nil
+	}}
 }
 
-// phoneHostBucket is the hosted bucket of the start numbered gen, which tells the app what EveryAPI says as it renews its key.
+// phoneHostBucket is the hosted bucket of the start numbered gen, which tells the app what Kando Cloud says as it renews its key.
 func (a *app) phoneHostBucket(gen int) *relayhost.Bucket {
-	a.phone.host.cred = a.plusCred()
+	a.phone.host.cred = a.kando.cred
 	return relayhost.NewBucket(a.phoneHostClient(), nil, a.phoneHostTold(gen))
 }
 
-// phoneHostTold is what the hosted bucket of the start numbered gen tells, on its own goroutine, posted to the app when it says something else than the time before. Writes stopped, or EveryAPI saying the account has no Plus, has the relay go back to the bucket of 账号与上传 (phoneRelayFollow restarts it); the storage full, or no more, has the films go with their videos or without at once.
+// phoneHostTold is what the hosted bucket of the start numbered gen tells, on its own goroutine, posted to the app when it says something else than the time before. Writes stopped, or Kando Cloud saying the account has no Plus, has the relay go back to the bucket of 账号与上传 (phoneRelayFollow restarts it); the storage full, or no more, has the films go with their videos or without at once.
 func (a *app) phoneHostTold(gen int) func(relayhost.State) {
 	update := a.update
 	told, last := false, ""
@@ -106,10 +130,10 @@ func (a *app) phoneHostTold(gen int) func(relayhost.State) {
 	}
 }
 
-// phoneHostSet chooses 看懂托管 (on), which only Kando Plus turns on, or the bucket of 账号与上传, and saves that. While the relay runs, it moves there as 换一个存储 does (phoneRelayMove), handing the phones over so those away from this network follow; with nowhere to hand them over to, as the bucket of 账号与上传 not set up, Phone Sync just starts again with the relay where it now goes.
+// phoneHostSet chooses 看懂托管 (on), which only Kando Plus turns on, and only once it is offered, or the bucket of 账号与上传, and saves that. While the relay runs, it moves there as 换一个存储 does (phoneRelayMove), handing the phones over so those away from this network follow; with nowhere to hand them over to, as the bucket of 账号与上传 not set up, Phone Sync just starts again with the relay where it now goes.
 func (a *app) phoneHostSet(on bool) {
 	h := &a.phone.host
-	if on == h.on || (on && !a.plusUsable()) || a.phone.films.moving {
+	if on == h.on || (on && (!a.plusUsable() || !phoneHostOffered)) || a.phone.films.moving {
 		return
 	}
 	use := func() {
@@ -163,7 +187,7 @@ func (a *app) phoneHostFollow() bool {
 		return false
 	}
 	h.plusSeen = a.plus.gen
-	if !h.lapsed || !a.plusUsable() {
+	if !h.lapsed || !a.plusUsable() || !phoneHostOffered {
 		return false
 	}
 	a.phoneHostResume()
@@ -191,11 +215,11 @@ func (a *app) phoneHostResume() {
 // phoneHostStatus adds 看懂托管 to the relay as the 手机同步 page shows it, in m's language.
 func (a *app) phoneHostStatus(m locales.Messages, r *settings.PhoneRelay) {
 	h := a.phone.host
-	// A key EveryAPI gave with writes is Plus too, or its grace, before the page checked.
-	r.Hosted, r.HostedLapsed = h.on, h.on && h.lapsed
+	// A key Kando Cloud gave with writes is Plus too, or its grace, before the page checked.
+	r.Hosted, r.HostedLapsed, r.HostedUnavailable = h.on, h.on && h.lapsed, !phoneHostOffered
 	r.Plus = a.plusUsable() || (h.on && !h.lapsed && h.stateKnown && h.state.Err == nil && h.state.Writes)
 	if a.plusFresh() {
-		r.HostedQuota, r.HostedUsed = a.plus.plus.Relay.QuotaBytes, a.plus.plus.Relay.UsedBytes
+		r.HostedQuota, r.HostedUsed = a.plus.plus.Hosted.QuotaBytes, a.plus.plus.Hosted.UsedBytes
 	}
 	if h.stateKnown && h.state.Quota > 0 {
 		r.HostedQuota, r.HostedUsed = h.state.Quota, h.state.Used
@@ -207,7 +231,7 @@ func (a *app) phoneHostStatus(m locales.Messages, r *settings.PhoneRelay) {
 	r.HostedFull = h.state.Full
 }
 
-// phoneHostFailure says why the hosted relay failed, in m's language, without EveryAPI's own words, which may carry a price or a link.
+// phoneHostFailure says why the hosted relay failed, in m's language, without Kando Cloud's own words.
 func phoneHostFailure(m locales.Messages, err error) string {
 	switch {
 	case errors.Is(err, relayhost.ErrQuotaExceeded):

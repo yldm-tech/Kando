@@ -67,6 +67,7 @@ func (a *app) areas() []areaHooks {
 		a.browseHooks(),
 		// The EveryAPI sign-in comes before the queue, as its restore gives the pipeline the sign-in settings.json says Kando holds, and its ready reads it from the secure store, before the queue's ready starts the jobs left waiting, which wait for it rather than fail.
 		a.everyapiHooks(),
+		a.kandoAccountHooks(),
 		a.plusHooks(),
 		a.queueHooks(),
 		a.settingsHooks(),

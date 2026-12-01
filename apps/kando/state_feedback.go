@@ -318,6 +318,7 @@ func (a *app) feedbackSecrets() []string {
 	}
 	secrets = append(secrets, a.cloud.cloudSecrets()...)
 	secrets = append(secrets, a.everyapi.everyapiSecrets()...)
+	secrets = append(secrets, a.kando.kandoSecrets()...)
 	secrets = append(secrets, a.locations.locationSecrets()...)
 	secrets = append(secrets, a.sources.mediaSourceSecrets()...)
 	for _, kv := range os.Environ() {

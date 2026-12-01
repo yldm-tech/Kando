@@ -22,7 +22,7 @@ import (
 	psync "kando/packages/sync"
 )
 
-// fakeS3 is the hosted bucket: path style, one bucket, and a session key that reaches only the account's folder, as EveryAPI's scoped keys do. A request without the current session token, or for a key outside the folder, is refused.
+// fakeS3 is the hosted bucket: path style, one bucket, and a session key that reaches only the account's folder, as Kando Cloud's scoped keys do. A request without the current session token, or for a key outside the folder, is refused.
 type fakeS3 struct {
 	srv    *httptest.Server
 	bucket string
@@ -124,8 +124,8 @@ func (f *fakeS3) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// fakeEveryAPI answers the hosted relay's endpoints for the key "sk-good": a new session key to fakeS3 at each request for one, good for life, with the account's quota and use, or the error set in refuse.
-type fakeEveryAPI struct {
+// fakeCloud answers the hosted relay's endpoints for the key "sk-good": a new session key to fakeS3 at each request for one, good for life, with the account's quota and use, or the error set in refuse.
+type fakeCloud struct {
 	srv  *httptest.Server
 	s3   *fakeS3
 	now  func() time.Time
@@ -141,23 +141,23 @@ type fakeEveryAPI struct {
 	auths      []string
 	// block, when set, holds a request for a key until it is closed or the request ends.
 	block chan struct{}
-	// tweak, when set, changes the key EveryAPI answers before it is sent.
+	// tweak, when set, changes the key Kando Cloud answers before it is sent.
 	tweak func(map[string]any)
 }
 
 const goodKey = "sk-good-0123456789abcdef"
 
-func newFakeEveryAPI(t *testing.T, s3 *fakeS3, now func() time.Time) *fakeEveryAPI {
-	f := &fakeEveryAPI{s3: s3, now: now, life: 12 * time.Hour, quota: 50 << 30, used: 1 << 30, writes: true}
+func newFakeCloud(t *testing.T, s3 *fakeS3, now func() time.Time) *fakeCloud {
+	f := &fakeCloud{s3: s3, now: now, life: 12 * time.Hour, quota: 50 << 30, used: 1 << 30, writes: true}
 	f.srv = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.srv.Close)
 	return f
 }
 
-func (f *fakeEveryAPI) serve(w http.ResponseWriter, r *http.Request) {
+func (f *fakeCloud) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	f.auths = append(f.auths, r.Header.Get("Authorization"))
-	if block := f.block; block != nil && r.URL.Path == "/api/kando/relay/credentials" {
+	if block := f.block; block != nil && r.URL.Path == "/v1/hosted/credentials" {
 		f.mu.Unlock()
 		select {
 		case <-block:
@@ -174,11 +174,11 @@ func (f *fakeEveryAPI) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if f.refuse != 0 {
 		w.WriteHeader(f.refuse)
-		fmt.Fprintf(w, `{"error":{"code":%q,"message":"Subscribe at https://everyapi.ai/pricing for $4.99"}}`, f.refuseCode)
+		fmt.Fprintf(w, `{"error":{"code":%q,"message":"Subscribe at https://kando.yldm.ai/account for $4.99"}}`, f.refuseCode)
 		return
 	}
 	switch {
-	case r.Method == http.MethodPost && r.URL.Path == "/api/kando/relay/credentials":
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/hosted/credentials":
 		f.fetches++
 		token := fmt.Sprintf("session-%d", f.fetches)
 		f.s3.mu.Lock()
@@ -198,7 +198,7 @@ func (f *fakeEveryAPI) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (f *fakeEveryAPI) count() int {
+func (f *fakeCloud) count() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.fetches
@@ -211,7 +211,7 @@ func (f *fakeS3) has(key string) bool {
 	return ok
 }
 
-func (f *fakeEveryAPI) set(fn func()) {
+func (f *fakeCloud) set(fn func()) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	fn()
@@ -231,7 +231,7 @@ func keyOf(key string, renewals *int) func(context.Context, bool) (string, error
 type rig struct {
 	clock  time.Time
 	s3     *fakeS3
-	api    *fakeEveryAPI
+	api    *fakeCloud
 	client *Client
 	bucket *Bucket
 	states []State
@@ -241,7 +241,7 @@ func newRig(t *testing.T) *rig {
 	g := &rig{clock: time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)}
 	now := func() time.Time { return g.clock }
 	g.s3 = newFakeS3(t)
-	g.api = newFakeEveryAPI(t, g.s3, now)
+	g.api = newFakeCloud(t, g.s3, now)
 	var renewals int
 	g.client = &Client{Base: g.api.srv.URL, Key: keyOf(goodKey, &renewals)}
 	g.bucket = NewBucket(g.client, now, func(s State) { g.states = append(g.states, s) })
@@ -256,7 +256,7 @@ func (g *rig) last(t *testing.T) State {
 	return g.states[len(g.states)-1]
 }
 
-// A key EveryAPI refuses is asked for anew once, then the request goes through with the new one; a key refused again is ErrUnauthorized. Neither the key nor the answer's words are in the error.
+// A key Kando Cloud refuses is asked for anew once, then the request goes through with the new one; a key refused again is ErrUnauthorized. Neither the key nor the answer's words are in the error.
 func TestClientRenewsARefusedKeyOnce(t *testing.T) {
 	g := newRig(t)
 	var renewals int
@@ -279,10 +279,10 @@ func TestClientRenewsARefusedKeyOnce(t *testing.T) {
 	}
 }
 
-// EveryAPI's error codes read as their errors; an answer it gives with a price and a link in it shows neither.
-func TestClientReadsEveryAPIsErrors(t *testing.T) {
+// Kando Cloud's error codes read as their errors; an answer it gives with a price and a link in it shows neither.
+func TestClientReadsKandoCloudsErrors(t *testing.T) {
 	g := newRig(t)
-	for code, want := range map[string]error{"plus_required": ErrPlusRequired, "relay_disabled": ErrRelayDisabled, "quota_exceeded": ErrQuotaExceeded} {
+	for code, want := range map[string]error{"plus_required": ErrPlusRequired, "hosted_disabled": ErrRelayDisabled, "quota_exceeded": ErrQuotaExceeded} {
 		g.api.set(func() { g.api.refuse, g.api.refuseCode = http.StatusForbidden, code })
 		if _, err := g.client.Credentials(context.Background()); !errors.Is(err, want) {
 			t.Fatalf("%s: %v", code, err)
@@ -290,7 +290,7 @@ func TestClientReadsEveryAPIsErrors(t *testing.T) {
 	}
 	g.api.set(func() { g.api.refuse, g.api.refuseCode = http.StatusBadGateway, "upstream" })
 	_, err := g.client.Credentials(context.Background())
-	if err == nil || strings.Contains(err.Error(), "everyapi.ai/pricing") || strings.Contains(err.Error(), "$") {
+	if err == nil || strings.Contains(err.Error(), "kando.yldm.ai/account") || strings.Contains(err.Error(), "$") {
 		t.Fatalf("a 502: %v", err)
 	}
 }
@@ -388,7 +388,7 @@ func TestBucketRenewsItsKeyBeforeItLapses(t *testing.T) {
 	if !strings.Contains(link, "X-Amz-Security-Token=session-2") {
 		t.Fatalf("link %s", link)
 	}
-	// EveryAPI does not answer: the key held signs on while it is good.
+	// Kando Cloud does not answer: the key held signs on while it is good.
 	g.clock = g.clock.Add(7 * time.Hour)
 	g.api.set(func() { g.api.refuse, g.api.refuseCode = http.StatusServiceUnavailable, "" })
 	if _, err := g.bucket.Get(ctx, "x"); !errors.Is(err, psync.ErrNoObject) {
@@ -403,7 +403,7 @@ func TestBucketRenewsItsKeyBeforeItLapses(t *testing.T) {
 	}
 }
 
-// Once Kando Plus ended and EveryAPI's grace after it, EveryAPI refuses the key: the bucket stops at once, even with a key it holds still good.
+// Once Kando Plus ended and Kando Cloud's grace after it, Kando Cloud refuses the key: the bucket stops at once, even with a key it holds still good.
 func TestBucketStopsWhenPlusEnds(t *testing.T) {
 	g := newRig(t)
 	ctx := context.Background()
@@ -424,7 +424,7 @@ func TestBucketStopsWhenPlusEnds(t *testing.T) {
 }
 
 // A key that may not write reads on but writes nothing: no object, no link to put one, no film. One whose storage is full writes the relay's small objects but no film, and says it is full.
-func TestBucketWritesWhatEveryAPILets(t *testing.T) {
+func TestBucketWritesWhatKandoCloudLets(t *testing.T) {
 	g := newRig(t)
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "film.mp4")
@@ -455,7 +455,7 @@ func TestBucketWritesWhatEveryAPILets(t *testing.T) {
 	if err := g.bucket.PutFile(ctx, "films/v.mp4", path, "video/mp4", cloud.Resume{}, nil, nil); !errors.Is(err, ErrWritesStopped) {
 		t.Fatalf("put file: %v", err)
 	}
-	// EveryAPI saying the storage is full at the request for a key is told as full too.
+	// Kando Cloud saying the storage is full at the request for a key is told as full too.
 	g.api.set(func() { g.api.refuse, g.api.refuseCode = http.StatusForbidden, "quota_exceeded" })
 	g.clock = g.clock.Add(13 * time.Hour)
 	if _, err := g.bucket.Get(ctx, "a"); !errors.Is(err, ErrQuotaExceeded) {
@@ -490,7 +490,7 @@ func TestRelayRunsInTheHostedBucket(t *testing.T) {
 	}
 }
 
-// Nothing the bucket's errors say, which the log and the page show, holds the key's secret, its session token or the EveryAPI key.
+// Nothing the bucket's errors say, which the log and the page show, holds the key's secret, its session token or the Kando account's access token.
 func TestNoSecretsInErrorsOrLogs(t *testing.T) {
 	g := newRig(t)
 	ctx := context.Background()
@@ -512,15 +512,15 @@ func TestNoSecretsInErrorsOrLogs(t *testing.T) {
 
 }
 
-// requests is how many requests EveryAPI was sent.
-func (f *fakeEveryAPI) requests() int {
+// requests is how many requests Kando Cloud was sent.
+func (f *fakeCloud) requests() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.auths)
 }
 
-// A renewal that fails is not asked again by every operation: EveryAPI hears from the bucket once per retryAfter while the key held signs on, and what the bucket tells keeps that key's numbers, so a storage full stays full.
-func TestBucketAsksEveryAPIOnceAWhileItFails(t *testing.T) {
+// A renewal that fails is not asked again by every operation: Kando Cloud hears from the bucket once per retryAfter while the key held signs on, and what the bucket tells keeps that key's numbers, so a storage full stays full.
+func TestBucketAsksKandoCloudOnceAWhileItFails(t *testing.T) {
 	g := newRig(t)
 	ctx := context.Background()
 	g.api.set(func() { g.api.used = g.api.quota })
@@ -538,7 +538,7 @@ func TestBucketAsksEveryAPIOnceAWhileItFails(t *testing.T) {
 		}
 	}
 	if n := g.api.requests(); n != 2 {
-		t.Fatalf("EveryAPI asked %d times, want 2", n)
+		t.Fatalf("Kando Cloud asked %d times, want 2", n)
 	}
 	if s := g.last(t); s.Err == nil || !s.Full || !s.Writes || s.Quota != 50<<30 {
 		t.Fatalf("told %+v", s)
@@ -548,11 +548,11 @@ func TestBucketAsksEveryAPIOnceAWhileItFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n := g.api.requests(); n != 3 {
-		t.Fatalf("EveryAPI asked %d times after retryAfter, want 3", n)
+		t.Fatalf("Kando Cloud asked %d times after retryAfter, want 3", n)
 	}
 }
 
-// A link is signed with the key held while a renewal waits for EveryAPI, as a pairing code signs its mailbox on the UI thread; an operation that needs the new key gives up with its context rather than waiting the request out.
+// A link is signed with the key held while a renewal waits for Kando Cloud, as a pairing code signs its mailbox on the UI thread; an operation that needs the new key gives up with its context rather than waiting the request out.
 func TestBucketSignsWithTheKeyHeldWhileARenewalWaits(t *testing.T) {
 	g := newRig(t)
 	var mu gosync.Mutex
@@ -593,7 +593,7 @@ func TestBucketSignsWithTheKeyHeldWhileARenewalWaits(t *testing.T) {
 	}
 }
 
-// EveryAPI's answer is untrusted: a key with a part missing, or whose folder is not one of the account's own (empty, the bucket's root, not ending in "/", or with ".."), opens no bucket: the bucket says so in words of its own and writes nothing.
+// Kando Cloud's answer is untrusted: a key with a part missing, or whose folder is not one of the account's own (empty, the bucket's root, not ending in "/", or with ".."), opens no bucket: the bucket says so in words of its own and writes nothing.
 func TestBucketRefusesAMalformedKey(t *testing.T) {
 	for _, tweak := range []func(map[string]any){
 		func(m map[string]any) { m["prefix"] = "" },

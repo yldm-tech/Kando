@@ -83,7 +83,7 @@ type everyapiUI struct {
 	quotaSeen      map[string]bool
 	// keySum is the balance of the account an API Key or the everyapi program's sign-in pays for the AI service with (state_everyapi_key.go).
 	keySum everyapiKeySummary
-	// switchAsking is the 会员 page asking to confirm signing in in Kando in place of that key or program, holding the window's modal flag until it is answered or the page closes (switchRelease); switchPending a sign-in it started, which forgets the API Keys saved for EveryAPI once it signs in; switchFailed that sign-in having failed, which keeps the 会员 page on Kando's own sign-in, with why, until the next sign-in starts or the page closes (state_everyapi_key.go).
+	// switchAsking is the AI page asking to confirm signing in in Kando in place of that key or program, holding the window's modal flag until it is answered or the page closes (switchRelease); switchPending a sign-in it started, which forgets the API Keys saved for EveryAPI once it signs in; switchFailed that sign-in having failed, which keeps the AI page on Kando's own sign-in, with why, until the next sign-in starts or the page closes (state_everyapi_key.go).
 	switchAsking  bool
 	switchRelease func()
 	switchPending bool
@@ -713,7 +713,11 @@ func (a *app) everyapiFollowPage() bool {
 	}
 	e.pageOpen = open
 	if !open {
-		return false
+		// The question and a failed sign-in it started are about this visit: the page opens next time on what pays for the AI service then.
+		asked, failed := e.switchAsking, e.switchFailed
+		a.everyapiCloseSwitch()
+		e.switchFailed = false
+		return asked || failed
 	}
 	loading, keyLoading := e.summaryLoading, e.keySum.loading
 	a.everyapiRefresh()
@@ -788,16 +792,16 @@ func (a *app) everyapiTopUpRemedy(job core.Job) (films.Remedy, bool) {
 	}}, true
 }
 
-// remedyPlus opens Settings › 会员, for the card of a job EveryAPI refused as the plan's allowance is spent.
+// remedyPlus opens Settings › 会员, for the card of a job refused as the plan's allowance is spent.
 const remedyPlus = "plus"
 
 // everyapiPlusShown reports whether the settings window has the membership section (sectionid.Plus): until it has, 查看会员 is not offered, as OpenSettings would open 通用 in its place. A variable so the card's test and screenshot can show it before the section is in.
 var everyapiPlusShown = func() bool { return settings.Known(sectionid.Plus) }
 
-// everyapiPlanRemedy is what the card of job says and offers when it failed because EveryAPI said the plan's allowance is spent (jobfailure.PlanExhausted), which a top-up does not mend: why, with 查看会员 and 重试. It is the desktop's: the phone reads why the job failed (jobfailure.Hint), which says nothing of plans, and offers no purchase.
+// everyapiPlanRemedy is what the card of job says and offers when it failed because the AI service said the plan's allowance is spent (jobfailure.PlanExhausted), which a top-up does not mend: why, with 查看会员 and 重试. 查看会员 is offered only while Kando Cloud's last answer about the Kando account's Kando Plus (plusUsable) says its AI allowance for this period is spent too, so the 会员 page it opens tells of that allowance and when it resets; any other plan is not one the page shows. It is the desktop's: the phone reads why the job failed (jobfailure.Hint), which says nothing of plans, and offers no purchase.
 func (a *app) everyapiPlanRemedy(job core.Job) (films.Remedy, bool) {
 	failed := jobfailure.Of(job)
-	if failed == nil || !jobfailure.PlanExhausted(failed) || !a.everyapiProvider() || !everyapiPlusShown() {
+	if failed == nil || !jobfailure.PlanExhausted(failed) || !a.everyapiProvider() || !everyapiPlusShown() || !a.plusUsable() || !a.plus.plus.Allowance.Exhausted() {
 		return films.Remedy{}, false
 	}
 	m := a.messages()
@@ -812,13 +816,14 @@ func (a *app) everyapiAccount() settings.EveryAPIAccount {
 	if !a.everyapiProvider() {
 		return settings.EveryAPIAccount{}
 	}
-	if mode := a.everyapiKeyMode(); mode != settings.KeyModeLogin {
+	// A sign-in 改为在看懂内登录 started shows as Kando's own while it runs and once it failed, until the page closes, though the key still pays.
+	if mode := a.everyapiKeyMode(); mode != settings.KeyModeLogin && !a.everyapi.signingIn && !a.everyapi.switchFailed {
 		return a.everyapiKeyAccount(mode)
 	}
 	return a.everyapiSignInState()
 }
 
-// everyapiSignInState is Kando's own sign-in as a page shows it whatever the AI service is: the AI page while the service is EveryAPI without a key (everyapiAccount), and Settings › 会员 always.
+// everyapiSignInState is Kando's own sign-in as the AI page shows it while the service is EveryAPI without a key, or while 改为在看懂内登录 signs in (everyapiAccount).
 func (a *app) everyapiSignInState() settings.EveryAPIAccount {
 	e := &a.everyapi
 	tools, _ := a.pipeline.(media.Tools)
