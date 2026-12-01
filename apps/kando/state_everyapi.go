@@ -16,7 +16,6 @@ import (
 	"kando/apps/kando/films"
 	"kando/apps/kando/jobfailure"
 	"kando/apps/kando/settings"
-	"kando/apps/kando/settings/sectionid"
 	"kando/packages/core"
 	"kando/packages/media"
 
@@ -724,12 +723,12 @@ func (a *app) everyapiAfterQuota() {
 	}
 }
 
-// everyapiOutOfCredit reports whether job failed to translate, or was left untranslated, because the AI service said the account is out of credit. A refusal because the plan's allowance is spent (media.QuotaPlan) is not, failed or untranslated alike, as the wallet it asks about again is not what ran out (jobfailure.OutOfCredit).
+// everyapiOutOfCredit reports whether job failed to translate, or was left untranslated, because the AI service said the account is out of credit.
 func everyapiOutOfCredit(job core.Job) bool {
 	if failed := jobfailure.Of(job); failed != nil {
 		return jobfailure.OutOfCredit(failed)
 	}
-	return job.TranslationErr != "" && job.TranslationSource == "" && media.ClassifyTranslate(job.TranslationErr) == media.TranslateQuota && media.EveryAPIQuotaReason(job.TranslationErr) != media.QuotaPlan
+	return job.TranslationErr != "" && job.TranslationSource == "" && media.ClassifyTranslate(job.TranslationErr) == media.TranslateQuota
 }
 
 // everyapiTopUp opens EveryAPI's top-up page in the browser; when no app opened it, the page says where it is.
@@ -768,25 +767,6 @@ func (a *app) everyapiTopUpRemedy(job core.Job) (films.Remedy, bool) {
 	m := a.messages()
 	return films.Remedy{Headline: m.PrecheckTranslateQuota(), Actions: []films.RemedyAction{
 		{ID: remedyTopUp, Label: m.EveryAPITopUp(), Primary: true},
-		{ID: remedyRetry, Label: m.QueueRemedyRetry()},
-	}}, true
-}
-
-// remedyPlus opens Settings › 会员, for the card of a job EveryAPI refused as the plan's allowance is spent.
-const remedyPlus = "plus"
-
-// everyapiPlusShown reports whether the settings window has the membership section (sectionid.Plus): until it has, 查看会员 is not offered, as OpenSettings would open 通用 in its place. A variable so the card's test and screenshot can show it before the section is in.
-var everyapiPlusShown = func() bool { return settings.Known(sectionid.Plus) }
-
-// everyapiPlanRemedy is what the card of job says and offers when it failed because EveryAPI said the plan's allowance is spent (jobfailure.PlanExhausted), which a top-up does not mend: why, with 查看会员 and 重试. It is the desktop's: the phone reads why the job failed (jobfailure.Hint), which says nothing of plans, and offers no purchase.
-func (a *app) everyapiPlanRemedy(job core.Job) (films.Remedy, bool) {
-	failed := jobfailure.Of(job)
-	if failed == nil || !jobfailure.PlanExhausted(failed) || !a.everyapiProvider() || !everyapiPlusShown() {
-		return films.Remedy{}, false
-	}
-	m := a.messages()
-	return films.Remedy{Headline: m.EveryAPIPlanExhausted(), Actions: []films.RemedyAction{
-		{ID: remedyPlus, Label: m.EveryAPIViewPlus(), Primary: true},
 		{ID: remedyRetry, Label: m.QueueRemedyRetry()},
 	}}, true
 }

@@ -158,15 +158,6 @@ func OutOfCredit(failed *media.StageError) bool {
 	return media.ClassifyTranslate(detail) == media.TranslateQuota && media.EveryAPIQuotaReason(detail) != media.QuotaPlan
 }
 
-// PlanExhausted reports whether failed is a translation EveryAPI refused because the allowance of the plan that alone may fund the request is spent (media.QuotaPlan), which a top-up of the wallet does not mend (OutOfCredit) and the membership page tells of. A translation source of its own (failed.Source) is not the AI service. The desktop's card offers to view the membership then; the phone, which reads Hint, is told nothing of it, and Hint says what it said before.
-func PlanExhausted(failed *media.StageError) bool {
-	if failed == nil || failed.Stage != media.StageTranslate || failed.Source != "" {
-		return false
-	}
-	detail := failed.Detail()
-	return media.ClassifyTranslate(detail) == media.TranslateQuota && media.EveryAPIQuotaReason(detail) == media.QuotaPlan
-}
-
 // SourceHint says in the user's words, in the language of m, what the failure of the translation source named source (media.Tools.Engine, media.StageError.Source) means, detail being what it said (media.StageError.Detail), and the settings section that fixes it ("" when none does). A plugin's translator that failed with a code Kando knows (plugins.TranslateCode) is told in words of its own: its key and its plugin's switch are in 插件, the target language in 翻译; one offline mode refused, as it is not on this computer, in 隐私. Any other failure is told with what the source said, as its words are not the AI service's.
 func SourceHint(m locales.Messages, source, detail string) (reason, section string) {
 	if strings.Contains(detail, media.ErrOffline.Error()) {

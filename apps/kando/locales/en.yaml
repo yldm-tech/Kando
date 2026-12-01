@@ -1131,9 +1131,6 @@ everyAPINotSaved:
 everyAPIOffline:
   message: "Offline mode is on. Turn it off in Privacy to sign in."
   description: "Under the EveryAPI account row's title when offline mode keeps Kando from reaching EveryAPI. Privacy is the settings page (settingsSectionPrivacy)."
-everyAPIPlanExhausted:
-  message: "Your plan's allowance for this period is used up."
-  description: "Card of a job whose translation EveryAPI refused because the account may pay for it only with its subscription plan, and the plan's allowance for this billing period is spent: a top-up does not help. Shown on the desktop only."
 everyAPISignIn:
   message: "Sign In"
   description: "Button on the EveryAPI account row, and in the first-run guide, that signs in to EveryAPI in the browser."
@@ -1160,9 +1157,6 @@ everyAPIUseCode:
 everyAPIUsingCLI:
   message: "Not signed in here. Translating with the sign-in of the everyapi command line."
   description: "Under the EveryAPI account row's title when Kando itself is not signed in but the everyapi command-line program is, whose sign-in translates meanwhile. everyapi is the program's name."
-everyAPIViewPlus:
-  message: "View Membership"
-  description: "Button on the card of a job whose translation EveryAPI refused because the plan's allowance is spent (everyAPIPlanExhausted): opens the Kando Plus membership page of the settings."
 everyAPIWaitingBrowser:
   message: "Finish signing in in the browser…"
   description: "Under the EveryAPI account row's title, and in the first-run guide, while the browser shows EveryAPI's sign-in page."

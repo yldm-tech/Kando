@@ -10,8 +10,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,15 +19,11 @@ import (
 	"kando/apps/kando/everyapi"
 	"kando/apps/kando/feedback"
 	"kando/apps/kando/films"
-	"kando/apps/kando/jobfailure"
-	"kando/apps/kando/locales"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/settings"
-	"kando/apps/kando/settings/sectionid"
 	"kando/apps/kando/sidebar"
 	"kando/packages/core"
 	"kando/packages/media"
-	psync "kando/packages/sync"
 
 	ns "github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -509,112 +503,6 @@ func TestEveryAPIOutOfCreditOffersTopUp(t *testing.T) {
 	a.pipeline = tools
 	if r, ok := a.FailureRemedy(films.Film{JobID: wallet.ID}); ok && len(r.Actions) > 0 && r.Actions[0].ID == remedyTopUp {
 		t.Fatalf("another service offers EveryAPI's top-up: %+v", r)
-	}
-}
-
-// everyapiRefusedJob is a job whose translation EveryAPI refused over money with reason as its quota_reason (media.QuotaBalance, media.QuotaPlan, media.QuotaKeyCap), as its 403 reads in the job's error.
-func everyapiRefusedJob(reason string) core.Job {
-	body := `{"error":{"code":"insufficient_user_quota","quota_reason":"` + reason + `"}}`
-	return core.Job{ID: "job-" + reason, Source: "https://example.com/v", Stage: core.StageFailed, Err: &media.StageError{Stage: media.StageTranslate, Err: errors.New("translation API returned 403 Forbidden: " + body)}}
-}
-
-// TestEveryAPIPlanExhaustedOffersMembership checks that the card of a job EveryAPI refused because the plan's allowance is spent says so and offers 查看会员, which opens Settings › 会员, and 重试, once the settings window has that section; before it has, and for another service's job, the card offers neither 查看会员 nor 充值.
-func TestEveryAPIPlanExhaustedOffersMembership(t *testing.T) {
-	f := newFakeEveryAPI(t)
-	a, _, _ := everyapiTestApp(t, f, &memoryVault{items: map[string]string{}}, "")
-	plan := everyapiRefusedJob(media.QuotaPlan)
-	a.library.Upsert(plan)
-	film := films.Film{JobID: plan.ID}
-	saved := everyapiPlusShown
-	t.Cleanup(func() { everyapiPlusShown = saved })
-	everyapiPlusShown = func() bool { return false }
-	if r, ok := a.FailureRemedy(film); ok && slices.ContainsFunc(r.Actions, func(act films.RemedyAction) bool { return act.ID == remedyPlus || act.ID == remedyTopUp }) {
-		t.Fatalf("without 会员: %+v", r)
-	}
-	everyapiPlusShown = func() bool { return true }
-	m := testlocale.Messages()
-	r, ok := a.FailureRemedy(film)
-	if !ok || r.Headline != m.EveryAPIPlanExhausted() || len(r.Actions) != 2 || r.Actions[0].ID != remedyPlus || r.Actions[0].Label != m.EveryAPIViewPlus() || !r.Actions[0].Primary || r.Actions[1].ID != remedyRetry {
-		t.Fatalf("spent plan: %+v, %v", r, ok)
-	}
-	a.RunRemedy(film, remedyPlus)
-	// Until the settings window has 会员, OpenSettings opens 通用 in its place, which is why the card does not offer it then.
-	want := sectionid.Plus
-	if !settings.Known(want) {
-		want = settings.SectionGeneral
-	}
-	wantSettings(t, a, want)
-	wallet := everyapiRefusedJob(media.QuotaBalance)
-	a.library.Upsert(wallet)
-	if r, _ := a.FailureRemedy(films.Film{JobID: wallet.ID}); len(r.Actions) == 0 || r.Actions[0].ID != remedyTopUp {
-		t.Fatalf("empty wallet: %+v", r)
-	}
-	tools := a.pipeline.(media.Tools)
-	tools.Translator.BaseURL = "https://api.openai.com/v1"
-	a.pipeline = tools
-	if r, ok := a.FailureRemedy(film); ok && slices.ContainsFunc(r.Actions, func(act films.RemedyAction) bool { return act.ID == remedyPlus }) {
-		t.Fatalf("another service offers 会员: %+v", r)
-	}
-}
-
-// TestEveryAPIPlanExhaustedTellsPhonesNothing locks what a phone and the control socket are told of a job EveryAPI refused because the plan's allowance is spent: the phone gets the code of an AI service that refused the account with no message, and Hint, which the control socket and the desktop's message bar say, is what it says of any account out of credit. Neither carries the card's words of plans and membership in any language, a price or a link.
-func TestEveryAPIPlanExhaustedTellsPhonesNothing(t *testing.T) {
-	f := newFakeEveryAPI(t)
-	a, _, _ := everyapiTestApp(t, f, &memoryVault{items: map[string]string{}}, "")
-	saved := everyapiPlusShown
-	t.Cleanup(func() { everyapiPlusShown = saved })
-	everyapiPlusShown = func() bool { return true }
-	job := everyapiRefusedJob(media.QuotaPlan)
-	a.library.Upsert(job)
-	var got psync.Job
-	onEngine(a, func() { got = a.phoneJobOf(job) })
-	if fl := got.Failure; fl == nil || fl.Code != psync.FailAIUnavailable || fl.Message != "" || fl.Remedy != psync.RemedyDesktop {
-		t.Fatalf("the phone's failure %+v", got.Failure)
-	}
-	m := remoteMessages()
-	hint, section := jobfailure.Hint(m, statusText(m, job), jobfailure.Of(job))
-	if hint != m.PrecheckTranslateQuota() || section != sectionid.AI {
-		t.Fatalf("Hint %q %q", hint, section)
-	}
-	told, err := json.Marshal(got)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, said := range []string{string(told), hint} {
-		for _, lang := range locales.Interface {
-			lm := locales.In(lang)
-			for _, words := range []string{lm.EveryAPIPlanExhausted(), lm.EveryAPIViewPlus(), lm.EveryAPITopUp(), lm.SettingsPhoneRelayHosted(), lm.SettingsPhoneRelayHostedNeedsPlus(), lm.SettingsPhoneRelayHostedSubscribe(), lm.SettingsPhoneRelayHostedUsage("1.2 GB", "50 GB"), lm.SettingsPhoneRelayHostedLapsed(), lm.SettingsPhoneRelayHostedFull(), lm.SettingsPhoneRelayHostedSignIn(), lm.SettingsPhoneRelayHostedUnavailable()} {
-				if strings.Contains(said, words) {
-					t.Errorf("%q says %s's %q", said, lang, words)
-				}
-			}
-		}
-	}
-	// The job's own link is in what the phone is told; why it failed names no price, in any of the currencies the catalogs write, and no link.
-	for _, why := range []string{got.Failure.Message, hint} {
-		if everyapiPrice.MatchString(why) || strings.Contains(why, "://") {
-			t.Errorf("%q names a price or a link", why)
-		}
-	}
-}
-
-// everyapiPrice matches a price as the catalogs write one: a currency sign, or a number followed by 元, 円 or 원.
-var everyapiPrice = regexp.MustCompile(`[$¥￥₩€£]|[0-9][0-9.,]*\s*(元|円|원)`)
-
-// TestEveryAPIPlanExhaustedIsNotOutOfCredit checks that a film left untranslated because the plan's allowance is spent is not taken for an empty wallet, as one that failed is not, while one left untranslated because the wallet is empty is.
-func TestEveryAPIPlanExhaustedIsNotOutOfCredit(t *testing.T) {
-	untranslated := func(reason string) core.Job {
-		body := `{"error":{"code":"insufficient_user_quota","quota_reason":"` + reason + `"}}`
-		return core.Job{ID: "job-" + reason, Stage: core.StageComplete, TranslationErr: "translation API returned 403 Forbidden: " + body}
-	}
-	if everyapiOutOfCredit(untranslated(media.QuotaPlan)) {
-		t.Error("an untranslated film of a spent plan is out of credit")
-	}
-	if !everyapiOutOfCredit(untranslated(media.QuotaBalance)) {
-		t.Error("an untranslated film of an empty wallet is not out of credit")
-	}
-	if everyapiOutOfCredit(everyapiRefusedJob(media.QuotaPlan)) {
-		t.Error("a failed job of a spent plan is out of credit")
 	}
 }
 

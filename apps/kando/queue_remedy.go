@@ -12,7 +12,6 @@ import (
 	"kando/apps/kando/films"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/settings"
-	"kando/apps/kando/settings/sectionid"
 	"kando/apps/kando/toolhealth"
 	"kando/packages/core"
 	"kando/packages/media"
@@ -113,7 +112,7 @@ func (a *app) queueFindBrowsers() {
 	}()
 }
 
-// FailureRemedy is what the card of a job whose download failed says and offers, by why it failed, of a job of any stage that failed because the copy of a program it ran does not start (toolRemedy), and of a job EveryAPI refused because the account is out of credit, which offers to top it up (everyapiTopUpRemedy), or because its plan's allowance is spent, which offers the membership page (everyapiPlanRemedy). A failure of another stage, or one yt-dlp did not say enough about, has none, and the card says FailureHint's reason instead.
+// FailureRemedy is what the card of a job whose download failed says and offers, by why it failed, of a job of any stage that failed because the copy of a program it ran does not start (toolRemedy), and of a job EveryAPI refused because the account is out of credit, which offers to top it up (everyapiTopUpRemedy). A failure of another stage, or one yt-dlp did not say enough about, has none, and the card says FailureHint's reason instead.
 func (a *app) FailureRemedy(item films.Film) (films.Remedy, bool) {
 	job, ok := a.library.Find(item.JobID)
 	if !ok {
@@ -123,9 +122,6 @@ func (a *app) FailureRemedy(item films.Film) (films.Remedy, bool) {
 		return r, true
 	}
 	if r, ok := a.everyapiTopUpRemedy(job); ok {
-		return r, true
-	}
-	if r, ok := a.everyapiPlanRemedy(job); ok {
 		return r, true
 	}
 	if job.Stage != core.StageFailed || job.FailKind == "" {
@@ -454,8 +450,6 @@ func (a *app) RunRemedy(item films.Film, action string) {
 		a.queueOwnToolAndRetry(strings.TrimPrefix(action, remedyOwnTool))
 	case action == remedyTopUp:
 		a.everyapiTopUp()
-	case action == remedyPlus:
-		a.OpenSettings(sectionid.Plus)
 	}
 }
 

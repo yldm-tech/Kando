@@ -2635,7 +2635,6 @@ const (
 	textEveryAPIFailedUnavailable
 	textEveryAPINotSaved
 	textEveryAPIOffline
-	textEveryAPIPlanExhausted
 	textEveryAPISignIn
 	textEveryAPISignOut
 	textEveryAPISignedOutNote
@@ -2643,7 +2642,6 @@ const (
 	textEveryAPIUseCLI
 	textEveryAPIUseCode
 	textEveryAPIUsingCLI
-	textEveryAPIViewPlus
 	textEveryAPIWaitingBrowser
 	textFilmNotesEmptyLines
 	textFilmNotesEmptyWords
@@ -4643,7 +4641,6 @@ var keyOfText = [numTexts]string{
 	"everyAPIFailedUnavailable",
 	"everyAPINotSaved",
 	"everyAPIOffline",
-	"everyAPIPlanExhausted",
 	"everyAPISignIn",
 	"everyAPISignOut",
 	"everyAPISignedOutNote",
@@ -4651,7 +4648,6 @@ var keyOfText = [numTexts]string{
 	"everyAPIUseCLI",
 	"everyAPIUseCode",
 	"everyAPIUsingCLI",
-	"everyAPIViewPlus",
 	"everyAPIWaitingBrowser",
 	"filmNotesEmptyLines",
 	"filmNotesEmptyWords",
@@ -6649,7 +6645,6 @@ var textsEn = i18n.NewTexts(""+
 	"EveryAPI sign-in isn't available right now. Enter an API Key for now."+
 	"Signed in, but the sign-in couldn't be saved. You may have to sign in again after Kando restarts."+
 	"Offline mode is on. Turn it off in Privacy to sign in."+
-	"Your plan's allowance for this period is used up."+
 	"Sign In"+
 	"Sign Out"+
 	"Sign in to translate with your EveryAPI balance."+
@@ -6657,7 +6652,6 @@ var textsEn = i18n.NewTexts(""+
 	"Use the Command Line…"+
 	"Use a Code"+
 	"Not signed in here. Translating with the sign-in of the everyapi command line."+
-	"View Membership"+
 	"Finish signing in in the browser…"+
 	"No saved lines in this film yet. Press B on a line you want to keep, or Save Line to Notes under Explain Line, and it joins the daily review."+
 	"No words from this film yet. Click a word on the subtitles to look it up, then Add to Vocabulary."+
@@ -8652,7 +8646,6 @@ var textsEn = i18n.NewTexts(""+
 		69,
 		97,
 		54,
-		49,
 		7,
 		8,
 		48,
@@ -8660,7 +8653,6 @@ var textsEn = i18n.NewTexts(""+
 		23,
 		10,
 		78,
-		15,
 		35,
 		141,
 		97,
@@ -10658,7 +10650,6 @@ var textsJa = i18n.NewTexts(""+
 	"EveryAPI のログインは現在利用できません。当面は API Key を入力してください。"+
 	"ログインしていますが、ログイン情報を保存できませんでした。Kando を再起動するともう一度ログインが必要になる場合があります。"+
 	"オフラインモードがオンです。ログインするには「プライバシー」でオフにしてください。"+
-	"プランの今期の利用枠を使い切りました。"+
 	"ログイン"+
 	"ログアウト"+
 	"ログインすると EveryAPI アカウントの残高で翻訳します。"+
@@ -10666,7 +10657,6 @@ var textsJa = i18n.NewTexts(""+
 	"コマンドラインを使う…"+
 	"コードを使う"+
 	"Kando ではログインしていません。everyapi コマンドラインツールのログインで翻訳しています。"+
-	"メンバーシップを見る"+
 	"ブラウザでログインを完了してください…"+
 	"この作品にはまだ保存したセリフがありません。覚えたいセリフで B を押すか、「このセリフを解説」で「この行をノートに保存」を押すと、毎日の復習に入ります。"+
 	"この作品の単語はまだありません。字幕の単語をクリックして調べ、「単語帳に追加」を押してください。"+
@@ -12661,7 +12651,6 @@ var textsJa = i18n.NewTexts(""+
 		105,
 		180,
 		123,
-		57,
 		12,
 		15,
 		76,
@@ -12669,7 +12658,6 @@ var textsJa = i18n.NewTexts(""+
 		33,
 		18,
 		126,
-		30,
 		57,
 		225,
 		144,
@@ -14667,7 +14655,6 @@ var textsKo = i18n.NewTexts(""+
 	"지금은 EveryAPI 로그인을 사용할 수 없습니다. 우선 API Key를 입력하십시오."+
 	"로그인했지만 로그인 정보를 저장하지 못했습니다. Kando를 다시 시작하면 다시 로그인해야 할 수 있습니다."+
 	"오프라인 모드가 켜져 있습니다. 로그인하려면 ‘개인정보 보호’에서 끄십시오."+
-	"요금제의 이번 기간 사용량을 모두 사용했습니다."+
 	"로그인"+
 	"로그아웃"+
 	"로그인하면 EveryAPI 계정의 잔액으로 번역합니다."+
@@ -14675,7 +14662,6 @@ var textsKo = i18n.NewTexts(""+
 	"명령줄 사용…"+
 	"코드 사용"+
 	"Kando에서는 로그인하지 않았습니다. everyapi 명령줄 도구의 로그인으로 번역합니다."+
-	"멤버십 보기"+
 	"브라우저에서 로그인을 마치십시오…"+
 	"이 영상에는 아직 저장한 대사가 없습니다. 기억하고 싶은 대사에서 B를 누르거나 「이 대사 설명」에서 「이 대사를 노트에 저장」을 누르면 매일 복습에 들어갑니다."+
 	"이 영상의 단어가 아직 없습니다. 자막의 단어를 클릭해 찾아본 뒤 「단어장에 추가」를 누르세요."+
@@ -16670,7 +16656,6 @@ var textsKo = i18n.NewTexts(""+
 		97,
 		142,
 		108,
-		66,
 		9,
 		12,
 		64,
@@ -16678,7 +16663,6 @@ var textsKo = i18n.NewTexts(""+
 		19,
 		13,
 		109,
-		16,
 		50,
 		222,
 		131,
@@ -18676,7 +18660,6 @@ var textsZhHans = i18n.NewTexts(""+
 	"EveryAPI 登录暂时不可用，请先填 API Key。"+
 	"已登录，但登录信息没能保存，看懂重启后可能需要重新登录。"+
 	"离线模式已开启，在「隐私」里关闭后才能登录。"+
-	"套餐本期额度已用完。"+
 	"登录"+
 	"退出"+
 	"登录后用 EveryAPI 账户的余额翻译。"+
@@ -18684,7 +18667,6 @@ var textsZhHans = i18n.NewTexts(""+
 	"改用命令行…"+
 	"改用验证码"+
 	"看懂里还没有登录，目前用 everyapi 命令行工具的登录翻译。"+
-	"查看会员"+
 	"请在浏览器里完成登录…"+
 	"这部影片还没有存下的句子。听到想记住的句子按 B，或在「讲解这句」里点「存这句到笔记」，它会进入每天的复习。"+
 	"这部影片还没有生词。点字幕上的词查一下，再点「加入生词本」。"+
@@ -20679,7 +20661,6 @@ var textsZhHans = i18n.NewTexts(""+
 		53,
 		84,
 		66,
-		30,
 		6,
 		6,
 		46,
@@ -20687,7 +20668,6 @@ var textsZhHans = i18n.NewTexts(""+
 		18,
 		15,
 		79,
-		12,
 		33,
 		158,
 		90,
@@ -22685,7 +22665,6 @@ var textsZhHant = i18n.NewTexts(""+
 	"EveryAPI 登入暫時無法使用，請先填入 API Key。"+
 	"已登入，但登入資訊未能儲存，看懂重新啟動後可能需要重新登入。"+
 	"離線模式已開啟，在「隱私」中關閉後才能登入。"+
-	"方案本期額度已用完。"+
 	"登入"+
 	"登出"+
 	"登入後用 EveryAPI 帳戶的餘額翻譯。"+
@@ -22693,7 +22672,6 @@ var textsZhHant = i18n.NewTexts(""+
 	"改用命令列…"+
 	"改用驗證碼"+
 	"看懂中尚未登入，目前用 everyapi 命令列工具的登入翻譯。"+
-	"查看會員"+
 	"請在瀏覽器中完成登入…"+
 	"這部影片還沒有存下的句子。聽到想記住的句子按 B，或在「講解這句」裡點「存這句到筆記」，它會進入每天的複習。"+
 	"這部影片還沒有生詞。點字幕上的詞查一下，再點「加入生詞本」。"+
@@ -24688,7 +24666,6 @@ var textsZhHant = i18n.NewTexts(""+
 		59,
 		90,
 		66,
-		30,
 		6,
 		6,
 		46,
@@ -24696,7 +24673,6 @@ var textsZhHant = i18n.NewTexts(""+
 		18,
 		15,
 		76,
-		12,
 		33,
 		158,
 		90,
@@ -33740,15 +33716,6 @@ func EveryAPIOffline(cx *core.Scope) string { return For(cx).EveryAPIOffline() }
 // EveryAPIOffline is the package's EveryAPIOffline in the language of msgs.
 func (msgs Messages) EveryAPIOffline() string { return msgs.text(textEveryAPIOffline) }
 
-// EveryAPIPlanExhausted says "Your plan's allowance for this period is used up."
-// in the language the app shows under cx.
-//
-// Card of a job whose translation EveryAPI refused because the account may pay for it only with its subscription plan, and the plan's allowance for this billing period is spent: a top-up does not help. Shown on the desktop only.
-func EveryAPIPlanExhausted(cx *core.Scope) string { return For(cx).EveryAPIPlanExhausted() }
-
-// EveryAPIPlanExhausted is the package's EveryAPIPlanExhausted in the language of msgs.
-func (msgs Messages) EveryAPIPlanExhausted() string { return msgs.text(textEveryAPIPlanExhausted) }
-
 // EveryAPISignIn says "Sign In"
 // in the language the app shows under cx.
 //
@@ -33841,15 +33808,6 @@ func EveryAPIUsingCLI(cx *core.Scope) string { return For(cx).EveryAPIUsingCLI()
 
 // EveryAPIUsingCLI is the package's EveryAPIUsingCLI in the language of msgs.
 func (msgs Messages) EveryAPIUsingCLI() string { return msgs.text(textEveryAPIUsingCLI) }
-
-// EveryAPIViewPlus says "View Membership"
-// in the language the app shows under cx.
-//
-// Button on the card of a job whose translation EveryAPI refused because the plan's allowance is spent (everyAPIPlanExhausted): opens the Kando Plus membership page of the settings.
-func EveryAPIViewPlus(cx *core.Scope) string { return For(cx).EveryAPIViewPlus() }
-
-// EveryAPIViewPlus is the package's EveryAPIViewPlus in the language of msgs.
-func (msgs Messages) EveryAPIViewPlus() string { return msgs.text(textEveryAPIViewPlus) }
 
 // EveryAPIWaitingBrowser says "Finish signing in in the browser…"
 // in the language the app shows under cx.
