@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"slices"
 	"strings"
 	gosync "sync"
 	"testing"
@@ -19,6 +18,7 @@ import (
 	"kando/apps/kando/feedback"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/relayhost"
+	"kando/apps/kando/settings"
 	"kando/packages/media"
 	psync "kando/packages/sync"
 
@@ -181,7 +181,7 @@ func hostedApp(t *testing.T) (*app, *nsgotest.App, chan func(), *hostedFake) {
 	return a, tt, updates, f
 }
 
-// Without Kando Plus, 看懂托管 cannot be turned on and 订阅… opens EveryAPI's page; once the account has Plus, the switch has the relay go through the hosted storage, whose use the row says, and a phone that joins gets links to the account's folder signed with the session token.
+// Without Kando Plus, 看懂托管 cannot be turned on and 订阅… opens Settings › 会员; once the account has Plus, the switch has the relay go through the hosted storage, whose use the row says, and a phone that joins gets links to the account's folder signed with the session token.
 func TestPhoneRelayHostedNeedsPlus(t *testing.T) {
 	a, tt, updates, f := hostedApp(t)
 	phoneSyncOn(t, a, tt, updates)
@@ -195,10 +195,10 @@ func TestPhoneRelayHostedNeedsPlus(t *testing.T) {
 	}
 	f.set(func() { f.plus = true })
 	tt.Press("settings-phone-relay-hosted-subscribe")
-	if !slices.Contains(tt.OpenedURLs, everyapi.PlansURL(a.everyapi.cfg)) {
-		t.Fatalf("opened %q", tt.OpenedURLs)
-	}
-	// Back from subscribing, the page checks again.
+	refresh(tt, a)
+	wantSettings(t, a, settings.SectionPlus)
+	// Back on 手机同步 from 会员, the page checks again.
+	a.OpenSettings(settings.SectionPhone)
 	refresh(tt, a)
 	waitUntil(t, tt, a, updates, func() bool { return a.plusUsable() })
 	if tt.Exists("id:settings-phone-relay-hosted-subscribe") || !tt.Enabled("id:settings-phone-relay-hosted") {

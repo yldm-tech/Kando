@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"kando/apps/kando/cloud"
-	"kando/apps/kando/desktop"
-	"kando/apps/kando/everyapi"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/phonesync"
 	"kando/apps/kando/relayhost"
@@ -145,12 +143,9 @@ func (a *app) phoneHostSet(on bool) {
 	a.phoneRelayRestart()
 }
 
-// phoneHostSubscribe opens EveryAPI's page where Kando Plus is subscribed to, on the dashboard of the API the sign-in is configured for. The page checks Plus again as it opens next.
+// phoneHostSubscribe opens Settings › 会员, where Kando Plus is bought. The 手机同步 page checks Plus again as it opens next.
 func (a *app) phoneHostSubscribe() {
-	if a.cx == nil {
-		return
-	}
-	desktop.OpenURL(a.cx, everyapi.PlansURL(a.everyapi.cfg), nil)
+	a.OpenSettings(settings.SectionPlus)
 	a.phone.host.shown = false
 }
 
