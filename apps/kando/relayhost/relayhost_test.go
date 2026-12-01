@@ -138,6 +138,7 @@ type fakeEveryAPI struct {
 	writes     bool
 	refuse     int
 	refuseCode string
+	plus       Plus
 	auths      []string
 	// block, when set, holds a request for a key until it is closed or the request ends.
 	block chan struct{}
@@ -193,6 +194,9 @@ func (f *fakeEveryAPI) serve(w http.ResponseWriter, r *http.Request) {
 			f.tweak(answer)
 		}
 		_ = json.NewEncoder(w).Encode(answer)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/kando/plus":
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": f.plus.Active, "plan_name": f.plus.PlanName, "renews_at": f.plus.RenewsAt.Unix(),
+			"expires_at": 0, "ai_allowance": map[string]any{"usd": 2}, "relay": map[string]any{"quota_bytes": f.plus.Relay.QuotaBytes, "used_bytes": f.plus.Relay.UsedBytes}})
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
@@ -256,6 +260,21 @@ func (g *rig) last(t *testing.T) State {
 	return g.states[len(g.states)-1]
 }
 
+func TestPlusReadsEveryAPI(t *testing.T) {
+	g := newRig(t)
+	renews := time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC)
+	g.api.set(func() {
+		g.api.plus = Plus{Active: true, PlanName: "Kando Plus", RenewsAt: unixTime{renews}, Relay: Usage{QuotaBytes: 50 << 30, UsedBytes: 3 << 30}}
+	})
+	p, err := g.client.Plus(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Active || p.PlanName != "Kando Plus" || !p.RenewsAt.Equal(renews) || !p.ExpiresAt.IsZero() || p.Relay.QuotaBytes != 50<<30 || p.Relay.UsedBytes != 3<<30 {
+		t.Fatalf("plus %+v", p)
+	}
+}
+
 // A key EveryAPI refuses is asked for anew once, then the request goes through with the new one; a key refused again is ErrUnauthorized. Neither the key nor the answer's words are in the error.
 func TestClientRenewsARefusedKeyOnce(t *testing.T) {
 	g := newRig(t)
@@ -274,7 +293,7 @@ func TestClientRenewsARefusedKeyOnce(t *testing.T) {
 		t.Fatalf("no key: %v", err)
 	}
 	g.client.Key = nil
-	if _, err := g.client.Credentials(context.Background()); !errors.Is(err, ErrNoKey) {
+	if _, err := g.client.Plus(context.Background()); !errors.Is(err, ErrNoKey) {
 		t.Fatalf("no key func: %v", err)
 	}
 }
