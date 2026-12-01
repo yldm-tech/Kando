@@ -21,8 +21,8 @@ import (
 // Account is the account the fake signs everyone in to.
 var Account = struct{ ID, Name, Email string }{"acct_0123456789", "Mika", "mika@example.com"}
 
-// NoPlus is GET /v1/me/plus for an account that never had Kando Plus, while nothing is on sale.
-const NoPlus = `{"active":false,"plan_name":"","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":0,"used_bytes":0},"manage_url":null,"pay_url":null,"subscription_status":null}`
+// NoPlus is GET /v1/me/plus for an account that never had Kando Plus, neither the monthly plan nor lifetime, while nothing is on sale.
+const NoPlus = `{"active":false,"plan_name":"","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":0,"used_bytes":0},"manage_url":null,"pay_url":null,"subscription_status":null,"lifetime":false,"lifetime_since":null,"monthly_active":false,"monthly_expires_at":null}`
 
 // Server is the fake. Its zero state signs in anyone who asks and answers NoPlus.
 type Server struct {

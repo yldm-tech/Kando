@@ -99,6 +99,15 @@ func (c Config) AccountSite() string {
 	return u.Scheme + "://" + u.Host + "/account/"
 }
 
+// PlanSite is the account site with plan, PlanMonthly or PlanLifetime, preselected as what is bought.
+func (c Config) PlanSite(plan string) string {
+	site := c.AccountSite()
+	if site == "" {
+		return ""
+	}
+	return site + "?" + url.Values{"plan": {plan}}.Encode()
+}
+
 // ManageSite is the account site's page where Kando Plus is managed or canceled.
 func (c Config) ManageSite() string { return c.AccountSite() + "manage/" }
 

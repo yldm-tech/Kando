@@ -24,6 +24,12 @@ const plusAnswerActive = `{"active":true,"plan_name":"Kando Plus","renews_at":"2
 // plusAnswerOffer is GET /v1/me/plus for an account without Kando Plus while it is on sale.
 const plusAnswerOffer = `{"active":false,"plan_name":"","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":0,"used_bytes":0},"manage_url":null,"pay_url":null,"subscription_status":null,"offer":{"price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240}}`
 
+// plusAnswerBoth is GET /v1/me/plus from a Kando Cloud that sells Kando Plus lifetime, for an account without Kando Plus: the monthly plan and lifetime on sale.
+const plusAnswerBoth = `{"active":false,"plan_name":"","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":0,"used_bytes":0},"manage_url":null,"pay_url":null,"subscription_status":null,"offer":{"price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240},"lifetime":false,"lifetime_since":null,"monthly_active":false,"monthly_expires_at":null,"offers":{"monthly":{"plan":"monthly","price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240},"lifetime":{"plan":"lifetime","price":"49.99","currency":"USD","hosted_quota_bytes":10737418240}}}`
+
+// plusAnswerLifetime is GET /v1/me/plus for a lifetime member without the monthly plan, which is offered for its AI allowance.
+const plusAnswerLifetime = `{"active":true,"plan_name":"Kando Plus","renews_at":null,"expires_at":null,"grace_until":null,"delete_at":null,"allowance":{"total_usd":0,"used_usd":0,"resets_at":null},"hosted":{"quota_bytes":10737418240,"used_bytes":123},"manage_url":null,"pay_url":null,"subscription_status":null,"lifetime":true,"lifetime_since":"2026-12-02T10:00:00Z","monthly_active":false,"monthly_expires_at":null,"offers":{"monthly":{"plan":"monthly","price":"4.99","currency":"USD","interval_unit":"month","interval_count":1,"allowance_usd":5,"hosted_quota_bytes":10737418240}}}`
+
 // kandoTestCloud points a's Kando account at a fake Kando Cloud, and gives it.
 func kandoTestCloud(t *testing.T, a *app) *kandocloudtest.Server {
 	t.Helper()
@@ -362,8 +368,8 @@ func TestPlusSubscribeAndComingBack(t *testing.T) {
 	if !tt.Exists("id:settings-plus-subscribe") || !tt.Exists("id:settings-plus-compare-price") {
 		t.Fatalf("texts %q", tt.Texts())
 	}
-	site := a.kando.cfg.AccountSite()
-	if !strings.HasPrefix(site, f.URL) || !strings.HasSuffix(site, "/account/") {
+	site := a.kando.cfg.PlanSite(kandocloud.PlanMonthly)
+	if !strings.HasPrefix(site, f.URL) || !strings.HasSuffix(site, "/account/?plan=monthly") {
 		t.Fatalf("account site %q", site)
 	}
 	tt.Press("id:settings-plus-subscribe")
@@ -439,6 +445,59 @@ func TestPlusSubscribeAndComingBack(t *testing.T) {
 	refresh(tt, a)
 	if a.plus.pollStop != nil || !a.plus.awaitUntil.IsZero() {
 		t.Fatal("the asks went on after the page closed")
+	}
+}
+
+// 买断 opens the account site with lifetime chosen, and the page asks again until the purchase lands: the lifetime answer ends the asks, as does each change of lifetime or the monthly plan. A lifetime member is then offered the monthly plan for the AI allowance, whose 订阅 opens the site with the monthly plan chosen.
+func TestPlusBuyLifetime(t *testing.T) {
+	a, tt, updates, f, clock := plusApp(t)
+	f.SetPlus(plusAnswerBoth)
+	kandoTestSignIn(a, f)
+	tt = settingsOpenAt(a, tt, settings.SectionPlus)
+	plusSettle(t, a, updates)
+	refresh(tt, a)
+	if !tt.Exists("id:settings-plus-lifetime") || !tt.Exists("id:settings-plus-subscribe") || !tt.Exists("id:settings-plus-compare-plans") {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	tt.Press("id:settings-plus-lifetime")
+	refresh(tt, a)
+	lifetimeSite := a.kando.cfg.PlanSite(kandocloud.PlanLifetime)
+	if !strings.HasSuffix(lifetimeSite, "/account/?plan=lifetime") || !slices.Contains(tt.OpenedURLs, lifetimeSite) || a.plus.pollStop == nil {
+		t.Fatalf("opened %q, await until %v", tt.OpenedURLs, a.plus.awaitUntil)
+	}
+	f.SetPlus(plusAnswerLifetime)
+	*clock = clock.Add(plusPollEvery)
+	a.plusPoll()
+	plusSettle(t, a, updates)
+	*clock = clock.Add(plusPollEvery)
+	sent := f.Requests("/v1/me/plus")
+	a.plusPoll()
+	if a.plus.checking || f.Requests("/v1/me/plus") != sent || a.plus.pollStop != nil || !a.plusUsable() || !a.plus.plus.Lifetime {
+		t.Fatalf("after lifetime landed: %d requests, plus %+v", f.Requests("/v1/me/plus")-sent, a.plus.plus)
+	}
+	refresh(tt, a)
+	msgs := testlocale.Messages()
+	if !hasText(tt, msgs.PlusLifetime()) || !tt.Exists("id:settings-plus-monthly-ai") || !tt.Exists("id:settings-plus-relay") || tt.Exists("id:settings-plus-lifetime") || tt.Exists("id:settings-plus-allowance") || tt.Exists("id:settings-plus-compare-ai") {
+		t.Fatalf("lifetime: %q", tt.Texts())
+	}
+	tt.Press("id:settings-plus-subscribe")
+	refresh(tt, a)
+	if !slices.Contains(tt.OpenedURLs, a.kando.cfg.PlanSite(kandocloud.PlanMonthly)) || a.plus.pollStop == nil {
+		t.Fatalf("opened %q", tt.OpenedURLs)
+	}
+	for _, c := range []struct {
+		name string
+		edit func(*kandocloud.Plus)
+	}{
+		{"lifetime", func(p *kandocloud.Plus) { p.Lifetime = true }},
+		{"monthly", func(p *kandocloud.Plus) { p.MonthlyActive = true }},
+	} {
+		var was kandocloud.Plus
+		now := was
+		c.edit(&now)
+		if plusMarkOf(was) == plusMarkOf(now) {
+			t.Errorf("plusMarkOf misses %s", c.name)
+		}
 	}
 }
 

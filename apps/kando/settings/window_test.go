@@ -292,6 +292,7 @@ func (f *fakeApp) EveryAPISignOut()                 { f.call("everyapi sign out"
 func (f *fakeApp) EveryAPITopUp()                   { f.call("everyapi top up") }
 func (f *fakeApp) PlusAccount() PlusAccount         { return f.plus }
 func (f *fakeApp) PlusSubscribe()                   { f.call("plus subscribe") }
+func (f *fakeApp) PlusBuyLifetime()                 { f.call("plus buy lifetime") }
 func (f *fakeApp) PlusManage()                      { f.call("plus manage") }
 func (f *fakeApp) PlusPay()                         { f.call("plus pay") }
 func (f *fakeApp) PlusRetry()                       { f.call("plus retry") }

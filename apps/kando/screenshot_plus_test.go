@@ -10,13 +10,15 @@ import (
 	"kando/packages/media"
 )
 
-// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of the Kando account; signing in, while the browser is out; signed in without Kando Plus, with the plan Kando Cloud offers, and with nothing on sale yet; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; with the next period to pay; in the grace after it ended; and offline. Then the AI 服务 page paid with an API Key, which now offers 改为在看懂内登录 itself, and the question it asks first. Nothing asks Kando Cloud: the account and the answers are made up, and the page counts as open already, so opening it asks nothing.
+// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of the Kando account; signing in, while the browser is out; signed in without Kando Plus, with the monthly plan and lifetime Kando Cloud offers, and with nothing on sale yet; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; with the next period to pay; in the grace after it ended; with Kando Plus lifetime, offered the monthly plan for the AI allowance, and with the monthly plan too; and offline. Then the AI 服务 page paid with an API Key, which now offers 改为在看懂内登录 itself, and the question it asks first. Nothing asks Kando Cloud: the account and the answers are made up, and the page counts as open already, so opening it asks nothing.
 func TestScreenshotsPlus(t *testing.T) {
 	f := newScreenshotFixture(t)
 	shown, models, turbo := settingsShotFolders(t, f)
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-signed-out", shown, models, turbo, shotPlusSignedOut)
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-signing-in", shown, models, turbo, func(a *app) { shotPlusSignedOut(a); a.kando.signingIn = true })
-	shootSettings(t, f, settings.SectionPlus, "settings-plus-free", shown, models, turbo, func(a *app) { shotPlus(a, kandocloud.Plus{Offer: shotPlusOffer()}) })
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-free", shown, models, turbo, func(a *app) {
+		shotPlus(a, kandocloud.Plus{Offer: shotPlusOffer(), LifetimeOffer: shotPlusLifetimeOffer()})
+	})
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-not-on-sale", shown, models, turbo, func(a *app) { shotPlus(a, kandocloud.Plus{}) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-active", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(1.20)) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-exhausted", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(5.20)) })
@@ -28,6 +30,13 @@ func TestScreenshotsPlus(t *testing.T) {
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-grace", shown, models, turbo, func(a *app) {
 		shotPlus(a, kandocloud.Plus{PlanName: "Kando Plus", ExpiresAt: shotPlusNow.Add(-2 * 24 * time.Hour), GraceUntil: shotPlusNow.Add(5 * 24 * time.Hour), DeleteAt: shotPlusNow.Add(35 * 24 * time.Hour),
 			Hosted: kandocloud.Usage{QuotaBytes: 10 << 30, UsedBytes: 1288490188}, Offer: shotPlusOffer()})
+	})
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-lifetime", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusLifetime()) })
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-lifetime-monthly", shown, models, turbo, func(a *app) {
+		plus, monthly := shotPlusLifetime(), shotPlusActive(1.20)
+		plus.Offer, plus.MonthlyActive, plus.MonthlyExpiresAt, plus.RenewsAt = nil, true, monthly.RenewsAt, monthly.RenewsAt
+		plus.Allowance, plus.ManageURL, plus.SubscriptionStatus = monthly.Allowance, monthly.ManageURL, monthly.SubscriptionStatus
+		shotPlus(a, plus)
 	})
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-offline", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(1.20)); a.privacy.offline = true })
 	shootSettings(t, f, settings.SectionAI, "settings-ai-key", shown, models, turbo, shotAIKey)
@@ -74,6 +83,17 @@ func shotPlusActive(usedUSD float64) kandocloud.Plus {
 	return kandocloud.Plus{Active: true, PlanName: "Kando Plus", RenewsAt: renews, ExpiresAt: renews, ManageURL: "https://kando.yldm.ai/account/manage/", SubscriptionStatus: "active",
 		Allowance: kandocloud.Allowance{TotalUSD: 5, UsedUSD: usedUSD, ResetsAt: renews},
 		Hosted:    kandocloud.Usage{QuotaBytes: 10 << 30, UsedBytes: 1288490188}}
+}
+
+// shotPlusLifetime is Kando Plus lifetime bought the day before, without the monthly plan, which is offered for the AI allowance, and 1.2 GB of its 10 GB of Kando Hosted used.
+func shotPlusLifetime() kandocloud.Plus {
+	return kandocloud.Plus{Active: true, PlanName: "Kando Plus", Lifetime: true, LifetimeSince: shotPlusNow.Add(-24 * time.Hour), Offer: shotPlusOffer(),
+		Hosted: kandocloud.Usage{QuotaBytes: 10 << 30, UsedBytes: 1288490188}}
+}
+
+// shotPlusLifetimeOffer is Kando Plus lifetime as Kando Cloud offers it, at a made-up price.
+func shotPlusLifetimeOffer() *kandocloud.Offer {
+	return &kandocloud.Offer{Plan: kandocloud.PlanLifetime, Price: "49.99", Currency: "USD", HostedQuotaBytes: 10 << 30}
 }
 
 // shotPlusOffer is the plan as Kando Cloud offers it, at a made-up price.

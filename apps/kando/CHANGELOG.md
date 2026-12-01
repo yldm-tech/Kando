@@ -8,6 +8,7 @@ What changed in each version of Kando, newest first. The app shows the section o
 
 - Kando Plus, an optional monthly membership of your Kando account, Kando's own: sign in with Google in Settings › Membership, which shows the membership, its monthly AI allowance and Kando Hosted, and opens the Kando account site to subscribe, pay or manage it; subscribing opens once payments are switched on. Kando Hosted, storage run by YLDM that lets a paired phone sync with Kando away from the computer's network without a bucket of your own, and the AI allowance come into use in a later version; until then the Kando Hosted switch on the Phone Sync page says it is not available yet. EveryAPI stays one of the AI services, with its own sign-in on the AI Service page, and everything else in Kando stays free, with your own API key or a local model.
 - Films in Kando Hosted are not encrypted, so that the phone's player can play them; the messages between the phone and the computer are. When Kando Plus ends, Kando Hosted is read-only for 7 days, then kept 30 more days and deleted; you can export what it holds until then.
+- Kando Plus lifetime, a one-time purchase beside the monthly plan: it keeps Kando Hosted and the membership for good, without the monthly AI allowance, which a lifetime member adds by also subscribing monthly. Settings › Membership compares the two and opens the Kando account site with the one you choose.
 
 ## 1.4.0 - 2026-12-01
 

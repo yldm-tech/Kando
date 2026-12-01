@@ -15,9 +15,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 )
 
-// Settings › 会员 (settings/plus.go): the Kando account (state_kandoaccount.go), which the page signs in and out, and Kando Plus as Kando Cloud last said (state_plus.go). Subscribing, paying and managing happen on the account site, in the browser, which comes back with kando://plus (plusOpenLinks); until then, and for at most plusPollFor, the page asks again every plusPollEvery while it shows. Offline mode asks nothing and shows nothing Kando Cloud said.
+// Settings › 会员 (settings/plus.go): the Kando account (state_kandoaccount.go), which the page signs in and out, and Kando Plus as Kando Cloud last said (state_plus.go). Subscribing, buying lifetime, paying and managing happen on the account site, in the browser, which comes back with kando://plus (plusOpenLinks); until then, and for at most plusPollFor, the page asks again every plusPollEvery while it shows. Offline mode asks nothing and shows nothing Kando Cloud said.
 
-// plusPollEvery and plusPollFor are how often, and for how long, Settings › 会员 asks again after 订阅, 付款 or 管理 sent the user to the account site.
+// plusPollEvery and plusPollFor are how often, and for how long, Settings › 会员 asks again after 订阅, 买断, 付款 or 管理 sent the user to the account site.
 const (
 	plusPollEvery = time.Minute
 	plusPollFor   = 10 * time.Minute
@@ -82,10 +82,17 @@ func (a *app) plusAccount() settings.PlusAccount {
 	return x
 }
 
-// plusSubscribe opens the account site, where the plan offered is subscribed to; Kando then asks again while the page shows (plusAwait).
+// plusSubscribe opens the account site with the monthly plan chosen, while it is offered: to an account without Kando Plus, or to a lifetime member for its AI allowance; Kando then asks again while the page shows (plusAwait).
 func (a *app) plusSubscribe() {
-	if plus, ok := a.plusShown(); ok && !plus.Active && plus.Offer != nil {
-		a.plusOpen(a.kando.cfg.AccountSite())
+	if plus, ok := a.plusShown(); ok && !plus.MonthlyActive && plus.Offer != nil {
+		a.plusOpen(a.kando.cfg.PlanSite(kandocloud.PlanMonthly))
+	}
+}
+
+// plusBuyLifetime opens the account site with Kando Plus lifetime chosen, while it is offered; Kando then asks again while the page shows (plusAwait).
+func (a *app) plusBuyLifetime() {
+	if plus, ok := a.plusShown(); ok && !plus.Lifetime && plus.LifetimeOffer != nil {
+		a.plusOpen(a.kando.cfg.PlanSite(kandocloud.PlanLifetime))
 	}
 }
 
@@ -141,15 +148,15 @@ func (a *app) plusAwait() {
 	p.pollStop = a.cx.AfterFunc(plusPollEvery, live.Do(a, a.plusPoll))
 }
 
-// plusMark is what of Kando Plus subscribing, paying or managing it changes, which ends the asks plusAwait made once an answer differs.
+// plusMark is what of Kando Plus subscribing, buying lifetime, paying or managing it changes, which ends the asks plusAwait made once an answer differs.
 type plusMark struct {
-	active                       bool
+	active, lifetime, monthly    bool
 	renewsAt, expiresAt          time.Time
 	manageURL, payURL, subStatus string
 }
 
 func plusMarkOf(plus kandocloud.Plus) plusMark {
-	return plusMark{plus.Active, plus.RenewsAt, plus.ExpiresAt, plus.ManageURL, plus.PayURL, plus.SubscriptionStatus}
+	return plusMark{plus.Active, plus.Lifetime, plus.MonthlyActive, plus.RenewsAt, plus.ExpiresAt, plus.ManageURL, plus.PayURL, plus.SubscriptionStatus}
 }
 
 // plusPoll is one of the asks plusAwait has made: it asks, and has the next one made, while the page shows, plusPollFor has not passed, the answer is still the one shown when they began and Kando Cloud did not answer an ask since then that Kando asks too often; any of those ends them.
