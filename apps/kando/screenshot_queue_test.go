@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,6 +84,17 @@ func TestScreenshotsQueue(t *testing.T) {
 		job.Err, job.FailKind = media.ReadStageError(stderr), media.ClassifyDownload(stderr)
 		a.library.Upsert(job)
 		a.queue.ytdlp.browsers = []media.Browser{media.Browsers[0], media.Browsers[1]}
+		queueShotScroll(t, a, tt)
+	})
+	// j5's translation EveryAPI refused because the account may pay for it only with its plan, whose allowance for the period is spent: the card offers 查看会员 in place of 充值.
+	f.shoot(t, "queue-plan-exhausted", func(t *testing.T, a *app, tt *nsgotest.App, _ chan func()) {
+		saved := everyapiPlusShown
+		t.Cleanup(func() { everyapiPlusShown = saved })
+		everyapiPlusShown = func() bool { return true }
+		job := f.job(t, "j5")
+		job.Err = &media.StageError{Stage: media.StageTranslate, Err: errors.New(`translation API returned 403 Forbidden: {"error":{"code":"insufficient_user_quota","quota_reason":"plan_exhausted"}}`)}
+		job.FailKind = ""
+		a.library.Upsert(job)
 		queueShotScroll(t, a, tt)
 	})
 }
