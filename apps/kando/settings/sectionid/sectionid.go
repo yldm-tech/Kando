@@ -14,4 +14,6 @@ const (
 	Plugins   = "plugins"
 	// MediaSources is 媒体来源: the NAS shares and servers films are imported from.
 	MediaSources = "sources"
+	// Plus is 会员: the Kando Plus membership of the EveryAPI account.
+	Plus = "plus"
 )
