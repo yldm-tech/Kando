@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"kando/apps/kando/film"
 	"kando/apps/kando/films"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/locales/testlocale"
@@ -284,7 +285,7 @@ func screenshotWait(t *testing.T, tt *nsgotest.App, a *app, updates chan func(),
 	refresh(tt, a)
 }
 
-// screenshotOpen opens the prototype's film id on the player, held at at, and returns once its subtitles and, when it has a video, its picture have loaded and the first frame shows. Cue i of protoCues shows from protoCues[i].Start.
+// screenshotOpen opens the prototype's film id on the player, held at at, and returns once its subtitles, its folder and, when it has a video, its picture have loaded and the first frame shows, or the player said why a film that keeps no video cannot stream. Cue i of protoCues shows from protoCues[i].Start.
 func screenshotOpen(t *testing.T, a *app, tt *nsgotest.App, updates chan func(), id string, at time.Duration) {
 	t.Helper()
 	item, ok := films.Find(a.films(), id)
@@ -306,9 +307,12 @@ func screenshotOpen(t *testing.T, a *app, tt *nsgotest.App, updates chan func(),
 	refresh(tt, a)
 	picture := a.ffmpegPath() != "" && item.VideoPath != ""
 	screenshotWait(t, tt, a, updates, "film "+id, func() bool {
-		return a.player.subs.ready && (!picture || a.player.play != nil || a.player.playErr != "")
+		// The film's folder is read in the background as it opens (readFilmInfo) and shown in the 信息 tab, so the scene waits for it too: without, a scene took its picture before the read was applied on some runs, listing the film's files with no sizes.
+		info := a.player.film.infoFor == "" || a.player.film.info.Folder != ""
+		return a.player.subs.ready && info && (!picture || a.player.play != nil || a.player.playErr != "")
 	})
-	if a.player.playErr != "" {
+	// A film that keeps no video and cannot stream now says why on its card (film.StreamErr), as the subtitles-only scenes show it.
+	if a.player.playErr != "" && !film.StreamErr(a.player.playErr) {
 		t.Fatalf("film %s: %s", id, a.player.playErr)
 	}
 	if !picture {
