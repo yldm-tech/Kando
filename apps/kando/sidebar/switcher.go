@@ -57,7 +57,7 @@ func (s switcher) Render(cx *core.Scope) core.Node {
 		nsdesktop.PopupMenu(cx, switcherMenu(cx, a), at, func() { open.Set(false) })
 	}
 	tile := core.View{
-		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), FlexShrink: 0, CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), FlexShrink: core.NoShrink, CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Gradients: []core.Gradient{core.LinearGradient(135, tileFrom, tileTo)}},
 		Children: []core.Node{ui.IconOf(glyph, 14, ui.Fixed(white))},
 	}
@@ -89,7 +89,7 @@ func (s switcher) Render(cx *core.Scope) core.Node {
 		},
 		Children: []core.Node{
 			tile,
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{caption, title}},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{caption, title}},
 			ui.Icon(svg(iconUpDown), 10, colors.Muted),
 		},
 	}

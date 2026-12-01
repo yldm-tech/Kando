@@ -292,7 +292,7 @@ func view(cx *core.Scope, l *Layer, key string) core.Node {
 		AccessibilityActionsFunc: sw.actions, OnAccessibilityAction: sw.act,
 		StyleFunc: func() core.Style {
 			if shape.Get() == full {
-				return core.Style{FlexGrow: 1, FlexShrink: 1}
+				return core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}
 			}
 			aspect := p.aspect.Get()
 			st := core.Style{AlignSelf: core.AlignCenter}
@@ -378,7 +378,7 @@ func view(cx *core.Scope, l *Layer, key string) core.Node {
 		return core.Style{Padding: core.Edges{Top: 14, Right: 14, Left: 14}}
 	}, Children: []core.Node{card(cx, p, w)}}}}
 	main := core.View{TestID: "player-main", StyleFunc: func() core.Style {
-		st := core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), MinHeight: core.Pt(0)}
+		st := core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), MinHeight: core.Pt(0)}
 		switch {
 		case shape.Get() == upright:
 			// Upright the panel takes what is left under the transport; on a short screen it keeps its least height and the card's scroll gives way.
@@ -422,11 +422,11 @@ func view(cx *core.Scope, l *Layer, key string) core.Node {
 			return core.Style{Width: core.Pt(sidePanelWidth), PaddingEnv: core.EnvEdges{Right: core.EnvSafeArea, Bottom: core.EnvSafeArea},
 				Background: theme.PlayerInk.Faded(0.04), Borders: core.Edges{Left: 0.5}, BorderColors: core.EdgeColors{Left: theme.PlayerInk.Faded(0.12)}}
 		}
-		return core.Style{FlexGrow: 1, FlexShrink: 0, FlexBasis: core.Pt(0), MinHeight: core.Pt(panelMin), PaddingEnv: core.EnvEdges{Bottom: core.EnvSafeArea}}
+		return core.Style{FlexGrow: 1, FlexShrink: core.NoShrink, FlexBasis: core.Pt(0), MinHeight: core.Pt(panelMin), PaddingEnv: core.EnvEdges{Bottom: core.EnvSafeArea}}
 	}, Children: []core.Node{
 		// On its side a phone's panel is the lines alone; slid up over an upright full screen it is the card of the line, with its actions, over the panel's tabs.
 		core.Show{When: func() bool { return shape.Get() == full && !narrow() }, Then: func(cx *core.Scope) core.Node { return lines(cx, p, true) }, Else: func(*core.Scope) core.Node {
-			return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+			return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 				core.Show{When: narrow, Then: func(cx *core.Scope) core.Node {
 					return core.View{Style: core.Style{Padding: core.Edges{Top: 6, Right: 14, Left: 14}}, Children: []core.Node{card(cx, p, w)}}
 				}},
@@ -493,7 +493,7 @@ func topBar(cx *core.Scope, title string, minimize, settings func()) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Edges{Top: 10, Right: 6, Bottom: 6, Left: 6}, MinHeight: core.Pt(60)}, Children: []core.Node{
 		ui.IconButton{TestID: "player-minimize", Icon: lucide.ChevronDown, LabelFunc: func() string { return locales.PlayerMinimize(cx) }, Variant: ui.IconButtonGhost, Size: 44, IconSize: 26, OnPress: minimize},
-		core.Text{Content: title, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)},
+		core.Text{Content: title, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 			StyleFunc: ui.Colored(colors.Text)},
 		ui.IconButton{TestID: "player-more", Icon: lucide.Ellipsis, LabelFunc: func() string { return locales.PlayerSettings(cx) }, Variant: ui.IconButtonGhost, Size: 44, IconSize: 26, OnPress: settings},
 	}}
@@ -532,7 +532,7 @@ func landscapeTop(cx *core.Scope, p *play, title string, minimize, settings func
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 		ui.IconButton{TestID: "player-minimize", Icon: lucide.ChevronLeft, LabelFunc: func() string { return locales.PlayerMinimize(cx) }, Variant: ui.IconButtonGhost, Size: 40, IconSize: 26,
 			Tint: func() core.Color { return theme.PlayerInk }, OnPress: minimize},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
 			core.Text{TestID: "player-title", Content: title, Role: core.RoleHeader, MaxLines: 1, Style: overPicture.Merge(core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold})},
 			core.Show{When: narrow, Then: func(cx *core.Scope) core.Node { return modePill(cx, 28) }},
 		}},

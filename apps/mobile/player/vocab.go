@@ -169,7 +169,7 @@ func vocabButton(cx *core.Scope, p *play, w *words, height, radius, size core.Po
 func wordsPage(cx *core.Scope, p *play, w *words) core.Node {
 	all := func() []filmWord { return p.filmWords() }
 	said := func(fw filmWord) int { return p.timesSaid(fw.tapped, fw.word) }
-	return core.Scroll{TestID: "player-words", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	return core.Scroll{TestID: "player-words", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 12, Right: 8, Bottom: 16, Left: 8}}, Children: []core.Node{
 			core.Show{When: func() bool { return len(all()) == 0 },
 				Then: func(cx *core.Scope) core.Node {
@@ -187,11 +187,11 @@ func wordsPage(cx *core.Scope, p *play, w *words) core.Node {
 									w.look(x.line, x.tapped)
 								}
 							},
-							Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2, Active: &core.Style{Opacity: core.Alpha(0.7)}},
+							Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 							Children: []core.Node{
 								core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 8}, Children: []core.Node{
-									core.Text{ContentFunc: func() string { return fw().word }, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold, FlexShrink: 1, Color: theme.PlayerInk}},
-									core.Text{ContentFunc: func() string { return fw().entry.Reading }, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FlexShrink: 1, Color: faint(0.5)}},
+									core.Text{ContentFunc: func() string { return fw().word }, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1), Color: theme.PlayerInk}},
+									core.Text{ContentFunc: func() string { return fw().entry.Reading }, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FlexShrink: core.Shrink(1), Color: faint(0.5)}},
 								}},
 								core.Show{When: func() bool { return fw().entry.Meaning != "" }, Then: func(cx *core.Scope) core.Node {
 									return core.Text{ContentFunc: func() string { return fw().entry.Meaning }, MaxLines: 2, Style: core.Style{FontSize: 13, LineHeight: 18, Color: faint(0.7)}}
@@ -211,7 +211,7 @@ func wordsPage(cx *core.Scope, p *play, w *words) core.Node {
 								x := fw()
 								p.toggleWord(x.tapped, x.entry, x.line)
 							},
-							Style: core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 17, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
+							Style: core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 17, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 							StyleFunc: func() core.Style {
 								if fw().saved {
 									return core.Style{Background: theme.SubtitleYellow}

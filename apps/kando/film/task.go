@@ -68,7 +68,7 @@ func (s *screen) taskTab(cx *ns.Scope) ns.Node {
 				Children: []ns.Node{ns.Text{ContentFunc: func() string { return "‹ " + locales.FilmSubtitles(cx) }, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 12, LineHeight: 16, Color: onGlass}}}},
 			ns.View{Style: ns.Style{FlexGrow: 1}},
 			ns.Text{TestID: "film-task-title", ContentFunc: func() string { return text(r().Title)() }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
-				Style: ns.Style{FontSize: 11, LineHeight: 15, Color: muted, FlexShrink: 1}},
+				Style: ns.Style{FontSize: 11, LineHeight: 15, Color: muted, FlexShrink: ns.Shrink(1)}},
 		}},
 		ns.Text{TestID: "film-task-subject", ContentFunc: func() string { return text(r().Subject)() }, Selectable: ns.SelectableOn, Role: ns.RoleHeader,
 			Style: ns.Style{FontSize: 15, LineHeight: 21, FontWeight: ns.FontWeightBold, Color: onGlass}},
@@ -121,7 +121,7 @@ func (s *screen) taskTab(cx *ns.Scope) ns.Node {
 				}
 				nodes = append(nodes, ns.View{TestID: "film-task-item", Style: ns.Style{Direction: ns.Row, Gap: 8}, Children: []ns.Node{
 					ns.Text{Content: "•", Style: ns.Style{FontSize: 13, LineHeight: 20, Color: muted}},
-					ns.Text{Content: strings.Join(parts, " · "), Selectable: ns.SelectableOn, Style: ns.Style{FontSize: 13, LineHeight: 20, Color: onGlass, FlexShrink: 1}},
+					ns.Text{Content: strings.Join(parts, " · "), Selectable: ns.SelectableOn, Style: ns.Style{FontSize: 13, LineHeight: 20, Color: onGlass, FlexShrink: ns.Shrink(1)}},
 				}})
 			}
 		default:
@@ -152,9 +152,9 @@ func (s *screen) taskTab(cx *ns.Scope) ns.Node {
 	note := ns.Show{When: func() bool { x := r(); return x.Note != nil && !x.Busy && !x.Failed }, Then: func(cx *ns.Scope) ns.Node {
 		return ns.Text{TestID: "film-task-note", ContentFunc: func() string { return text(r().Note)() }, Style: ns.Style{FontSize: 11, LineHeight: 15, Color: ns.RGBA(0xFFFFFF, 0.5)}}
 	}}
-	scroll := ns.Scroll{TestID: "film-task-scroll", Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)},
+	scroll := ns.Scroll{TestID: "film-task-scroll", Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)},
 		Children: []ns.Node{ns.View{Style: ns.Style{Padding: ns.Symmetric(12, 14), Gap: 12}, Children: []ns.Node{status, body, note}}}}
 	return ns.View{TestID: "film-task", Role: ns.RoleGroup, LabelFunc: func() string { return text(r().Title)() },
-		Style:    ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)},
+		Style:    ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)},
 		Children: []ns.Node{head, scroll}}
 }

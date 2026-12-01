@@ -217,10 +217,10 @@ func (r pathStyleRow) Render(cx *core.Scope) core.Node {
 	title := func() string { return locales.AccountPathStyle(cx) }
 	subtitle := func() string { return locales.AccountPathStyleHint(cx) }
 	return core.View{
-		Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
+		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 14), Gap: 12, AlignItems: core.AlignCenter},
 		Children: []core.Node{
 			core.View{
-				Style:    core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2},
+				Style:    core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2},
 				NoFocus:  true,
 				OnPress:  func(core.PressEvent) { set(!on()) },
 				Children: []core.Node{titles(title, subtitle)},
@@ -270,11 +270,11 @@ func (r googleRow) Render(cx *core.Scope) core.Node {
 				Role:                         core.RoleGroup,
 				LabelFunc:                    title,
 				AccessibilityDescriptionFunc: subtitle,
-				Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(62), Padding: core.Symmetric(10, 14), Gap: 12,
+				Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(62), Padding: core.Symmetric(10, 14), Gap: 12,
 					AlignItems: core.AlignCenter},
 				Children: []core.Node{
-					core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 20, FlexShrink: 0}, StyleFunc: ui.Filled(theme.Of(cx).Idle)},
-					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
+					core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 20, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(theme.Of(cx).Idle)},
+					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 						core.Text{ContentFunc: title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
 						core.Text{ContentFunc: subtitle, Style: core.Style{FontSize: 11}, StyleFunc: ui.Colored(colors.Muted)},
 					}},

@@ -23,12 +23,12 @@ func (l List) Render(cx *core.Scope) core.Node {
 	current := live.Func(a, a.CategoryFilter)
 	colors := ui.ColorsOf(cx)
 	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.CategoryNew(cx) }, Size: 22, TestID: "category-add", OnPress: live.Do(a, func() { a.AskNewCategory() })}
-	actions := ui.Tooltip{TextFunc: func() string { return locales.CategoryNew(cx) }, Trigger: add, Style: core.Style{FlexShrink: 0}}
+	actions := ui.Tooltip{TextFunc: func() string { return locales.CategoryNew(cx) }, Trigger: add, Style: core.Style{FlexShrink: core.NoShrink}}
 	empty := core.Text{TestID: "category-empty", ContentFunc: func() string { return locales.CategoryEmpty(cx) }, Style: core.Style{FontSize: 11, LineHeight: 16, Padding: core.Edges{Top: 2, Right: 10, Left: 10}}, StyleFunc: ui.Colored(colors.Muted)}
 	return core.Show{When: live.Func(a, a.CategoriesShown), Then: func(cx *core.Scope) core.Node {
 		return core.View{
 			// The list takes the room its rows need and scrolls when the sidebar is too short for it.
-			Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0), Padding: core.Symmetric(0, 8)},
+			Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Padding: core.Symmetric(0, 8)},
 			Children: []core.Node{ui.Sidebar{
 				TestID: "sidebar-categories",
 				SectionsFunc: func() []ui.SidebarSection {
@@ -78,11 +78,11 @@ func rowContent(cx *core.Scope, r Row, counted bool) core.Node {
 		icon = lucide.CircleDashed
 	}
 	name := ui.Text(r.Name, 13, ui.Regular, colors.Text)
-	name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, 1
+	name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, core.Shrink(1)
 	children := []core.Node{ui.Icon(icon, 16, theme.Of(cx).Glyph), name}
 	if counted {
 		count := ui.Tabular(ui.Text(strconv.Itoa(r.Count), 12, ui.Regular, colors.Muted))
-		count.TestID, count.Style.FlexShrink = "category-count-"+r.ID, 0
+		count.TestID, count.Style.FlexShrink = "category-count-"+r.ID, core.NoShrink
 		children = append(children, count)
 	}
 	return core.Group(children)

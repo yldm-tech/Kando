@@ -61,7 +61,7 @@ func (s *screen) transportMenu(cx *core.Scope, id string, open *bool, label func
 			a.Changed()
 		},
 		Placement: core.PlaceTop, Align: core.AlignEnd, Offset: 14,
-		Style: core.Style{Direction: core.Row, Height: core.Pt(30), Padding: core.Symmetric(0, 8), CornerRadius: 15, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0,
+		Style: core.Style{Direction: core.Row, Height: core.Pt(30), Padding: core.Symmetric(0, 8), CornerRadius: 15, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink,
 			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Expanded: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() core.Style {
 			if width > 0 {
@@ -96,7 +96,7 @@ func check(checked func() bool) core.Node {
 			return "✓"
 		}
 		return ""
-	}, Style: core.Style{FontSize: 13, LineHeight: 18, Width: core.Pt(14), FlexShrink: 0, Color: onGlass}}
+	}, Style: core.Style{FontSize: 13, LineHeight: 18, Width: core.Pt(14), FlexShrink: core.NoShrink, Color: onGlass}}
 }
 
 // modeMenu is the transport's subtitle button, named for the mode, and the menu it opens above it: the four modes, the reference layer of a film that has one (referenceRow), the subtitle delay and 样式…, which opens the style view in the side panel.
@@ -108,7 +108,7 @@ func (s *screen) modeMenu(cx *core.Scope) core.Node {
 		return locales.FilmSubtitles(cx) + " " + cx.KeyLabel("s") + " / " + cx.KeyLabel("v")
 	}
 	trigger := []core.Node{
-		core.Icon{SVG: iconSubtitles, Style: core.Style{Width: core.Pt(20), Height: core.Pt(15), FlexShrink: 0, Margin: core.Edges{Right: 6}, Color: onGlass}},
+		core.Icon{SVG: iconSubtitles, Style: core.Style{Width: core.Pt(20), Height: core.Pt(15), FlexShrink: core.NoShrink, Margin: core.Edges{Right: 6}, Color: onGlass}},
 		core.Text{ContentFunc: name, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, Color: onGlass}},
 	}
 	rows := func(cx *core.Scope) []core.Node {
@@ -150,7 +150,7 @@ func (s *screen) modeRow(cx *core.Scope, mode, key string) core.Node {
 			return core.Text{ContentFunc: note, Style: core.Style{FontSize: 11, LineHeight: 15, Color: onGlass, Opacity: core.Alpha(0.6)}}
 		}},
 	}}
-	keycap := core.Text{ContentFunc: func() string { return cx.KeyLabel(key) }, Style: core.Style{FontSize: 11, LineHeight: 18, FlexShrink: 0, Color: onGlass, Opacity: core.Alpha(0.5)}}
+	keycap := core.Text{ContentFunc: func() string { return cx.KeyLabel(key) }, Style: core.Style{FontSize: 11, LineHeight: 18, FlexShrink: core.NoShrink, Color: onGlass, Opacity: core.Alpha(0.5)}}
 	return menuRow(cx, "film-mode-"+mode, core.RoleRadio, name, on, live.Do(a, func() {
 		a.SetSubMode(mode)
 		*a.ModeMenu() = false
@@ -177,7 +177,7 @@ func delayInput(cx *core.Scope, a App, id string) core.Node {
 			OnChange: live.On(a, func(v float64) {
 				a.SetDelay(seconds(v).Round(100 * time.Millisecond))
 			}),
-			Style: core.Style{Width: core.Pt(120), FlexShrink: 0}}
+			Style: core.Style{Width: core.Pt(120), FlexShrink: core.NoShrink}}
 	})
 }
 

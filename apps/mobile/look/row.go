@@ -110,7 +110,7 @@ func (r Row) Render(cx *core.Scope) core.Node {
 	if r.Leading != nil {
 		children = append(children, r.Leading)
 	}
-	children = append(children, core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: texts})
+	children = append(children, core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: texts})
 	if r.Value != nil {
 		children = append(children, core.Text{ContentFunc: r.Value, MaxLines: 1, Style: Subhead.Merge(r.ValueStyle), StyleFunc: ui.Colored(colors.Muted)})
 	}
@@ -119,7 +119,7 @@ func (r Row) Render(cx *core.Scope) core.Node {
 	}
 	if r.Chevron {
 		// The chevron is the same light grey in both appearances, as the system's is.
-		children = append(children, core.Icon{SVG: Chevron(), Style: core.Style{Width: core.Pt(8), Height: core.Pt(13), FlexShrink: 0, Color: theme.Chevron}})
+		children = append(children, core.Icon{SVG: Chevron(), Style: core.Style{Width: core.Pt(8), Height: core.Pt(13), FlexShrink: core.NoShrink, Color: theme.Chevron}})
 	}
 	minHeight := r.MinHeight
 	if minHeight == 0 {

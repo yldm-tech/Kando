@@ -46,7 +46,7 @@ func (l languages) Render(cx *core.Scope) core.Node {
 	return core.Show{When: func() bool { return len(rows.Get()) > 0 }, Then: func(cx *core.Scope) core.Node {
 		return core.View{
 			// The list takes the room its rows need, under the sources, and scrolls when the sidebar is too short for it.
-			Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0), Padding: core.Symmetric(0, inset)},
+			Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Padding: core.Symmetric(0, inset)},
 			Children: []core.Node{ui.Sidebar{
 				TestID: "sidebar-languages",
 				SectionsFunc: func() []ui.SidebarSection {
@@ -83,13 +83,13 @@ func languageRowsOf(cx *core.Scope, counts []SpokenCount) []languageRow {
 // languageContent is a row's mark, label and count, as sourceContent draws a source's: 全部语言 has the languages icon and no count, and a language its code in the icon's place, as the posters tag it (JA), in the accent ink, which reads at its size in both appearances.
 func languageContent(colors ui.Colors, k theme.Colors, r languageRow) core.Node {
 	label := ui.Text(r.label, 13, ui.Regular, colors.Text)
-	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, 1
+	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
 	if r.code == SpokenAll {
 		return core.Group{ui.Icon(svg(iconLanguages), 16, k.Glyph), label}
 	}
 	tag := ui.Text(strings.ToUpper(r.code), 9, ui.Bold, k.AccentInk)
 	tag.MaxLines, tag.Style.TextAlign = 1, core.TextAlignCenter
 	count := ui.Tabular(ui.Text(strconv.Itoa(r.count), 12, ui.Regular, colors.Muted))
-	count.TestID, count.Style.FlexShrink = "spoken-count-"+r.code, 0
-	return core.Group{core.View{Style: core.Style{Width: core.Pt(16), FlexShrink: 0, AlignItems: core.AlignCenter}, Children: []core.Node{tag}}, label, count}
+	count.TestID, count.Style.FlexShrink = "spoken-count-"+r.code, core.NoShrink
+	return core.Group{core.View{Style: core.Style{Width: core.Pt(16), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter}, Children: []core.Node{tag}}, label, count}
 }

@@ -50,7 +50,7 @@ func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 	word := core.NewSignal(cx, "")
 	ref := &core.Ref{}
 	column := look.Column(cx)
-	body := core.Scroll{TestID: "learn-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1},
+	body := core.Scroll{TestID: "learn-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)},
 		OnRefresh:  func() { pulled.Set(true); s.SyncLearning() },
 		Refreshing: pulled.Get,
 		Children: []core.Node{core.View{StyleFunc: func() core.Style { st := column(); st.Gap = 30; return st }, Children: []core.Node{
@@ -102,8 +102,8 @@ func status(cx *core.Scope, s *session.Session) core.Node {
 	return core.Show{When: offline, Then: func(cx *core.Scope) core.Node {
 		// The icon stays by the first line of a note that wraps, as the design pins it.
 		return core.View{TestID: "learn-offline", Style: core.Style{Direction: core.Row, AlignItems: core.AlignStart, Gap: 6}, Children: []core.Node{
-			core.View{Style: core.Style{Margin: core.Edges{Top: 2}, FlexShrink: 0}, Children: []core.Node{ui.Icon(lucide.WifiOff, 14, colors.Muted)}},
-			core.Text{ContentFunc: func() string { return locales.LearnOffline(cx) }, Style: look.Caption.Merge(core.Style{LineHeight: 18, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+			core.View{Style: core.Style{Margin: core.Edges{Top: 2}, FlexShrink: core.NoShrink}, Children: []core.Node{ui.Icon(lucide.WifiOff, 14, colors.Muted)}},
+			core.Text{ContentFunc: func() string { return locales.LearnOffline(cx) }, Style: look.Caption.Merge(core.Style{LineHeight: 18, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 		}}
 	}}
 }
@@ -123,7 +123,7 @@ func goal(cx *core.Scope, s *session.Session) core.Node {
 			d.SetStrokeColor(on).BeginPath().Arc(c, c, r, start, start+2*math.Pi*f, false).Stroke()
 		}
 	}
-	dial := core.View{Style: core.Style{Width: core.Pt(ring), Height: core.Pt(ring), FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, Children: []core.Node{
+	dial := core.View{Style: core.Style{Width: core.Pt(ring), Height: core.Pt(ring), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, Children: []core.Node{
 		core.Canvas{TestID: "learn-goal-bar", Draw: draw, LabelFunc: func() string { return locales.LearnGoalOf(cx, s.Goal()) },
 			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Width: core.Pt(ring), Height: core.Pt(ring)}},
 		core.View{Style: core.Style{Width: core.Pt(disc), Height: core.Pt(disc), CornerRadius: disc / 2, Background: theme.GoalDisc, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
@@ -140,7 +140,7 @@ func goal(cx *core.Scope, s *session.Session) core.Node {
 		}
 		return sum
 	}
-	texts := core.View{Style: core.Style{Gap: 3, FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	texts := core.View{Style: core.Style{Gap: 3, FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.Text{TestID: "learn-goal-text", ContentFunc: func() string {
 			if minutes() >= s.Goal() {
 				return locales.LearnGoalMet(cx)
@@ -172,7 +172,7 @@ func duration(cx *core.Scope, d time.Duration) string {
 func pill(cx *core.Scope, testID string, text func() string, grey bool, press func()) core.Node {
 	colors := ui.ColorsOf(cx)
 	return base.Button{TestID: testID, LabelFunc: text, OnPress: func(core.PressEvent) { press() },
-		Style: core.Style{Height: core.Pt(32), Padding: core.Symmetric(0, 14), CornerRadius: 16, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+		Style: core.Style{Height: core.Pt(32), Padding: core.Symmetric(0, 14), CornerRadius: 16, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Active: &core.Style{Opacity: core.Alpha(0.7)}},
 		StyleFunc: func() core.Style {
 			if grey {
@@ -198,10 +198,10 @@ func review(cx *core.Scope, s *session.Session, items, due func() []learning.Ite
 		}
 		return true
 	}
-	tile := core.View{Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0,
+	tile := core.View{Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: ui.Alpha(theme.TileOrange, 0.14)},
 		Children: []core.Node{ui.Icon(lucide.Copy, 22, func() core.Color { return theme.Streak })}}
-	texts := core.View{Style: core.Style{Gap: 2, FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	texts := core.View{Style: core.Style{Gap: 2, FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.Text{TestID: "learn-review-title", ContentFunc: func() string {
 			switch {
 			case done():
@@ -255,7 +255,7 @@ func mode(cx *core.Scope, s *session.Session, settings func()) core.Node {
 	}
 	row := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 		core.Text{ContentFunc: func() string { return locales.LearnReviewMode(cx) }, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			ui.Tabs[string]{TestID: "learn-review-mode", LabelFunc: func() string { return locales.LearnReviewMode(cx) }, Equal: true, Size: ui.SizeLarge,
 				Options: []ui.Option[string]{
 					option(session.ReviewCards, func() string { return locales.LearnReviewCards(cx) }, "learn-review-cards"),
@@ -329,7 +329,7 @@ func week(cx *core.Scope, s *session.Session, words func() []learning.Item) core
 		return core.View{TestID: id, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), Gap: 1}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 2}, Children: []core.Node{
 				ui.Tabular(core.Text{ContentFunc: value, MaxLines: 1, Style: core.Style{FontSize: 22, LineHeight: 26, FontWeight: look.Heavy, LetterSpacing: -0.4}, StyleFunc: ui.Colored(colors.Text)}),
-				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
 			}},
 			core.Text{ContentFunc: label, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
 		}}
@@ -434,7 +434,7 @@ func dayName(cx *core.Scope, day time.Time) string {
 func sectionHead(cx *core.Scope, title, count func() string, trailing ...core.Node) core.Node {
 	colors := ui.ColorsOf(cx)
 	children := []core.Node{
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{look.SectionTitle(cx, title)}},
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{look.SectionTitle(cx, title)}},
 		ui.Tabular(core.Text{ContentFunc: count, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)}),
 	}
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: append(children, trailing...)}
@@ -491,7 +491,7 @@ func wordList(cx *core.Scope, s *session.Session, words, due func() []learning.I
 func wordRow(cx *core.Scope, s *session.Session, it func() learning.Item, i func() int, open func()) core.Node {
 	colors := ui.ColorsOf(cx)
 	// The 2 above and below make the row the design's 62 over look.Row's padding.
-	left := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(2, 0)}, Children: []core.Node{
+	left := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(2, 0)}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Wrap: core.Wrap, ColumnGap: 8}, Children: []core.Node{
 			core.Text{ContentFunc: func() string { return it().Text }, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 			core.Show{When: func() bool { return it().Reading != "" }, Then: func(cx *core.Scope) core.Node {
@@ -500,7 +500,7 @@ func wordRow(cx *core.Scope, s *session.Session, it func() learning.Item, i func
 		}},
 		core.Text{ContentFunc: func() string { return it().Meaning }, MaxLines: 2, Style: look.Caption, StyleFunc: func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.85)} }},
 	}}
-	right := core.View{Style: core.Style{MaxWidth: core.Pt(120), FlexShrink: 0, AlignItems: core.AlignEnd, Gap: 4}, Children: []core.Node{
+	right := core.View{Style: core.Style{MaxWidth: core.Pt(120), FlexShrink: core.NoShrink, AlignItems: core.AlignEnd, Gap: 4}, Children: []core.Node{
 		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
 		core.Show{When: func() bool { return it().IsDue(s.Now()) },
 			Then: func(cx *core.Scope) core.Node { return dueBadge(cx) },

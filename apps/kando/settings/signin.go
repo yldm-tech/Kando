@@ -112,7 +112,7 @@ func (g signIn) Render(cx *core.Scope) core.Node {
 		case signInTrouble:
 			return check
 		case signInDiskAccess:
-			return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
+			return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
 				form.Button{Text: locales.SettingsGeneralSignInDiskAccess(cx), TestID: "settings-signin-disk-access", OnPress: live.Do(a, a.OpenFullDiskAccess)},
 				check,
 			}}

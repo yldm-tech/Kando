@@ -145,7 +145,7 @@ func (v View) Render(cx *ns.Scope) ns.Node {
 	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	// The hairlines are rings of half a point that take no room, as the prototype's box-shadows: the card's face just inside the edge, the shade just outside it.
 	card := ns.View{
-		Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch, CornerRadius: theme.RadiiOf(cx).Card},
+		Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch, CornerRadius: theme.RadiiOf(cx).Card},
 		StyleFunc: func() ns.Style {
 			s := ns.Style{Background: k.Card().Faded(0.42),
 				Shadows: []ns.BoxShadow{{Spread: 0.5, Color: k.Card().Faded(0.85), Inset: true}, {Spread: 0.5, Color: k.Shade(0.06)}, theme.ShadowCard}}
@@ -168,7 +168,7 @@ func (v View) Render(cx *ns.Scope) ns.Node {
 				}},
 			ns.View{
 				Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOn},
-				Style:   ns.Style{FlexShrink: 0},
+				Style:   ns.Style{FlexShrink: ns.NoShrink},
 				StyleFunc: func() ns.Style {
 					top := ns.Points(10)
 					if chrome.Covered(cx).Top > 0 {
@@ -180,8 +180,8 @@ func (v View) Render(cx *ns.Scope) ns.Node {
 			switcher{a},
 			search{a},
 			// The languages follow the sources, the watch states the languages, then the categories and the subscriptions, each list as tall as its rows, and the room left stays under them. When they are taller than the card, they scroll as one column, as Finder's sidebar does, rather than each list being cut short by the next.
-			ns.Scroll{TestID: "sidebar-lists", Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
-				ns.View{Style: ns.Style{FlexShrink: 0}, Children: []ns.Node{sources{a}, v.inset(v.MediaSources), languages{a}, watched{a}, v.Categories, v.subscriptions()}},
+			ns.Scroll{TestID: "sidebar-lists", Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{
+				ns.View{Style: ns.Style{FlexShrink: ns.NoShrink}, Children: []ns.Node{sources{a}, v.inset(v.MediaSources), languages{a}, watched{a}, v.Categories, v.subscriptions()}},
 			}},
 			ns.Show{
 				When: live.Func(a, func() bool { return a.SaveErr() != "" }),
@@ -194,7 +194,7 @@ func (v View) Render(cx *ns.Scope) ns.Node {
 	}
 	return ns.View{
 		TestID: "sidebar",
-		Style:  ns.Style{Width: ns.Pt(Width), FlexShrink: 0, AlignItems: ns.AlignStretch, Padding: ns.All(cardMargin)},
+		Style:  ns.Style{Width: ns.Pt(Width), FlexShrink: ns.NoShrink, AlignItems: ns.AlignStretch, Padding: ns.All(cardMargin)},
 		// On macOS the gutter around the card is the page's ground, which the window paints; with the window's material on, it shows the material; otherwise it is painted.
 		StyleFunc: func() ns.Style {
 			if floats(cx) || nsdesktop.ShowsMaterial(cx) {
@@ -214,7 +214,7 @@ func (v View) inset(n ns.Node) ns.Node {
 	if n == nil {
 		return nil
 	}
-	return ns.View{Style: ns.Style{FlexShrink: 1, MinHeight: ns.Pt(0), Padding: ns.Symmetric(0, inset)}, Children: []ns.Node{n}}
+	return ns.View{Style: ns.Style{FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), Padding: ns.Symmetric(0, inset)}, Children: []ns.Node{n}}
 }
 
 // Menu is the library menu of the settings page's 切换 button, for nsgo's desktop.PopupMenu: the known libraries, new and open, reveal, and forgetting the open one. Its items do what they say through a's actions and tell a it changed.

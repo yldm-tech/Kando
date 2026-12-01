@@ -77,9 +77,9 @@ func miniBar(cx *core.Scope, l *Layer, p *play) core.Node {
 		Children: []core.Node{
 			core.View{TestID: "player-mini-open", Role: core.RoleButton, LabelFunc: func() string { return locales.PlayerMiniOpen(cx, title()) },
 				OnPress: func(core.PressEvent) { l.Play(p.key) },
-				Style:   core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Active: &core.Style{Opacity: core.Alpha(0.7)}},
+				Style:   core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 				Children: []core.Node{
-					core.View{Style: core.Style{CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: 0},
+					core.View{Style: core.Style{CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink},
 						StyleFunc: func() core.Style {
 							if wide() {
 								return core.Style{Width: core.Pt(76), Height: core.Pt(43), Background: colors.Inset()}
@@ -87,7 +87,7 @@ func miniBar(cx *core.Scope, l *Layer, p *play) core.Node {
 							return core.Style{Width: core.Pt(48), Height: core.Pt(48), Background: colors.Inset()}
 						},
 						Children: []core.Node{core.Image{TestID: "player-mini-poster", SourceFunc: poster, ResizeMode: core.Cover, ElementsHidden: true, Style: fill}}},
-					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
+					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 						core.Text{TestID: "player-mini-line", ContentFunc: top, MaxLines: 1, Style: core.Style{FontWeight: core.FontWeightBold}, StyleFunc: func() core.Style {
 							if wide() {
 								return core.Style{FontSize: 15, LineHeight: 20, Color: colors.Text()}

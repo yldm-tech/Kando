@@ -343,13 +343,13 @@ func (s screen) layout(cx *core.Scope, account, plugins, marks, styles, sources,
 		}
 		shown = id
 	})
-	pane := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), AlignItems: core.AlignStretch}, Children: []core.Node{
+	pane := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), AlignItems: core.AlignStretch}, Children: []core.Node{
 		header{a: a, section: section.Get, close: closeButton},
-		core.Scroll{TestID: "settings-page", Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{content}},
+		core.Scroll{TestID: "settings-page", Ref: scroll, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{content}},
 	}}
 	// Its text is in the platform's font of the design (theme.FontOf), as the main window's is.
 	k := theme.Of(cx)
-	return core.View{TestID: "settings-window", Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: 1, AlignItems: core.AlignStretch},
+	return core.View{TestID: "settings-window", Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), AlignItems: core.AlignStretch},
 		StyleFunc: func() core.Style { return core.Style{Background: k.Window(), FontFamily: theme.FontOf(cx)} },
 		Children:  []core.Node{rail{a: a}, pane}}
 }
@@ -366,7 +366,7 @@ func (h header) Render(cx *core.Scope) core.Node {
 	title := core.Text{TestID: "settings-title", Role: core.RoleHeader, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
 		ContentFunc: func() string { return Title(cx, h.section()) },
 		Style:       core.Style{FontSize: 15, LineHeight: 18, FontWeight: ui.Bold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
-	title.Style.FlexGrow, title.Style.FlexShrink = 1, 1
+	title.Style.FlexGrow, title.Style.FlexShrink = 1, core.Shrink(1)
 	bar := core.View{Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
 		Style: core.Style{Direction: core.Row, Height: core.Pt(50), AlignItems: core.AlignCenter, Gap: 12},
 		StyleFunc: func() core.Style {
@@ -377,8 +377,8 @@ func (h header) Render(cx *core.Scope) core.Node {
 			return core.Style{Padding: core.Edges{Left: 28, Right: end + nsdesktop.TitleBar(cx).Right}}
 		},
 		Children: []core.Node{title, h.close}}
-	line := core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: 0}, StyleFunc: ui.Filled(form.Line(cx))}
-	return core.View{Style: core.Style{FlexShrink: 0, AlignItems: core.AlignStretch}, Children: []core.Node{bar, line}}
+	line := core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(form.Line(cx))}
+	return core.View{Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{bar, line}}
 }
 
 // rail is the window's sidebar: room for the traffic lights, the search field, and the categories it finds.
@@ -422,23 +422,23 @@ func (r rail) Render(cx *core.Scope) core.Node {
 	// The traffic lights sit in the band at the top, which moves the window; past them, where the title bar says they end.
 	top := core.View{Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn}, StyleFunc: func() core.Style {
 		bar := nsdesktop.TitleBar(cx)
-		return core.Style{Height: core.Pt(max(bar.Top, 50)), FlexShrink: 0}
+		return core.Style{Height: core.Pt(max(bar.Top, 50)), FlexShrink: core.NoShrink}
 	}}
 	k := theme.Of(cx)
 	return core.View{TestID: "settings-rail",
-		Style: core.Style{Width: core.Pt(railWidth), FlexShrink: 0, AlignItems: core.AlignStretch, Padding: core.Edges{Right: 10, Bottom: 12, Left: 10}, Gap: 2, Borders: core.Edges{Right: 1}},
+		Style: core.Style{Width: core.Pt(railWidth), FlexShrink: core.NoShrink, AlignItems: core.AlignStretch, Padding: core.Edges{Right: 10, Bottom: 12, Left: 10}, Gap: 2, Borders: core.Edges{Right: 1}},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Rail(), BorderColors: core.EdgeColors{Right: k.Shade(0.1)}}
 		},
-		Children: []core.Node{top, search{a: a}, none, core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{list}}}}
+		Children: []core.Node{top, search{a: a}, none, core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{list}}}}
 }
 
 // categoryContent is a category of the rail: its colored tile and its title, as the prototype's settings sidebar draws it, and for 插件 how many installed packs the plugin directory lists newer, while some are (App.PluginIndexUpdates). ui.Sidebar marks the chosen one.
 func categoryContent(cx *core.Scope, a App, sec section) core.Node {
 	colors := ui.ColorsOf(cx)
-	tile := core.SVGView{SVG: sec.icon, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), FlexShrink: 0}}
+	tile := core.SVGView{SVG: sec.icon, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), FlexShrink: core.NoShrink}}
 	label := ui.Text(sec.title(cx), 13, ui.Regular, colors.Text)
-	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, 1
+	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
 	if sec.id != SectionPlugins {
 		return core.Group([]core.Node{tile, label})
 	}
@@ -447,7 +447,7 @@ func categoryContent(cx *core.Scope, a App, sec section) core.Node {
 		k := ui.ColorsOf(cx)
 		return core.Text{TestID: "settings-section-plugins-updates", ContentFunc: func() string { return strconv.Itoa(updates()) },
 			LabelFunc: func() string { return locales.SettingsSectionPluginsUpdates(cx, updates()) }, MaxLines: 1,
-			Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, MinWidth: core.Pt(16), TextAlign: core.TextAlignCenter, CornerRadius: 8, Padding: core.Symmetric(0, 5), FlexShrink: 0},
+			Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, MinWidth: core.Pt(16), TextAlign: core.TextAlignCenter, CornerRadius: 8, Padding: core.Symmetric(0, 5), FlexShrink: core.NoShrink},
 			StyleFunc: func() core.Style { return core.Style{Background: k.Accent(), Color: k.OnAccent()} }}
 	}}
 	return core.Group([]core.Node{tile, label, badge})
@@ -492,7 +492,7 @@ func (s search) Render(cx *core.Scope) core.Node {
 	}}
 	glass := core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Position: core.Absolute, Top: core.Pt(7), Left: core.Pt(9)},
 		Children: []core.Node{ui.Icon(lucide.Search, 14, colors.Muted)}}
-	return core.View{Style: core.Style{FlexShrink: 0, Margin: core.Edges{Bottom: 8}}, Children: []core.Node{input, glass, clearButton, escape}}
+	return core.View{Style: core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Bottom: 8}}, Children: []core.Node{input, glass, clearButton, escape}}
 }
 
 // page builds the category id: the account package's page for 账号与上传, the 插件 page and the 媒体来源 page, which the window is given, and its own pages for the others, 字幕外观 with the 逐词标注 card it is given at its end and 翻译 with the 翻译来源 row it is given at its top and the 风格预设 row over its prompt.

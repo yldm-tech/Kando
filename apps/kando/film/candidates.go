@@ -80,8 +80,8 @@ func (s *screen) candidateList(cx *core.Scope) core.Node {
 		Style: candidateGlass.style().Merge(core.Style{Width: core.Pct(100), MaxWidth: core.Pt(600), Gap: 6, Padding: core.All(12)}),
 		Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, Padding: core.Edges{Left: 4, Right: 4, Bottom: 2}}, Children: []core.Node{
-				core.Text{TestID: "film-candidates-heading", ContentFunc: heading, Style: small.Merge(core.Style{FlexGrow: 1, FlexShrink: 1})},
-				core.Text{ContentFunc: func() string { return c().Original }, Style: small.Merge(core.Style{FlexShrink: 1})},
+				core.Text{TestID: "film-candidates-heading", ContentFunc: heading, Style: small.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)})},
+				core.Text{ContentFunc: func() string { return c().Original }, Style: small.Merge(core.Style{FlexShrink: core.Shrink(1)})},
 			}},
 			core.Each(options, func(i int) int { return i }, func(cx *core.Scope, item func() int, index func() int) core.Node { return row(cx, item, index) }),
 			core.Show{When: func() bool { return c().Say != nil }, Then: func(cx *core.Scope) core.Node {
@@ -91,7 +91,7 @@ func (s *screen) candidateList(cx *core.Scope) core.Node {
 							return say(cx)
 						}
 						return ""
-					}, Style: core.Style{FontSize: 13, LineHeight: 18, Color: onGlass, FlexGrow: 1, FlexShrink: 1}},
+					}, Style: core.Style{FontSize: 13, LineHeight: 18, Color: onGlass, FlexGrow: 1, FlexShrink: core.Shrink(1)}},
 					core.Show{When: func() bool { return c().NeedsAI }, Then: func(cx *core.Scope) core.Node {
 						return barButton(cx, func() string { return locales.CorrectCandidatesSettings(cx) }, "", "film-candidates-settings", live.Do(a, a.CandidateSettings))
 					}},
@@ -117,7 +117,7 @@ func (s *screen) spreadBar(cx *core.Scope) core.Node {
 	return core.View{TestID: "film-spread", Role: core.RoleStatus,
 		Style: correctGlass.style().Merge(core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: 8, Padding: core.Edges{Left: 14, Right: 8, Top: 8, Bottom: 8}, MaxWidth: core.Pt(680)}),
 		Children: []core.Node{
-			core.Text{TestID: "film-spread-text", ContentFunc: text, Style: core.Style{FontSize: 13, LineHeight: 18, Color: onGlass, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(240)}},
+			core.Text{TestID: "film-spread-text", ContentFunc: text, Style: core.Style{FontSize: 13, LineHeight: 18, Color: onGlass, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(240)}},
 			barButton(cx, func() string { return locales.CorrectSpreadAll(cx) }, "mod+enter", "film-spread-all", live.Do(a, a.SpreadAll)),
 			barButton(cx, func() string { return locales.CorrectSpreadView(cx) }, "mod+shift+enter", "film-spread-view", live.Do(a, a.SpreadView)),
 			barButton(cx, func() string { return locales.CorrectSpreadOnlyButton(cx) }, "escape", "film-spread-only", live.Do(a, a.SpreadOnly)),

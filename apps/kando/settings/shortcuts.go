@@ -91,9 +91,9 @@ func shortcutGroups(cx *core.Scope, rows []Shortcut) core.Node {
 			if i > 0 {
 				lines = append(lines, form.Separator(false))
 			}
-			lines = append(lines, core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(36), Padding: core.Symmetric(4, 14), Gap: 10, AlignItems: core.AlignCenter},
+			lines = append(lines, core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(36), Padding: core.Symmetric(4, 14), Gap: 10, AlignItems: core.AlignCenter},
 				Children: []core.Node{
-					core.Text{Content: row.Label, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{Content: row.Label, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
 					keycap(cx, hotkey.Label(cx, row.Key)),
 				}})
 		}
@@ -105,7 +105,7 @@ func shortcutGroups(cx *core.Scope, rows []Shortcut) core.Node {
 // keycap is a shortcut's keys on a key, as the prototype's table draws them: 22 points high, light gray with a darker bottom edge.
 func keycap(cx *core.Scope, keys string) core.Node {
 	k := theme.Of(cx)
-	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, Height: core.Pt(22), Padding: core.Symmetric(0, 8), CornerRadius: 6, AlignItems: core.AlignCenter},
+	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Height: core.Pt(22), Padding: core.Symmetric(0, 8), CornerRadius: 6, AlignItems: core.AlignCenter},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Shade(0.05), Shadows: []core.BoxShadow{{Offset: core.Point{Y: -1}, Color: k.Shade(0.08), Inset: true}}}
 		},

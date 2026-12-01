@@ -289,7 +289,7 @@ func header(cx *core.Scope, l Look, meta func() Meta) core.Node {
 	if l.InList {
 		kind = m.AddSheetKindInList()
 	}
-	tag := core.Text{Content: site, MaxLines: 1, Style: core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 17, CornerRadius: 7, Padding: core.Symmetric(0, 7), FlexShrink: 0},
+	tag := core.Text{Content: site, MaxLines: 1, Style: core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 17, CornerRadius: 7, Padding: core.Symmetric(0, 7), FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: theme.Accent.Faded(0.12), Color: theme.Of(cx).AccentInk()}
 		}}

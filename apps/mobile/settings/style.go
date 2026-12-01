@@ -112,7 +112,7 @@ func StylePage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 		}}
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsSubtitleStyle(cx) }, TestID: "style-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				preview(cx, style),
 				core.View{Style: core.Style{Gap: 7}, Children: []core.Node{
@@ -213,7 +213,7 @@ func GoalPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			}})
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsGoal(cx) }, TestID: "settings-goal-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Role: core.RoleRadioGroup, LabelFunc: func() string { return locales.SettingsGoal(cx) }, Children: []core.Node{look.Group{Children: rows}}},
 			}},

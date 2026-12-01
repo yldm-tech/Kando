@@ -151,11 +151,11 @@ func (v *view) optionsNode(cx *core.Scope) core.Node {
 		return strings.Join(parts, " · ")
 	}
 	header := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
-		core.View{Style: core.Style{Width: core.Pt(96), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: 0},
+		core.View{Style: core.Style{Width: core.Pt(96), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink},
 			StyleFunc: ui.Filled(colors.Inset),
 			Children: []core.Node{core.Image{SourceFunc: poster(cx, v.s, entry), ResizeMode: core.Cover, ElementsHidden: true,
 				Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}}}},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{TestID: "films-options-title", ContentFunc: func() string { return entry().Film.Title }, Role: core.RoleHeader, MaxLines: 2,
 				Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 			core.Text{ContentFunc: meta, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},

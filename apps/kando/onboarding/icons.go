@@ -17,5 +17,5 @@ var (
 
 // mark draws one of the marks at 16 points, in its own colors.
 func mark(glyph *core.SVG) core.Node {
-	return core.Icon{SVG: glyph, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: 0}}
+	return core.Icon{SVG: glyph, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink}}
 }

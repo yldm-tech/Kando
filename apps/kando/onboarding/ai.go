@@ -60,7 +60,7 @@ func (c aiCard) Render(cx *core.Scope) core.Node {
 				return locales.SettingsAIConnected(cx)
 			}
 			return a.LLMResult()
-		}), Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: live.Func(a, func() core.Style {
+		}), Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: live.Func(a, func() core.Style {
 			switch {
 			case a.TestingLLM():
 				return core.Style{Color: k.AccentInk()}
@@ -83,7 +83,7 @@ func (c aiCard) Render(cx *core.Scope) core.Node {
 			})})
 	}}
 	foot := core.View{Style: rowStyle.Merge(core.Style{MinHeight: core.Pt(40)}), Children: []core.Node{
-		core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{result}},
+		core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{result}},
 		settings,
 		actions,
 	}}
@@ -106,7 +106,7 @@ func serviceSelect(cx *core.Scope, a App) core.Node {
 			fields := strings.SplitN(choice, "\x01", 3)
 			options = append(options, ui.Option[string]{Value: fields[0], Label: fields[1], Group: fields[2]})
 		}
-		return ui.Select[string]{TestID: "onboarding-ai-service", Label: f.label, Options: options, Style: core.Style{Width: core.Pt(150), FlexShrink: 0, AlignSelf: core.AlignCenter},
+		return ui.Select[string]{TestID: "onboarding-ai-service", Label: f.label, Options: options, Style: core.Style{Width: core.Pt(150), FlexShrink: core.NoShrink, AlignSelf: core.AlignCenter},
 			Value: live.Func(a, a.LLMProvider), OnChange: live.On(a, func(id string) {
 				a.SelectLLM(id)
 				for _, s := range a.OnboardingServices(cx) {
@@ -126,7 +126,7 @@ func keyRow(cx *core.Scope, a App, page func() bool) core.Node {
 			*a.LLMKey() = text
 			a.ApplyLLM()
 		}),
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}}
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}}
 	get := core.Show{When: page, Then: func(cx *core.Scope) core.Node {
 		return smallButton(cx, "onboarding-ai-get-key", func() string { return locales.SettingsAIGetKey(cx) }, ui.Button{OnPress: live.Do(a, a.OpenKeyPage)})
 	}}

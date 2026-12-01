@@ -19,7 +19,7 @@ func (s *screen) transport() core.Node {
 	a := s.a
 	return core.Show{When: live.Func(a, func() bool { return a.PlayPath() != "" }), Then: func(cx *core.Scope) core.Node {
 		clock := func(d func() time.Duration, prefix string, faint bool) core.Node {
-			st := core.Style{FontSize: 12, LineHeight: 16, FontVariant: core.FontTabularNums, Color: onGlass, MinWidth: core.Pt(32), FlexShrink: 0}
+			st := core.Style{FontSize: 12, LineHeight: 16, FontVariant: core.FontTabularNums, Color: onGlass, MinWidth: core.Pt(32), FlexShrink: core.NoShrink}
 			if faint {
 				st.Opacity = core.Alpha(0.75)
 			}
@@ -81,7 +81,7 @@ func (s *screen) transport() core.Node {
 
 // row lays children out in a row gap apart, at their own size.
 func row(gap core.Points, children ...core.Node) core.Node {
-	return core.View{Style: core.Style{Direction: core.Row, Gap: gap, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: children}
+	return core.View{Style: core.Style{Direction: core.Row, Gap: gap, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: children}
 }
 
 // skipButton is a 5-second skip: the prototype's round arrow with a 5 inside it, in a 32-point button.

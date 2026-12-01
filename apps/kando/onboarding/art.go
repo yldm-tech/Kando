@@ -61,7 +61,7 @@ func (r art) Render(cx *core.Scope) core.Node {
 	foot := core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(20), Right: core.Pt(20), Bottom: core.Pt(26), Gap: 10, AlignItems: core.AlignCenter, Color: white},
 		Children: []core.Node{pill, original, translation}}
 	return core.View{
-		Style: core.Style{Width: core.Pt(artWidth), FlexShrink: 0, Overflow: core.Hidden,
+		Style: core.Style{Width: core.Pt(artWidth), FlexShrink: core.NoShrink, Overflow: core.Hidden,
 			Gradients: []core.Gradient{core.LinearGradient(180, skyTop, skyBottom)}},
 		Children: []core.Node{
 			core.Image{Source: core.ImageSource{Data: scene}, ResizeMode: core.Cover, Style: fill},

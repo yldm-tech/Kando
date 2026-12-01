@@ -19,13 +19,13 @@ func ShortcutsPage(cx *core.Scope, sections []func() string, back func()) base.N
 		// The rows are denser than a settings row, 46 points with the action at 15, as the design lists them.
 		rows = append(rows, look.Row{TestID: "settings-shortcut-" + r.ID, Index: func() int { return i }, MinHeight: 46, TitleStyle: look.Subhead,
 			Title: r.What,
-			Trailing: core.View{Style: core.Style{Height: core.Pt(26), Padding: core.Symmetric(0, 9), CornerRadius: 7, BorderCurve: core.BorderCurveContinuous, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+			Trailing: core.View{Style: core.Style{Height: core.Pt(26), Padding: core.Symmetric(0, 9), CornerRadius: 7, BorderCurve: core.BorderCurveContinuous, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 				StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} },
 				Children: []core.Node{core.Text{TestID: "settings-shortcut-keys-" + r.ID, ContentFunc: r.Keys, MaxLines: 1,
 					Style: look.Caption.Merge(core.Style{FontFamily: core.FontMonospace}), StyleFunc: ui.Colored(colors.Text)}}}})
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsShortcuts(cx) }, TestID: "settings-shortcuts-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 7}, Children: []core.Node{
 					core.Text{TestID: "settings-shortcuts-note", ContentFunc: func() string {

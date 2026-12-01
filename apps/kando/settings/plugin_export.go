@@ -84,7 +84,7 @@ func pluginExportDialog(cx *core.Scope, a PluginsApp, glossary bool, cancel func
 	}
 	// fill makes a drop-down as wide as the field it is in, rather than ui.Select's 200 points; half is each of the two language fields side by side, sharing the row equally.
 	fill := core.Style{Width: core.Pct(100), MinWidth: core.Pt(0)}
-	half := core.Style{FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), AlignItems: core.AlignStretch}
+	half := core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), AlignItems: core.AlignStretch}
 	children := []core.Node{field(locales.PluginsExportName(cx), name), field(locales.PluginsExportID(cx), id)}
 	if glossary {
 		var scopes []ui.Option[string]

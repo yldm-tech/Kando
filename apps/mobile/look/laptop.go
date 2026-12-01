@@ -10,7 +10,7 @@ import (
 func Laptop(width core.Points) core.Node {
 	lid := width * 26 / 40
 	return core.View{AccessibilityElementsHidden: func() bool { return true }, PointerEvents: core.PointerEventsNone,
-		Style: core.Style{Width: core.Pt(width), AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
+		Style: core.Style{Width: core.Pt(width), AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 			core.View{Style: core.Style{Width: core.Pct(86), Height: core.Pt(lid), CornerRadius: width / 12, Padding: core.All(width / 20),
 				Gradients: []core.Gradient{core.LinearGradient(180, theme.LaptopTop, theme.LaptopBottom)}}, Children: []core.Node{
 				core.View{Style: core.Style{FlexGrow: 1, CornerRadius: width / 24, Gradients: []core.Gradient{core.LinearGradient(160, theme.ScreenTop, theme.ScreenBottom)}}},
@@ -24,7 +24,7 @@ func Laptop(width core.Points) core.Node {
 func LaptopFront(width core.Points) core.Node {
 	inset := width * 4 / 74
 	return core.View{AccessibilityElementsHidden: func() bool { return true }, PointerEvents: core.PointerEventsNone,
-		Style: core.Style{Width: core.Pt(width), Height: core.Pt(width * 52 / 74), CornerRadius: width * 7 / 74, Padding: core.Edges{Top: inset, Right: inset, Bottom: width * 7 / 74, Left: inset}, FlexShrink: 0,
+		Style: core.Style{Width: core.Pt(width), Height: core.Pt(width * 52 / 74), CornerRadius: width * 7 / 74, Padding: core.Edges{Top: inset, Right: inset, Bottom: width * 7 / 74, Left: inset}, FlexShrink: core.NoShrink,
 			Gradients: []core.Gradient{core.LinearGradient(160, theme.LaptopTop, theme.LaptopBottom)},
 			Shadows:   []core.BoxShadow{{Offset: core.Point{Y: width * 7 / 74}, Spread: -width * 4 / 74, Color: theme.LaptopBase}}},
 		Children: []core.Node{

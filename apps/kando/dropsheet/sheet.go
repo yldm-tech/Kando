@@ -139,7 +139,7 @@ func (s Sheet) choiceGroup(cx *core.Scope, set func(on bool) func(bool)) core.No
 	colors := ui.ColorsOf(cx)
 	// A choice's title over its hint, which wraps within the sheet.
 	hint := func(title, text string) []core.Node {
-		return []core.Node{core.View{Style: core.Style{Gap: 2, FlexShrink: 1, FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+		return []core.Node{core.View{Style: core.Style{Gap: 2, FlexShrink: core.Shrink(1), FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
 			core.Text{Content: title, Style: ui.TypeBody},
 			core.Text{Content: text, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
 		}}}

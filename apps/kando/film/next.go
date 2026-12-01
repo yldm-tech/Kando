@@ -79,9 +79,9 @@ func (s *screen) nextCard() core.Node {
 		muted := core.RGBA(0xFFFFFF, 0.6)
 		playLabel := func() string { return locales.FilmNextPlay(cx) }
 		cancelLabel := func() string { return locales.FilmNextCancel(cx) }
-		poster := core.View{Style: core.Style{Width: core.Pt(128), Height: core.Pt(72), FlexShrink: 0, CornerRadius: 8, Overflow: core.Hidden, Background: core.RGBA(0xFFFFFF, 0.08)},
+		poster := core.View{Style: core.Style{Width: core.Pt(128), Height: core.Pt(72), FlexShrink: core.NoShrink, CornerRadius: 8, Overflow: core.Hidden, Background: core.RGBA(0xFFFFFF, 0.08)},
 			Children: []core.Node{core.Image{TestID: "film-next-poster", ResizeMode: core.Cover, SourceFunc: func() core.ImageSource { return up().Poster }, Style: fillStyle}}}
-		info := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
+		info := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
 			core.Text{ContentFunc: func() string { return locales.FilmNextUp(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightBold, Color: muted}},
 			core.Text{TestID: "film-next-title", ContentFunc: func() string { return up().Title }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 19, FontWeight: core.FontWeightBold, Color: onGlass}},
 			core.Text{TestID: "film-next-status", ContentFunc: status, MaxLines: 2, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 12, LineHeight: 16, Color: muted, FontVariant: core.FontTabularNums}},

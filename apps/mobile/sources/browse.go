@@ -117,7 +117,7 @@ func BrowsePage(cx *core.Scope, s *session.Session, id, dir string, act Browse) 
 				}}
 		}}
 	return look.NavPage(cx, base.NavPage{TitleFunc: title, TestID: "browse-page", StyleFunc: ui.Filled(colors.Background), Children: []core.Node{
-		core.Scroll{TestID: "browse-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1},
+		core.Scroll{TestID: "browse-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)},
 			OnRefresh: func() { pulled.Set(true); load() }, Refreshing: pulled.Get,
 			Children: []core.Node{body}},
 	}}, ui.NavHeader{OnBack: act.Back, Scroll: ref})

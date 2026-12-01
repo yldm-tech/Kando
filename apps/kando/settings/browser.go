@@ -60,7 +60,7 @@ func (b browserExt) Render(cx *core.Scope) core.Node {
 	end := core.Dynamic(func(cx *core.Scope) core.Node {
 		switch state.Get() {
 		case browserConnected:
-			return core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
+			return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
 				form.Status(ui.Fixed(form.OK), colors.Muted, static(locales.SettingsGeneralBrowserConnected(cx))),
 				form.Button{Text: locales.SettingsGeneralBrowserDisconnect(cx), TestID: "settings-browser-disconnect", Disabled: busy, OnPress: live.Do(a, func() {
 					if !a.BrowserExtension().Busy {

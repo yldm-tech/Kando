@@ -32,11 +32,11 @@ func page(cx *core.Scope, a App) core.Node {
 	colors := ui.ColorsOf(cx)
 	none := live.Memo(cx, a, func() bool { return len(a.MediaBrowseSources()) == 0 })
 	title := core.Text{TestID: "media-sources-title", Role: core.RoleHeader, Content: locales.MediaSourceSidebar(cx), MaxLines: 1,
-		Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, FlexShrink: 0}, StyleFunc: ui.Colored(colors.Text)}
-	return core.View{TestID: "media-sources-page", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 14, AlignItems: core.AlignStretch}, Children: []core.Node{
+		Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Text)}
+	return core.View{TestID: "media-sources-page", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 14, AlignItems: core.AlignStretch}, Children: []core.Node{
 		title,
 		core.Show{When: none, Then: func(cx *core.Scope) core.Node { return empty(cx, a) }, Else: func(cx *core.Scope) core.Node {
-			return core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
+			return core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
 				Children: []core.Node{folder(cx, a)}}
 		}},
 	}}
@@ -60,7 +60,7 @@ func folder(cx *core.Scope, a App) core.Node {
 	crumbs := core.NewMemoFunc(cx, live.Func(a, a.MediaBrowseCrumbs), slices.Equal[[]string])
 	path := core.Dynamic(func(cx *core.Scope) core.Node {
 		items := crumbs.Get()
-		return ui.Breadcrumbs{TestID: "media-sources-path", Items: items, OnSelect: live.On(a, a.OpenMediaBrowseCrumb), Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}}
+		return ui.Breadcrumbs{TestID: "media-sources-path", Items: items, OnSelect: live.On(a, a.OpenMediaBrowseCrumb), Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}}
 	})
 	// The button shows while videos or folders are chosen, and its words count them; with folders it lists their videos first, and says so meanwhile.
 	count := core.NewMemo(cx, chosen)
@@ -86,7 +86,7 @@ func folder(cx *core.Scope, a App) core.Node {
 			return ui.Button{TestID: "media-sources-import-way-change", Text: locales.MediaSourceChangeWay(cx), Variant: ui.ButtonGhost, Size: ui.SizeSmall, Disabled: expanding,
 				OnPress: live.Do(a, a.AskMediaBrowseImportWay)}
 		}}
-		return core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{change, button}}
+		return core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{change, button}}
 	}}
 	// 全选 chooses every folder and video of the folder that can be, or none once all are, half checked while some are.
 	choice := core.NewMemo(cx, live.Func(a, func() [2]int { c, n := a.MediaBrowseChoice(); return [2]int{c, n} }))
@@ -96,7 +96,7 @@ func folder(cx *core.Scope, a App) core.Node {
 			Indeterminate: func() bool { c := choice.Get(); return c[0] > 0 && c[0] < c[1] },
 			Disabled:      expanding,
 			OnChange:      live.On(a, func(bool) { a.ToggleMediaBrowseAll() }),
-			Style:         core.Style{FlexShrink: 0, Padding: core.Edges{Left: 14}}}
+			Style:         core.Style{FlexShrink: core.NoShrink, Padding: core.Edges{Left: 14}}}
 	}}
 	// The filter shows while the folder holds anything, and narrows its rows to the names holding its words.
 	listed := live.Func(a, a.MediaBrowseListed)
@@ -104,12 +104,12 @@ func folder(cx *core.Scope, a App) core.Node {
 	filter := core.Show{When: func() bool { return listed() > 0 }, Then: func(cx *core.Scope) core.Node {
 		return ui.Input{TestID: "media-sources-filter", Label: locales.MediaSourceFilter(cx), Placeholder: locales.MediaSourceFilter(cx),
 			NoAutoCorrect: true, AutoCapitalize: core.AutoCapitalizeNone,
-			Value: query, OnChange: live.On(a, a.SetMediaBrowseQuery), Style: core.Style{Width: core.Pt(180), FlexShrink: 1}}
+			Value: query, OnChange: live.On(a, a.SetMediaBrowseQuery), Style: core.Style{Width: core.Pt(180), FlexShrink: core.Shrink(1)}}
 	}}
-	bar := core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter, FlexShrink: 0, MinHeight: core.Pt(32)}, Children: []core.Node{all, path, filter, importButton}}
+	bar := core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink, MinHeight: core.Pt(32)}, Children: []core.Node{all, path, filter, importButton}}
 	note := live.Func(a, a.MediaBrowseNote)
 	noteLine := core.Show{When: func() bool { return note() != "" }, Then: func(*core.Scope) core.Node {
-		return core.Text{TestID: "media-sources-note", ContentFunc: note, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: 0}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "media-sources-note", ContentFunc: note, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Muted)}
 	}}
 	loading := live.Func(a, a.MediaBrowseLoading)
 	failed := live.Func(a, a.MediaBrowseErr)
@@ -126,7 +126,7 @@ func folder(cx *core.Scope, a App) core.Node {
 			}, Else: func(cx *core.Scope) core.Node { return rows(cx, a, entries.Get) }}
 		}}
 	}}
-	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 10, AlignItems: core.AlignStretch},
+	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 10, AlignItems: core.AlignStretch},
 		Children: []core.Node{bar, noteLine, body}}
 }
 
@@ -151,18 +151,18 @@ func failure(cx *core.Scope, a App, why func() string) core.Node {
 func rows(cx *core.Scope, a App, entries func() []Entry) core.Node {
 	k := theme.Of(cx)
 	list := core.Each(entries, func(e Entry) string { return e.Path }, func(cx *core.Scope, e func() Entry, index func() int) core.Node {
-		return core.View{Style: core.Style{AlignItems: core.AlignStretch, FlexShrink: 0}, Children: []core.Node{
+		return core.View{Style: core.Style{AlignItems: core.AlignStretch, FlexShrink: core.NoShrink}, Children: []core.Node{
 			core.Show{When: func() bool { return index() > 0 }, Then: func(cx *core.Scope) core.Node {
-				return core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: 0, Margin: core.Edges{Left: 44}}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} }}
+				return core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: core.NoShrink, Margin: core.Edges{Left: 44}}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} }}
 			}},
 			row(cx, a, e),
 		}}
 	})
-	card := core.View{TestID: "media-sources-rows", Style: core.Style{AlignItems: core.AlignStretch, CornerRadius: 12, FlexShrink: 0},
+	card := core.View{TestID: "media-sources-rows", Style: core.Style{AlignItems: core.AlignStretch, CornerRadius: 12, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Card(), Shadows: []core.BoxShadow{{Spread: 0.5, Color: k.Shade(0.07)}}}
 		}, Children: []core.Node{list}}
-	return core.Scroll{TestID: "media-sources-folder", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)},
+	return core.Scroll{TestID: "media-sources-folder", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)},
 		Children: []core.Node{core.View{Style: core.Style{AlignItems: core.AlignStretch, Padding: core.Edges{Bottom: 20}}, Children: []core.Node{card}}}}
 }
 
@@ -191,10 +191,10 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 		return lucide.Film()
 	}
 	name := core.Text{ContentFunc: func() string { return e().Name }, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle,
-		Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+		Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
 	// A folder, and a video not imported yet, is chosen with its check box, whose label is its name; a press on the rest of a folder's row opens it.
 	lead := core.Show{When: func() bool { return !e().Choosable }, Then: func(*core.Scope) core.Node {
-		return core.View{Style: core.Style{Width: core.Pt(18), FlexShrink: 0}}
+		return core.View{Style: core.Style{Width: core.Pt(18), FlexShrink: core.NoShrink}}
 	}, Else: func(cx *core.Scope) core.Node {
 		return ui.Checkbox{TestID: "media-sources-choose-" + path, Label: locales.MediaSourceSelect(cx, e().Name),
 			Checked: func() bool { return e().Chosen }, OnChangeEvent: func(_ bool, press core.PressEvent) { choose(press) }}
@@ -202,12 +202,12 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 	tag := func(test string, on func() bool, text string) core.Node {
 		return core.Show{When: on, Then: func(*core.Scope) core.Node {
 			return core.Text{TestID: test + path, Content: text, MaxLines: 1, Role: core.RoleNone,
-				Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: 0},
+				Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: core.NoShrink},
 				StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.07), Color: colors.Muted()} }}
 		}}
 	}
 	detail := func(text func() string, width core.Points) core.Node {
-		return core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(width), FlexShrink: 0, TextAlign: core.TextAlignRight},
+		return core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(width), FlexShrink: core.NoShrink, TextAlign: core.TextAlignRight},
 			StyleFunc: ui.Colored(colors.Muted)}
 	}
 	return core.View{
@@ -234,7 +234,7 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 				choose(press)
 			}
 		},
-		Style: core.Style{Direction: core.Row, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter, FlexShrink: 0},
+		Style: core.Style{Direction: core.Row, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
 			return core.Style{Hover: &core.Style{Background: k.Shade(0.04)}}
 		},
@@ -246,7 +246,7 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 			tag("media-sources-in-library-", func() bool { return e().InLibrary }, locales.MediaSourceInLibrary(cx)),
 			core.Show{When: func() bool { return e().Imported > 0 }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "media-sources-imported-" + path, ContentFunc: func() string { return locales.MediaSourceImportedBelow(cx, e().Imported) }, MaxLines: 1, Role: core.RoleNone,
-					Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: 0},
+					Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: core.NoShrink},
 					StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.07), Color: colors.Muted()} }}
 			}},
 			core.Show{When: func() bool { return e().Dir }, Then: func(cx *core.Scope) core.Node {

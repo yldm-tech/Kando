@@ -25,7 +25,7 @@ func (t toolbar) Render(cx *core.Scope) core.Node {
 	state := live.Memo(cx, a, a.BrowseState)
 	bar := core.View{
 		TestID: "browse-toolbar",
-		Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter, Gap: 10, Padding: core.Edges{Top: 9, Right: 14, Bottom: 9, Left: 14},
+		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Gap: 10, Padding: core.Edges{Top: 9, Right: 14, Bottom: 9, Left: 14},
 			Borders: core.Edges{Bottom: 0.5}},
 		StyleFunc: func() core.Style { return core.Style{Background: colors.Background(), BorderColor: k.Shade(0.1)} },
 	}
@@ -39,7 +39,7 @@ func (t toolbar) Render(cx *core.Scope) core.Node {
 	}
 	always := func(State) bool { return true }
 	buttons := core.View{
-		Style: core.Style{Direction: core.Row, FlexShrink: 0, Gap: 2, AlignItems: core.AlignCenter},
+		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 2, AlignItems: core.AlignCenter},
 		Children: []core.Node{
 			nav("browse-back", iconBack, locales.BrowseBack, func(s State) bool { return s.CanGoBack }, a.BrowseBack),
 			nav("browse-forward", iconForward, locales.BrowseForward, func(s State) bool { return s.CanGoForward }, a.BrowseForward),
@@ -57,7 +57,7 @@ func (t toolbar) Render(cx *core.Scope) core.Node {
 	}
 	download := ui.Tooltip{
 		TextFunc: func() string { return downloadTooltip(cx, state()) },
-		Style:    core.Style{FlexShrink: 0},
+		Style:    core.Style{FlexShrink: core.NoShrink},
 		Trigger:  downloadPill{a: a, state: state},
 	}
 	bar.Children = []core.Node{buttons, address{a}, download}
@@ -102,7 +102,7 @@ func (f address) Render(cx *core.Scope) core.Node {
 		},
 	}
 	return core.View{
-		Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(160), Height: core.Pt(34), CornerRadius: 17,
+		Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(160), Height: core.Pt(34), CornerRadius: 17,
 			Padding: core.Edges{Left: 12, Right: 12}, Gap: 8, AlignItems: core.AlignCenter,
 			BorderWidth: 0.5, Shadows: []core.BoxShadow{theme.ShadowRaised}},
 		StyleFunc: func() core.Style {
@@ -114,7 +114,7 @@ func (f address) Render(cx *core.Scope) core.Node {
 			return s
 		},
 		Children: []core.Node{
-			core.View{Style: core.Style{FlexShrink: 0}, Children: []core.Node{ui.Icon(svg(iconGlobe), 15, colors.Muted)}},
+			core.View{Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{ui.Icon(svg(iconGlobe), 15, colors.Muted)}},
 			input,
 		},
 	}

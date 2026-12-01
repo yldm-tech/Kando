@@ -59,15 +59,15 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 		return pathLook{path: path}
 	})
 	head := core.View{Style: core.Style{Direction: core.Row, Gap: 14, AlignItems: core.AlignStart}, Children: []core.Node{
-		core.SVGView{SVG: libraryArt, Style: core.Style{Width: core.Pt(52), Height: core.Pt(44), FlexShrink: 0}},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
+		core.SVGView{SVG: libraryArt, Style: core.Style{Width: core.Pt(52), Height: core.Pt(44), FlexShrink: core.NoShrink}},
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
 			heading(1, core.Text{ContentFunc: func() string { return locales.FilmsNewLibraryTitle(cx) }, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)}),
 			core.Text{ContentFunc: func() string { return locales.FilmsNewLibraryNote(cx, desktop.Platform(cx)) }, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
 		}},
 	}}
 	rowStyle := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 12)}
 	rowTitle := func(text func(*core.Scope) string) core.Node {
-		return core.Text{ContentFunc: func() string { return text(cx) }, MaxLines: 1, Style: core.Style{FontSize: 13, FlexShrink: 0}, StyleFunc: ui.Colored(colors.Text)}
+		return core.Text{ContentFunc: func() string { return text(cx) }, MaxLines: 1, Style: core.Style{FontSize: 13, FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Text)}
 	}
 	name := base.Input{
 		TestID:    "newlib-name",
@@ -87,7 +87,7 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 			}
 			bindErr.Set("")
 		}),
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Height: core.Pt(28), FontSize: 13, TextAlign: core.TextAlignEnd},
+		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Height: core.Pt(28), FontSize: 13, TextAlign: core.TextAlignEnd},
 		StyleFunc: func() core.Style {
 			return core.Style{Color: colors.Text(), PlaceholderColor: colors.Faint(), SelectionColor: cx.Palette().Selection, CaretColor: colors.Accent()}
 		},
@@ -95,7 +95,7 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 	place := core.View{Style: rowStyle, Children: []core.Node{
 		rowTitle(locales.FilmsNewLibraryPlace),
 		core.Text{ContentFunc: live.Func(a, func() string { return DisplayPath(locales.For(cx), a.LibraryPlace()) }), MaxLines: 1, EllipsizeMode: core.EllipsizeHead,
-			Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), TextAlign: core.TextAlignEnd}, StyleFunc: ui.Colored(colors.Muted)},
+			Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), TextAlign: core.TextAlignEnd}, StyleFunc: ui.Colored(colors.Muted)},
 		textButton(locales.FilmsChange, ui.Button{Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "newlib-place", OnPress: live.Do(a, a.PickLibraryParent)}),
 	}}
 	card := ui.FormSection{Children: []core.Node{

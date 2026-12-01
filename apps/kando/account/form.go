@@ -16,7 +16,7 @@ func label(text func() string, top core.Points) core.Node {
 		Role:               core.RoleHeader,
 		AccessibilityLevel: func() int { return 2 },
 		LabelFunc:          text,
-		Style:              core.Style{FlexShrink: 0, Padding: core.Edges{Top: top, Right: 12, Left: 12}},
+		Style:              core.Style{FlexShrink: core.NoShrink, Padding: core.Edges{Top: top, Right: 12, Left: 12}},
 		Children: []core.Node{core.Func(func(cx *core.Scope) core.Node {
 			return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
 		})},
@@ -29,7 +29,7 @@ func card(test string, rows ...core.Node) core.Node {
 		k := theme.Of(cx)
 		return core.View{
 			TestID: test,
-			Style:  core.Style{FlexShrink: 0, AlignItems: core.AlignStretch, CornerRadius: 12},
+			Style:  core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch, CornerRadius: 12},
 			StyleFunc: func() core.Style {
 				return core.Style{Background: k.Card(), Shadows: []core.BoxShadow{{Spread: 0.5, Color: k.Shade(0.07)}}}
 			},
@@ -42,7 +42,7 @@ func card(test string, rows ...core.Node) core.Node {
 func separator() core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		k := theme.Of(cx)
-		return core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: 0, Margin: core.Edges{Left: 14}}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} }}
+		return core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: core.NoShrink, Margin: core.Edges{Left: 14}}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} }}
 	})
 }
 
@@ -52,11 +52,11 @@ func row(title, subtitle func() string, trailing core.Node) core.Node {
 		Role:                         core.RoleGroup,
 		LabelFunc:                    title,
 		AccessibilityDescriptionFunc: subtitle,
-		Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10,
+		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10,
 			AlignItems: core.AlignCenter},
 		Children: []core.Node{
 			titles(title, subtitle),
-			core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{trailing}},
+			core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{trailing}},
 		},
 	}
 }
@@ -65,7 +65,7 @@ func row(title, subtitle func() string, trailing core.Node) core.Node {
 func titles(title, subtitle func() string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
-		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 			core.Text{ContentFunc: title, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
 			core.Show{When: func() bool { return subtitle() != "" }, Then: func(*core.Scope) core.Node {
 				return core.Text{ContentFunc: subtitle, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
@@ -77,7 +77,7 @@ func titles(title, subtitle func() string) core.Node {
 // note is a footnote under a card: 11 points in the secondary color, 12 in from the card's edges, with bottom points below it before what follows.
 func note(text func() string, bottom core.Points) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: 0, Padding: core.Edges{Right: 12, Bottom: bottom, Left: 12}},
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.NoShrink, Padding: core.Edges{Right: 12, Bottom: bottom, Left: 12}},
 			StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
 	})
 }

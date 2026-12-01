@@ -82,7 +82,7 @@ func (u pluginIndexUpdates) Render(cx *core.Scope) core.Node {
 	return core.Show{When: live.Func(a, func() bool { return a.PluginIndexUpdates() > 0 && !(a.PluginIndexOpen() && a.PluginIndexUpdatesOnly()) }), Then: func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
 		text := core.Text{TestID: "settings-plugins-updates", ContentFunc: live.Func(a, func() string { return locales.SettingsPluginsIndexUpdatesAvailable(cx, a.PluginIndexUpdates()) }),
-			Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Medium, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)}
+			Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Medium, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)}
 		show := form.Button{Text: locales.SettingsPluginsIndexUpdatesShow(cx), TestID: "settings-plugins-updates-show", OnPress: live.Do(a, a.ShowPluginIndexUpdates)}
 		return core.View{Style: core.Style{Margin: core.Edges{Bottom: 6}}, Children: []core.Node{form.Card(core.View{
 			Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(44), Padding: core.Symmetric(6, 14)},
@@ -116,7 +116,7 @@ func (p pluginIndex) Render(cx *core.Scope) core.Node {
 				return core.Style{Color: colors.Muted()}
 			})}
 		search := ui.Input{TestID: "settings-plugins-index-search", Label: locales.SettingsPluginsIndexSearch(cx), Placeholder: locales.SettingsPluginsIndexSearch(cx),
-			Value: live.Func(a, a.PluginIndexQuery), OnChange: live.On(a, a.SetPluginIndexQuery), Style: core.Style{FlexGrow: 1, FlexShrink: 1}}
+			Value: live.Func(a, a.PluginIndexQuery), OnChange: live.On(a, a.SetPluginIndexQuery), Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}}
 		// The filter's choices are the kinds the index lists, so it is built again when they change.
 		kinds := core.NewMemo(cx, live.Func(a, func() string {
 			var out []string
@@ -146,7 +146,7 @@ func (p pluginIndex) Render(cx *core.Scope) core.Node {
 		}}
 		updatesOnly := core.Show{When: live.Func(a, a.PluginIndexUpdatesOnly), Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 12)}, Children: []core.Node{
-				core.Text{TestID: "settings-plugins-index-updates-only", Content: locales.SettingsPluginsIndexUpdatesOnly(cx), Style: core.Style{FontSize: 12, LineHeight: 16, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{TestID: "settings-plugins-index-updates-only", Content: locales.SettingsPluginsIndexUpdatesOnly(cx), Style: core.Style{FontSize: 12, LineHeight: 16, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 				form.Button{Text: locales.SettingsPluginsIndexShowAll(cx), TestID: "settings-plugins-index-show-all", OnPress: live.Do(a, a.ShowAllPluginIndex)},
 			}}
 		}}
@@ -202,7 +202,7 @@ func pluginIndexRow(cx *core.Scope, a PluginsApp, r PluginIndexRow) core.Node {
 	lang := i18n.Language(cx)
 	name := e.Name.In(lang)
 	badges := []core.Node{
-		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 		form.Badge(pluginKindTitle(cx, e.Kind)),
 	}
 	if e.Kind == plugins.KindScript {
@@ -238,9 +238,9 @@ func pluginIndexRow(cx *core.Scope, a PluginsApp, r PluginIndexRow) core.Node {
 		}}
 	}
 	return core.View{Role: core.RoleGroup, Label: name, TestID: "settings-plugins-index-row-" + e.ID,
-		Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(52), Padding: core.Symmetric(8, 14), Gap: 10, AlignItems: core.AlignCenter},
+		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(52), Padding: core.Symmetric(8, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: titles},
-			core.View{TestID: "settings-plugins-index-state-" + e.ID, Style: core.Style{FlexShrink: 0}, Children: []core.Node{trailing}},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: titles},
+			core.View{TestID: "settings-plugins-index-state-" + e.ID, Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{trailing}},
 		}}
 }

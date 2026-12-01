@@ -71,7 +71,7 @@ func deviceRow(cx *core.Scope, a App, id string, asking *core.Signal[string]) co
 		}
 		return locales.SettingsPhoneDeviceSeen(cx, dev.Platform, dev.LastSeen)
 	})}
-	readOnly := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
+	readOnly := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.Text{Content: locales.SettingsPhoneReadOnly(cx), Role: core.RoleNone, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
 		ui.Switch{Label: locales.SettingsPhoneReadOnlyLabel(cx, name), Size: ui.SizeSmall, TestID: "settings-phone-read-only-" + id,
 			Checked:  live.Func(a, func() bool { return device().ReadOnly }),
@@ -86,7 +86,7 @@ func deviceRow(cx *core.Scope, a App, id string, asking *core.Signal[string]) co
 			asking.Set(id)
 		}}
 	row := core.View{Role: core.RoleGroup, Label: name, TestID: "settings-phone-device-" + id,
-		Style:    core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: []core.Node{dot, titles, readOnly, revoke}}
 	confirm := core.Show{When: func() bool { return asking.Get() == id }, Then: func(cx *core.Scope) core.Node {
 		return revokeConfirm(cx, a, id, name, func() { asking.Set("") })
@@ -109,7 +109,7 @@ func revokeConfirm(cx *core.Scope, a App, id, name string, done func()) core.Nod
 	var points []core.Node
 	for _, p := range consequences {
 		// The sentence takes what the row has left and wraps in it: without shrinking, a long one ran past the box's right edge.
-		sentence := core.Text{Content: p, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+		sentence := core.Text{Content: p, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
 		points = append(points, core.View{Style: core.Style{Direction: core.Row, Gap: 6}, Children: []core.Node{text("•", 12, colors.Muted), sentence}})
 	}
 	buttons := core.View{Style: core.Style{Direction: core.Row, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
@@ -124,6 +124,6 @@ func revokeConfirm(cx *core.Scope, a App, id, name string, done func()) core.Nod
 	children = append(children, points...)
 	children = append(children, buttons)
 	return core.View{Role: core.RoleGroup, Label: locales.SettingsPhoneRevokeTitle(cx, name), TestID: "settings-phone-revoke-ask-" + id,
-		Style:     core.Style{FlexShrink: 0, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
+		Style:     core.Style{FlexShrink: core.NoShrink, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
 		StyleFunc: ui.Filled(k.Tile), Children: children}
 }

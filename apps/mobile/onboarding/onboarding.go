@@ -114,8 +114,8 @@ func Page(cx *core.Scope, s *session.Session, done func()) core.Node {
 		return cx.Env().SafeArea().Top + 56
 	}
 	// The steps scroll under the picture, which scrolls away with them under the top bar, which stays; the button stays at the page's foot.
-	content := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
-		core.Scroll{TestID: "onboarding-scroll", Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardDismissMode: core.KeyboardDismissOnDrag, KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
+	content := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
+		core.Scroll{TestID: "onboarding-scroll", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Behavior: core.ScrollBehavior{KeyboardDismissMode: core.KeyboardDismissOnDrag, KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
 			OnScroll: func(e core.ScrollEvent) { over.Set(e.Offset.Y > height()*0.55-barFoot()) },
 			Children: []core.Node{
 				hero(cx, height, phone),
@@ -182,10 +182,10 @@ func Page(cx *core.Scope, s *session.Session, done func()) core.Node {
 
 	column := []core.Node{content, actions}
 	if phone {
-		return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, StyleFunc: ui.Filled(colors.Surface), Children: column}
+		return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, StyleFunc: ui.Filled(colors.Surface), Children: column}
 	}
 	// A tablet's is the design's 480 by 780 card over the screen dimmed.
-	return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(24)},
+	return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(24)},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: colors.Background(), Gradients: []core.Gradient{core.LinearGradient(180, ui.Black(0.35), ui.Black(0.35))}}
 		},

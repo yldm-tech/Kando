@@ -111,7 +111,7 @@ func Sheet(cx *core.Scope, s *session.Session, text *core.Signal[string], open f
 					pasteButton(cx, paste),
 					core.Show{When: func() bool { return strings.TrimSpace(text.Get()) != "" && !valid() }, Then: func(cx *core.Scope) core.Node {
 						return core.Text{TestID: "add-invalid", ContentFunc: func() string { return locales.AddNotALink(cx) }, LiveRegion: core.LiveRegionPolite, MaxLines: 2,
-							Style: look.Caption.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(colors.Danger)}
+							Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Danger)}
 					}},
 				}},
 			}},

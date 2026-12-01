@@ -73,7 +73,7 @@ func (b pill) Render(cx *ns.Scope) ns.Node {
 	}
 	return base.Button{TestID: b.TestID, LabelFunc: label, OnPress: press, Disabled: b.Disabled,
 		Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
-		Style: ns.Style{Height: ns.Pt(height), Padding: ns.Symmetric(0, pad), CornerRadius: height / 2, FlexShrink: 0, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter,
+		Style: ns.Style{Height: ns.Pt(height), Padding: ns.Symmetric(0, pad), CornerRadius: height / 2, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter,
 			Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, 2), Disabled: &ns.Style{Opacity: ns.Alpha(0.45)}},
 		StyleFunc: func() ns.Style {
 			rest, hover, _ := fill()
@@ -86,7 +86,7 @@ func (b pill) Render(cx *ns.Scope) ns.Node {
 // card is a white card of the page that stands off it, as the design draws them: a hairline round it and a soft shadow under it, corners of 14.
 func card(cx *ns.Scope, style ns.Style, children ...ns.Node) ns.Node {
 	k := theme.Of(cx)
-	style.CornerRadius, style.AlignItems, style.FlexShrink, style.BorderWidth = 14, ns.AlignStretch, 0, 1
+	style.CornerRadius, style.AlignItems, style.FlexShrink, style.BorderWidth = 14, ns.AlignStretch, ns.NoShrink, 1
 	return ns.View{Style: style, StyleFunc: func() ns.Style {
 		return ns.Style{Background: k.Card(), BorderColor: k.Shade(0.10), Shadows: []ns.BoxShadow{theme.ShadowRaised}}
 	}, Children: children}

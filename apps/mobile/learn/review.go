@@ -160,7 +160,7 @@ func progressRow(cx *core.Scope, run func() reviewRun, leave func()) core.Node {
 		PaddingEnv: core.EnvEdges{Top: core.EnvSafeArea, Right: core.EnvSafeArea, Left: core.EnvSafeArea}}, Children: []core.Node{
 		ui.IconButton{TestID: "review-end", Icon: closeIcon, Variant: ui.IconButtonGhost, Size: 44, IconSize: 14,
 			LabelFunc: func() string { return locales.ReviewEnd(cx) }, OnPress: leave},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			base.Progress{TestID: "review-bar", LabelFunc: func() string { return locales.ReviewTitle(cx) },
 				Value:          func() float32 { return 100 * float32(through()) / float32(max(total(), 1)) },
 				TrackStyle:     core.Style{Height: core.Pt(6), CornerRadius: 3, Overflow: core.Hidden},
@@ -180,7 +180,7 @@ func progressRow(cx *core.Scope, run func() reviewRun, leave func()) core.Node {
 func gradeButton(cx *core.Scope, testID string, text func() string, good bool, ready func() bool, press func()) core.Node {
 	colors := ui.ColorsOf(cx)
 	return base.Button{TestID: testID, LabelFunc: text, OnPress: func(core.PressEvent) { press() }, Disabled: func() bool { return !ready() },
-		Style: core.Style{Height: core.Pt(56), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0),
+		Style: core.Style{Height: core.Pt(56), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0),
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 6),
 			Active: &core.Style{Opacity: core.Alpha(0.7)}, Disabled: &core.Style{Opacity: core.Alpha(0.35)}},
 		StyleFunc: func() core.Style {
@@ -189,7 +189,7 @@ func gradeButton(cx *core.Scope, testID string, text func() string, good bool, r
 			}
 			return core.Style{Background: colors.Surface(), Color: colors.Danger(), Shadows: []core.BoxShadow{core.Ring(0.5, ui.Alpha(colors.Text(), 0.08))}, FocusVisible: ui.FocusRing(cx, -2)}
 		},
-		Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, AdjustsFontSizeToFit: true, MinimumFontScale: 0.8, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold, FlexShrink: 1}}}}
+		Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, AdjustsFontSizeToFit: true, MinimumFontScale: 0.8, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}}}}
 }
 
 // flipCard is a card of the review: on its front the film's poster fading into it, the word and how it is said, the line it came from with the word marked, and a press turns it over, in the dark, to the meaning, the line's translation, the learner's note and the film.
@@ -232,7 +232,7 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 		// The poster fades into the card from its middle down.
 		fade := core.Gradient{Kind: core.GradientLinear, Angle: 180, Stops: []core.ColorStop{{Color: core.RGBA(0, 1), At: core.Pct(50)}, {Color: core.RGBA(0, 0), At: core.Pct(100)}}}
 		return core.Image{TestID: "review-poster", SourceFunc: func() core.ImageSource { return posterOf(s, item()) }, ResizeMode: core.Cover, ElementsHidden: true,
-			Style: core.Style{Width: core.Pct(100), Height: core.Pt(190), FlexShrink: 0, Mask: &fade}}
+			Style: core.Style{Width: core.Pct(100), Height: core.Pt(190), FlexShrink: core.NoShrink, Mask: &fade}}
 	}}
 	front := core.View{TestID: "review-show", Role: core.RoleButton, LabelFunc: func() string { return locales.ReviewShow(cx) }, OnPress: func(core.PressEvent) { show() },
 		Style: face.Merge(core.Style{Gap: 10, AlignItems: core.AlignCenter}),
@@ -304,7 +304,7 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 					core.Show{When: has(func(it learning.Item) string { return it.Title }), Then: func(cx *core.Scope) core.Node {
 						return core.View{TestID: "review-film", Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
 							thumb(cx, s, item),
-							core.Text{ContentFunc: text(func(it learning.Item) string { return it.Title }), MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: 1}),
+							core.Text{ContentFunc: text(func(it learning.Item) string { return it.Title }), MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}),
 								StyleFunc: func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.55)} }},
 						}}
 					}},

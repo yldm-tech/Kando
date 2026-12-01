@@ -185,7 +185,7 @@ func (s *screen) panelTabBar(cx *ns.Scope) ns.Node {
 						reveal(tab)
 					}
 				},
-				Style: ns.Style{FlexGrow: 1, FlexShrink: 0, Height: ns.Pt(26), Padding: ns.Symmetric(0, padding), CornerRadius: 9, JustifyContent: ns.JustifyCenter, AlignItems: ns.AlignCenter,
+				Style: ns.Style{FlexGrow: 1, FlexShrink: ns.NoShrink, Height: ns.Pt(26), Padding: ns.Symmetric(0, padding), CornerRadius: 9, JustifyContent: ns.JustifyCenter, AlignItems: ns.AlignCenter,
 					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
 				StyleFunc: func() ns.Style {
 					if on() {
@@ -218,7 +218,7 @@ func (s *screen) panelTabBar(cx *ns.Scope) ns.Node {
 		tab := chosen()
 		ns.Untracked(cx, func() struct{} { reveal(tab); return struct{}{} })
 	})
-	return ns.Scroll{TestID: "film-tabs-scroll", Ref: scroll, Horizontal: true, HideIndicator: true, Style: ns.Style{Height: ns.Pt(32), FlexGrow: 0, FlexShrink: 0, CornerRadius: 12},
+	return ns.Scroll{TestID: "film-tabs-scroll", Ref: scroll, Horizontal: true, HideIndicator: true, Style: ns.Style{Height: ns.Pt(32), FlexGrow: 0, FlexShrink: ns.NoShrink, CornerRadius: 12},
 		OnLayout: func(b ns.Bounds) {
 			bar = b.Size.Width
 			reveal(ns.Untracked(cx, chosen))
@@ -305,9 +305,9 @@ func (s *screen) subsTab(cx *ns.Scope) ns.Node {
 		a.Seek(list[rows[k]].Start + a.Delay())
 		a.Flash(locales.FilmMatchOf(cx, k+1, len(rows)))
 	}
-	return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
+	return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Padding: ns.Edges{Right: 14, Bottom: 8, Left: 14}, Gap: 8}, Children: []ns.Node{s.searchField(cx, step), chip, s.heldLine(cx, cues, func() bool { return state() == subsReady })}},
-		ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0), Padding: ns.Edges{Right: 8, Bottom: 12, Left: 8}}, Children: []ns.Node{body}},
+		ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), Padding: ns.Edges{Right: 8, Bottom: 12, Left: 8}}, Children: []ns.Node{body}},
 	}}
 }
 
@@ -654,7 +654,7 @@ func (s *screen) cueList(cx *ns.Scope, cues func() []core.Segment, shown func() 
 	return ns.Show{
 		When: func() bool { return len(rows()) > 0 },
 		Then: func(cx *ns.Scope) ns.Node {
-			return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{s.cueRows(cx, list, cues, rows, gaps, current, playingGap, making, clockWidth, viewable), pill}}
+			return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{s.cueRows(cx, list, cues, rows, gaps, current, playingGap, making, clockWidth, viewable), pill}}
 		},
 		Else: func(cx *ns.Scope) ns.Node {
 			return panelNote(func() string {
@@ -805,7 +805,7 @@ func (s *screen) gapRow(cx *ns.Scope, gap func() Gap, on, making func() bool) ns
 var cueGapBorder = ns.RGBA(0xFFFFFF, 0.2)
 
 // cueClockStyle is the style of a line's start in the subtitle list.
-var cueClockStyle = ns.Style{FontSize: 11, LineHeight: 15, FontVariant: ns.FontTabularNums, Color: onGlass, Opacity: ns.Alpha(0.7), FlexShrink: 0, Margin: ns.Edges{Top: 2}}
+var cueClockStyle = ns.Style{FontSize: 11, LineHeight: 15, FontVariant: ns.FontTabularNums, Color: onGlass, Opacity: ns.Alpha(0.7), FlexShrink: ns.NoShrink, Margin: ns.Edges{Top: 2}}
 
 // cueClockWidth is the width of the subtitle list's column of starts: the latest start the film can have, its length or the last line's start, as the column draws it, so every start fits on one line, an hour's as well; at least 38, the prototype's.
 func cueClockWidth(cx *ns.Scope, a App, cues func() []core.Segment) func() ns.Points {
@@ -895,7 +895,7 @@ func (s *screen) cueRow(cx *ns.Scope, cue func() core.Segment, index func() int,
 				}},
 				ns.Text{ContentFunc: func() string { return cueClockTenths(cue().Start) }, MaxLines: 1, Style: cueClockStyle,
 					StyleFunc: func() ns.Style { return ns.Style{Width: ns.Pt(clockWidth())} }},
-				ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
+				ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
 					ns.Text{ContentFunc: main, Style: ns.Style{FontSize: 14, LineHeight: 19, Color: onGlass}, StyleFunc: func() ns.Style {
 						if current() {
 							return ns.Style{FontWeight: ns.FontWeightSemibold}
@@ -916,7 +916,7 @@ func (s *screen) cueRow(cx *ns.Scope, cue func() core.Segment, index func() int,
 					}},
 				}},
 				ns.Show{When: saved, Then: func(*ns.Scope) ns.Node {
-					return ns.Icon{TestID: "film-cue-saved", SVG: iconStar, Style: ns.Style{Width: ns.Pt(12), Height: ns.Pt(12), FlexShrink: 0, Margin: ns.Edges{Top: 3}, Color: cueSavedStar}}
+					return ns.Icon{TestID: "film-cue-saved", SVG: iconStar, Style: ns.Style{Width: ns.Pt(12), Height: ns.Pt(12), FlexShrink: ns.NoShrink, Margin: ns.Edges{Top: 3}, Color: cueSavedStar}}
 				}},
 			},
 		}}, OnContextMenu: func(e ns.ContextMenuEvent) {
@@ -990,7 +990,7 @@ func (s *screen) clipsTab(cx *ns.Scope) ns.Node {
 			return s.subsFailed(cx)
 		}
 		return ns.Show{When: func() bool { return len(chapters()) > 0 }, Then: func(cx *ns.Scope) ns.Node {
-			return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0), Gap: 8}, Children: []ns.Node{
+			return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), Gap: 8}, Children: []ns.Node{
 				s.chaptersHeader(cx),
 				ns.List{TestID: "film-clips", Style: ns.Style{FlexGrow: 1, MinHeight: ns.Pt(0)}, Gap: 8, EstimatedSize: 64,
 					Count: func() int { return len(chapters()) },
@@ -1009,7 +1009,7 @@ func (s *screen) clipsTab(cx *ns.Scope) ns.Node {
 			return panelNote(func() string { return locales.FilmNoClipsYet(cx) }, nil)
 		}}
 	})
-	return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0), Padding: ns.Edges{Right: 14, Bottom: 14, Left: 14}}, Children: []ns.Node{body}}
+	return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), Padding: ns.Edges{Right: 14, Bottom: 14, Left: 14}}, Children: []ns.Node{body}}
 }
 
 // clipTiles are the colors of the 片段's tiles, the prototype's stand-ins for a frame of each.
@@ -1034,7 +1034,7 @@ func (s *screen) chapterRow(cx *ns.Scope, index func() int, ch func() Chapter) n
 	})
 	hasFrame := live.Func(a, func() bool { _, ok := a.ClipPoster(ch().Start); return ok })
 	thumb := ns.View{
-		Style: ns.Style{Width: ns.Pt(84), AspectRatio: 16.0 / 9, CornerRadius: 7, FlexShrink: 0, Overflow: ns.Hidden,
+		Style: ns.Style{Width: ns.Pt(84), AspectRatio: 16.0 / 9, CornerRadius: 7, FlexShrink: ns.NoShrink, Overflow: ns.Hidden,
 			Shadows: []ns.BoxShadow{{Spread: 0.5, Color: ns.RGBA(0xFFFFFF, 0.15), Inset: true}}},
 		StyleFunc: func() ns.Style { return ns.Style{Background: clipTiles[index()%len(clipTiles)]} },
 		Children: []ns.Node{
@@ -1067,7 +1067,7 @@ func (s *screen) chapterRow(cx *ns.Scope, index func() int, ch func() Chapter) n
 		},
 		Children: []ns.Node{
 			thumb,
-			ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
+			ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
 				ns.Text{ContentFunc: func() string {
 					c := ch()
 					return locales.FilmClipSpan(cx, index()+1, cueClock(c.Start), cueClock(c.End))
@@ -1182,7 +1182,7 @@ func (s *screen) infoTab(cx *ns.Scope) ns.Node {
 			source = ns.Text{Content: locales.FilmLocalFile(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Color: onGlass, Opacity: ns.Alpha(0.9)}}
 		} else {
 			source = ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignStart}, Children: []ns.Node{
-				ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0)}, Children: []ns.Node{sourceLink(cx, st.source)}},
+				ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, Children: []ns.Node{sourceLink(cx, st.source)}},
 				copyInfoButton(cx, st.source),
 			}}
 		}
@@ -1190,7 +1190,7 @@ func (s *screen) infoTab(cx *ns.Scope) ns.Node {
 			source,
 			ns.Text{Content: locales.FilmJobRecord(cx), Style: ns.Style{FontSize: 11, LineHeight: 14, Color: onGlass, Opacity: ns.Alpha(0.55)}},
 			ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignStart}, Children: []ns.Node{
-				ns.View{Selectable: true, Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0)}, Children: []ns.Node{ns.Text{Content: displayPath(st.record), Style: monoStyle(11, 15, 0.65)}}},
+				ns.View{Selectable: true, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, Children: []ns.Node{ns.Text{Content: displayPath(st.record), Style: monoStyle(11, 15, 0.65)}}},
 				ui.Button{TestID: "film-info-open-record", Text: locales.FilmOpen(cx), Variant: ui.ButtonGhost, Size: ui.SizeSmall, OnPress: live.Do(a, func() { a.Reveal(st.record) })},
 				copyInfoButton(cx, st.record),
 			}},
@@ -1295,10 +1295,10 @@ func fileRow(cx *ns.Scope, f File, divided bool, reveal func()) ns.Node {
 		st.Borders, st.BorderColor = ns.Edges{Top: 1}, panelLine
 	}
 	return ns.View{Style: st, Children: []ns.Node{
-		ns.View{Style: ns.Style{Width: ns.Pt(28), Height: ns.Pt(28), CornerRadius: 7, FlexShrink: 0, Background: color, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter}, Children: []ns.Node{
+		ns.View{Style: ns.Style{Width: ns.Pt(28), Height: ns.Pt(28), CornerRadius: 7, FlexShrink: ns.NoShrink, Background: color, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter}, Children: []ns.Node{
 			ns.Text{Content: tag, Style: ns.Style{FontSize: 9, LineHeight: 11, FontWeight: 800, LetterSpacing: 0.3, Color: onGlass}},
 		}},
-		ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 1}, Children: []ns.Node{
+		ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 1}, Children: []ns.Node{
 			ns.Text{Content: f.Name, Style: monoStyle(12, 16, 1)},
 			ns.Text{Content: about, Style: ns.Style{FontSize: 11, LineHeight: 14, Color: onGlass, Opacity: ns.Alpha(0.65)}},
 		}},

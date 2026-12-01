@@ -427,7 +427,7 @@ func App(cx *core.Scope, cfg session.Config) core.Node {
 		}
 		return base.NavPage{TestID: "root", HeaderHidden: true, StyleFunc: ui.Filled(colors.Background), StatusBarFunc: layer.StatusBar, Children: []core.Node{
 			// Under the player, the tabs are out of assistive technology's reach.
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, AccessibilityElementsHidden: layer.Full, Children: []core.Node{root}},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, AccessibilityElementsHidden: layer.Full, Children: []core.Node{root}},
 			add.Sheet(cx, s, addText, adding.Get, func() { adding.Set(false) }, openJobs),
 			films.SubscriptionSheet(cx, s, subscription),
 			films.LibrarySheet(cx, s, library, picking),

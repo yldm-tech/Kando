@@ -106,7 +106,7 @@ func storedTip(cx *core.Scope, name func() string, look func() storedLook) func(
 func storedIcon(cx *core.Scope, look func() storedLook) core.Node {
 	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	return core.Show{When: func() bool { return look().on }, Then: func(cx *core.Scope) core.Node {
-		return core.View{TestID: "film-stored", Role: core.RoleImage, LabelFunc: func() string { return look().label(locales.For(cx)) }, Style: core.Style{FlexShrink: 0},
+		return core.View{TestID: "film-stored", Role: core.RoleImage, LabelFunc: func() string { return look().label(locales.For(cx)) }, Style: core.Style{FlexShrink: core.NoShrink},
 			Children: []core.Node{core.Icon{SVGFunc: func() *core.SVG { return look().icon() }, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)},
 				StyleFunc: func() core.Style {
 					if look().gone {

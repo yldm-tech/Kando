@@ -33,7 +33,7 @@ func (s *screen) lookupCard() core.Node {
 			return x.Meaning
 		}
 		head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignBaseline, Gap: 8}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignBaseline, Gap: 8}, Children: []core.Node{
 				core.Text{TestID: "film-lookup-word", ContentFunc: func() string { return l().Word }, Role: core.RoleHeader, Selectable: core.SelectableOn,
 					Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: core.FontWeightSemibold, Color: onGlass}},
 				core.Show{When: func() bool { return l().Reading != "" }, Then: func(*core.Scope) core.Node {
@@ -101,7 +101,7 @@ func (s *screen) lookupCard() core.Node {
 		}}
 		hint := core.Show{When: func() bool { return l().DictHint }, Then: func(cx *core.Scope) core.Node {
 			return core.View{TestID: "film-lookup-dict-hint", Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Padding: core.Edges{Top: 4}}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.VocabLookupDictHint(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, FontSize: 11, LineHeight: 15, Color: muted}},
+				core.Text{ContentFunc: func() string { return locales.VocabLookupDictHint(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FontSize: 11, LineHeight: 15, Color: muted}},
 				lookupButton(cx, func() string { return locales.VocabLookupDictHintOpen(cx) }, "film-lookup-dict-hint-open", live.Do(a, a.LookupDictionaries), nil),
 			}}
 		}}
@@ -122,7 +122,7 @@ func lookupButton(cx *core.Scope, label func() string, id string, press func(), 
 	b := base.Button{TestID: id, LabelFunc: label,
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 		OnPress: func(core.PressEvent) { press() },
-		Style: core.Style{Height: core.Pt(28), Padding: core.Symmetric(0, 12), FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 10,
+		Style: core.Style{Height: core.Pt(28), Padding: core.Symmetric(0, 12), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 10,
 			Background: core.RGBA(0xFFFFFF, 0.1),
 			Hover:      &core.Style{Background: core.RGBA(0xFFFFFF, 0.18)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.24)}, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() core.Style {

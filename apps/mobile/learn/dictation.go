@@ -61,7 +61,7 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 				}
 				return locales.DictationPlay(cx)
 			},
-			Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+			Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: func() core.Style { return core.Style{Background: colors.Accent(), FocusVisible: ui.FocusRing(cx, -2)} },
 			Children: []core.Node{ui.Icon(func() *core.SVG {
@@ -70,7 +70,7 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 				}
 				return playIcon()
 			}, 24, colors.OnAccent)}},
-		core.View{Style: core.Style{Gap: 2, FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.View{Style: core.Style{Gap: 2, FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.Text{ContentFunc: func() string { return locales.DictationTitle(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 18, LineHeight: 23, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
 			core.Text{TestID: "dictation-hint", ContentFunc: func() string {
 				if failed.Get() {

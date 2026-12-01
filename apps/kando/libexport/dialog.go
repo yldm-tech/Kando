@@ -119,7 +119,7 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 						}
 						return locales.LibexportNoFolder(cx)
 					},
-					Style: ui.TypeCaption.Merge(ns.Style{FontFamily: ui.Mono, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+					Style: ui.TypeCaption.Merge(ns.Style{FontFamily: ui.Mono, FlexShrink: ns.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 				ui.Button{Text: locales.LibexportPick(cx), Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "libexport-pick", OnPress: live.Do(a, a.LibexportPickFolder)},
 			}}
 		}}
@@ -186,7 +186,7 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 // row is a row of the dialog: what it chooses, then its control at the end.
 func row(label func() string, control ns.Node) ns.Node {
 	return ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifySpaceBetween, Gap: 16, MinHeight: ns.Pt(28)}, Children: []ns.Node{
-		ns.Text{ContentFunc: label, Style: ui.TypeBody.Merge(ns.Style{FlexShrink: 1})},
+		ns.Text{ContentFunc: label, Style: ui.TypeBody.Merge(ns.Style{FlexShrink: ns.Shrink(1)})},
 		control,
 	}}
 }

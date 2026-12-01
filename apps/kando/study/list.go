@@ -104,7 +104,7 @@ func (s Sheet) Render(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	entries := core.NewMemoFunc(cx, live.Func(a, a.SavedEntries), slices.Equal[[]Entry]).Get
 	title := func() string { return locales.SavedTitle(cx) }
-	head := core.View{Style: core.Style{Gap: 2, FlexShrink: 0}, Children: []core.Node{
+	head := core.View{Style: core.Style{Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Children: []core.Node{
 			core.Text{ContentFunc: title, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
 		}},
@@ -139,7 +139,7 @@ func (s Sheet) Render(cx *core.Scope) core.Node {
 	}
 	export := live.Func(a, a.ExportState)
 	due := live.Memo(cx, a, a.DueCount)
-	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
+	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 		exportStatus(cx, export),
 		exportPicker(cx, a),
 		core.Show{When: func() bool { e := export(); return e.Finished && e.Err == "" && !e.Stopped && e.Plugin == "" }, Then: func(cx *core.Scope) core.Node {
@@ -182,7 +182,7 @@ func (s Sheet) Render(cx *core.Scope) core.Node {
 				a.Changed()
 			}
 		},
-		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 12, Padding: core.All(20)}, Children: []core.Node{head, list, footer}}},
+		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 12, Padding: core.All(20)}, Children: []core.Node{head, list, footer}}},
 	}
 }
 
@@ -225,7 +225,7 @@ func exportStatus(cx *core.Scope, export func() Export) core.Node {
 		}
 		return locales.SavedExported(cx, e.Lines)
 	}
-	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 		core.Text{TestID: "saved-export-status", ContentFunc: text, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
 	}}
 }
@@ -273,7 +273,7 @@ func entryRow(cx *core.Scope, a App, entry func() Entry) core.Node {
 		},
 		Disabled:  func() bool { return entry().Gone },
 		OnPress:   live.On(a, func(core.PressEvent) { a.OpenSaved(entry().ID) }),
-		Style:     core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(8, 10), CornerRadius: 8, FocusVisible: ui.FocusRing(cx, -2)},
+		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(8, 10), CornerRadius: 8, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: k.Shade(0.05)}} },
 		Children: []core.Node{
 			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},

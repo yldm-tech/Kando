@@ -166,7 +166,7 @@ func stepRow(cx *core.Scope, s step) core.Node {
 		fill, ink = func() core.Color { return k.Shade(0.06) }, colors.Muted
 	}
 	tag := core.Text{Content: s.tag, MaxLines: 1, TestID: "settings-privacy-tag-" + s.id,
-		Style:     core.Style{FontSize: 11, LineHeight: 18, FontWeight: ui.Bold, CornerRadius: 9, Padding: core.Symmetric(0, 8), FlexShrink: 0},
+		Style:     core.Style{FontSize: 11, LineHeight: 18, FontWeight: ui.Bold, CornerRadius: 9, Padding: core.Symmetric(0, 8), FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style { return core.Style{Background: fill(), Color: ink()} }}
 	return form.Row{Title: s.title, Subtitle: s.detail, Trailing: []core.Node{tag}, TestID: "settings-privacy-step-" + s.id}
 }

@@ -44,7 +44,7 @@ func listPage(cx *core.Scope, s *session.Session, kind learning.Kind, id string,
 				return look.Empty{TestID: id + "-empty", Icon: lucide.BookOpen, Title: empty}
 			},
 			Else: func(cx *core.Scope) core.Node {
-				return core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+				return core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 					core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 						look.Group{TestID: id + "-list", Children: []core.Node{
 							core.Each(list.Get, func(it learning.Item) string { return it.Key() }, func(cx *core.Scope, it func() learning.Item, i func() int) core.Node {
@@ -145,7 +145,7 @@ func posterOf(s *session.Session, it learning.Item) core.ImageSource {
 // thumb is the small poster of the film it is from, 32 by 18, as a line's card and a word's sheet show it beside the film's title.
 func thumb(cx *core.Scope, s *session.Session, it func() learning.Item) core.Node {
 	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(18), CornerRadius: 3, Overflow: core.Hidden, FlexShrink: 0}, StyleFunc: ui.Filled(colors.Inset),
+	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(18), CornerRadius: 3, Overflow: core.Hidden, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(colors.Inset),
 		Children: []core.Node{core.Image{SourceFunc: func() core.ImageSource { return posterOf(s, it()) }, ResizeMode: core.Cover, ElementsHidden: true,
 			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}}}}
 }
@@ -181,7 +181,7 @@ func lineCard(cx *core.Scope, s *session.Session, it func() learning.Item, play 
 	}}
 	footer := []core.Node{
 		thumb(cx, s, it),
-		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 		core.Text{ContentFunc: func() string { return look.Duration(it().Start) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FontFamily: core.FontMonospace}), StyleFunc: ui.Colored(colors.Muted)},
 		// The play button shows while the film is whole on the phone, following it as it finishes downloading or is deleted; it keeps a 28-point target over the footer's 18.
 		core.Show{When: func() bool { return playable(s, it()) }, Then: func(cx *core.Scope) core.Node {

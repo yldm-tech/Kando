@@ -99,13 +99,13 @@ func (c cli) Render(cx *core.Scope) core.Node {
 			Style: core.Style{FontFamily: "Menlo", FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
 	}}
 	claude := core.View{Role: core.RoleGroup, Label: locales.SettingsGeneralCLIClaudeCode(cx),
-		Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 				core.Text{Content: locales.SettingsGeneralCLIClaudeCode(cx), Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
 				command,
 			}},
-			core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter}, Children: []core.Node{
 				cliCopy(cx, a, "settings-cli-copy-command", locales.SettingsGeneralCLICopyCommand(cx), func(st CLI) string { return st.ClaudeCommand }),
 			}},
 		}}

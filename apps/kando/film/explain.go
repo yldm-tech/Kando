@@ -165,10 +165,10 @@ func (s *screen) explainTab(cx *ns.Scope) ns.Node {
 	note := ns.Show{When: func() bool { x := e(); return x.Note != nil && !x.Busy && !x.Failed }, Then: func(cx *ns.Scope) ns.Node {
 		return ns.Text{TestID: "film-explain-note", ContentFunc: func() string { return e().Note(cx) }, Style: ns.Style{FontSize: 11, LineHeight: 15, Color: ns.RGBA(0xFFFFFF, 0.5)}}
 	}}
-	scroll := ns.Scroll{TestID: "film-explain-scroll", Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)},
+	scroll := ns.Scroll{TestID: "film-explain-scroll", Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)},
 		Children: []ns.Node{ns.View{Style: ns.Style{Padding: ns.Symmetric(12, 14), Gap: 12}, Children: []ns.Node{status, body, more, qa, note}}}}
 	return ns.View{TestID: "film-explain", Role: ns.RoleGroup, LabelFunc: func() string { return locales.ExplainCard(cx) },
-		Style:    ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)},
+		Style:    ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)},
 		Children: []ns.Node{head, scroll, s.explainFoot(cx, e)}}
 }
 

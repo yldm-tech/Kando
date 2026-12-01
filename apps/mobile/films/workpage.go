@@ -69,7 +69,7 @@ func WorkPage(cx *core.Scope, s *session.Session, act Actions, desktop, id strin
 	}
 	ref := &core.Ref{}
 	return look.NavPage(cx, base.NavPage{TestID: "work-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 4}, Children: []core.Node{
 					core.Text{TestID: "work-title", ContentFunc: func() string { return work.Get().Title }, Role: core.RoleHeader, MaxLines: 3, Style: look.Heading, StyleFunc: ui.Colored(colors.Text)},

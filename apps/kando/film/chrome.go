@@ -29,7 +29,7 @@ func (s *screen) topBar() ns.Node {
 			a.StopPlayback()
 		}))
 	back.Style = back.Style.Merge(capsuleGlass.style())
-	heading := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0)}, Children: []ns.Node{
+	heading := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, Children: []ns.Node{
 		ns.Text{TestID: "film-title", ContentFunc: func() string { return title(s.item()) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
 			Style: ns.Style{FontSize: 14, LineHeight: 18, FontWeight: ui.Bold, Color: onGlass}},
 		ns.Text{TestID: "film-status", ContentFunc: live.Func(a, func() string { return s.status(cx) }), MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
@@ -137,12 +137,12 @@ func (s *screen) actions() ns.Node {
 	})
 	// The buttons' names are read as they are built, as ui.Button takes a static one, so they are built again when the language or the set of buttons changes.
 	jobs := ns.Dynamic(func(cx *ns.Scope) ns.Node {
-		row := ns.View{Style: ns.Style{Direction: ns.Row, Gap: 8, FlexShrink: 0, AlignItems: ns.AlignCenter}}
+		row := ns.View{Style: ns.Style{Direction: ns.Row, Gap: 8, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter}}
 		switch which().job {
 		case "cancel":
 			// A film watched while its job runs says what the job is doing beside 取消, as its card does.
 			status := ns.Text{TestID: "film-job-status", ContentFunc: live.Func(a, func() string { return a.JobStatus(cx) }), MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
-				Style: ns.Style{FontSize: 12, FlexShrink: 1, MinWidth: ns.Pt(0), Color: onGlass, Opacity: ns.Alpha(0.8)}}
+				Style: ns.Style{FontSize: 12, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Color: onGlass, Opacity: ns.Alpha(0.8)}}
 			row.Children = append(row.Children, status, ui.Button{TestID: "film-cancel", Text: locales.FilmCancel(cx), Variant: ui.ButtonSecondary, OnPress: live.Do(a, func() { a.Cancel(s.item().JobID) })})
 		case "make":
 			row.Children = append(row.Children, ui.Button{TestID: "film-start", Text: locales.FilmMakeSubtitles(cx), OnPress: live.Do(a, a.ProcessFilm)})
@@ -155,7 +155,7 @@ func (s *screen) actions() ns.Node {
 		case "redoFailed":
 			// The film page draws no message bar, so a redo of the film shown that failed says why here, the film playing on with the subtitles it had.
 			text := ns.Text{TestID: "film-redo-failed", LiveRegion: ns.LiveRegionPolite, ContentFunc: live.Func(a, func() string { text, _ := a.RedoFailure(cx); return text }), MaxLines: 2, EllipsizeMode: ns.EllipsizeTail,
-				Style: ns.Style{FontSize: 12, LineHeight: 16, FlexShrink: 1, MinWidth: ns.Pt(0), MaxWidth: ns.Pt(360), Color: onGlass}}
+				Style: ns.Style{FontSize: 12, LineHeight: 16, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), MaxWidth: ns.Pt(360), Color: onGlass}}
 			row.Children = append(row.Children, text)
 			if section := which().redoSection; section != "" {
 				row.Children = append(row.Children, ui.Button{TestID: "film-redo-settings", Text: locales.FilmsOpenSettings(cx), Variant: ui.ButtonSecondary, OnPress: live.Do(a, func() { a.OpenSettings(section) })})
@@ -166,7 +166,7 @@ func (s *screen) actions() ns.Node {
 	revealLabel := func() string { return locales.FilmShowInFinder(cx, desktop.Platform(cx)) }
 	uploadLabel := live.Func(a, func() string { return a.FilmUpload().Label })
 	capsule := ns.View{
-		Style: capsuleGlass.style().Merge(ns.Style{Direction: ns.Row, Height: ns.Pt(34), Padding: ns.Symmetric(0, 3), AlignItems: ns.AlignCenter, FlexShrink: 0}),
+		Style: capsuleGlass.style().Merge(ns.Style{Direction: ns.Row, Height: ns.Pt(34), Padding: ns.Symmetric(0, 3), AlignItems: ns.AlignCenter, FlexShrink: ns.NoShrink}),
 		Children: []ns.Node{
 			ns.Show{When: func() bool { return which().reveal != "" }, Then: func(cx *ns.Scope) ns.Node {
 				return glyphButton(cx, svg(iconFolder), revealLabel, nil, 34, 28, 18, 16, "film-reveal", live.Do(a, func() { a.Reveal(which().reveal) }))
@@ -182,7 +182,7 @@ func (s *screen) actions() ns.Node {
 					Style: ns.Style{Direction: ns.Row, Height: ns.Pt(28), Padding: ns.Symmetric(0, 10), AlignItems: ns.AlignCenter, CornerRadius: 10,
 						Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.12)}, FocusVisible: ui.FocusRing(cx, -2)},
 					Children: []ns.Node{
-						ns.Icon{SVG: iconUpload, Style: ns.Style{Width: ns.Pt(15), Height: ns.Pt(17), FlexShrink: 0, Margin: ns.Edges{Right: 6}, Color: onGlass}},
+						ns.Icon{SVG: iconUpload, Style: ns.Style{Width: ns.Pt(15), Height: ns.Pt(17), FlexShrink: ns.NoShrink, Margin: ns.Edges{Right: 6}, Color: onGlass}},
 						ns.Text{ContentFunc: uploadLabel, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 17, Color: onGlass}},
 					}}
 			}},
@@ -190,7 +190,7 @@ func (s *screen) actions() ns.Node {
 		},
 	}
 	capsuleShown := func() bool { f := which(); return f.reveal != "" || f.upload || f.more }
-	return ns.View{Style: ns.Style{Direction: ns.Row, Gap: 8, FlexShrink: 0, AlignItems: ns.AlignCenter}, Children: []ns.Node{
+	return ns.View{Style: ns.Style{Direction: ns.Row, Gap: 8, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter}, Children: []ns.Node{
 		jobs,
 		ns.Show{When: capsuleShown, Then: func(*ns.Scope) ns.Node { return capsule }},
 	}}

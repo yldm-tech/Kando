@@ -435,13 +435,13 @@ func (l filmList) Render(cx *core.Scope) core.Node {
 func listNameCell(cx *core.Scope, a App, item func() Film, name func() string) core.Node {
 	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	thumb := core.View{
-		Style:     core.Style{Width: core.Pt(listThumbW), AspectRatio: 16.0 / 9, CornerRadius: 4, BorderWidth: 0.5, FlexShrink: 0},
+		Style:     core.Style{Width: core.Pt(listThumbW), AspectRatio: 16.0 / 9, CornerRadius: 4, BorderWidth: 0.5, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style { return core.Style{Background: k.Thumb(), BorderColor: k.Shade(0.1)} },
 		Children:  []core.Node{clip(4, cover(live.Func(a, func() core.ImageSource { return a.Poster(item().VideoPath) })))},
 	}
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Height: core.Pct(100), MinWidth: core.Pt(0)}, Children: []core.Node{
 		thumb,
-		core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 		storedIcon(cx, storedMemo(cx, a, item)),
 	}}
 }
@@ -454,7 +454,7 @@ func listProgressCell(cx *core.Scope, a App, item func() Film, words func() stri
 		return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)}, StyleFunc: ui.Colored(theme.Of(cx).Glyph)}
 	}}
 	bar := core.Show{When: func() bool { s := seen(); return s.part > 0 && !s.end }, Then: func(*core.Scope) core.Node {
-		return core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(4), CornerRadius: 2, FlexShrink: 0}, StyleFunc: func() core.Style { return core.Style{Background: colors.Track()} },
+		return core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(4), CornerRadius: 2, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Background: colors.Track()} },
 			Children: []core.Node{core.View{Style: core.Style{Height: core.Pct(100), CornerRadius: 2}, StyleFunc: func() core.Style {
 				return core.Style{Width: core.Pct(float32(seen().part * 100)), Background: colors.Accent()}
 			}}}}
