@@ -105,7 +105,7 @@ func TestScreenshotsPlayer(t *testing.T) {
 			t.Fatalf("no original lines in the info tab: %q", tt.Texts())
 		}
 	})
-	// j1 kept no video (仅字幕): its sound was downloaded to make its subtitles and deleted. The fixture's video stays on disk for the other scenes, so the scenes say what the player says once it found none.
+	// j1 kept no video (仅字幕): its sound was downloaded to make its subtitles and deleted.
 	subtitlesOnly := func(a *app) {
 		for i, job := range a.library.Jobs {
 			if job.ID == "j1" {
@@ -114,35 +114,46 @@ func TestScreenshotsPlayer(t *testing.T) {
 		}
 		a.player.streams = func(string) bool { return true }
 	}
-	// Opened offline, it cannot stream: the card over the picture offers to turn offline mode off or to download the video once online.
+	// noVideo moves j1's video aside for the scene, as a film that keeps no video has none on disk, and puts it back as the scene ends, as the other scenes play it. Opened so, the film goes to its stream (playerStream), which says why it cannot stream without opening anything, so the player has no video from the start (PlayPath is empty) and the side panel shows, as it always does without a picture (panelShown), however the scene's player.panel is set.
+	noVideo := func(t *testing.T) {
+		path := f.job(t, "j1").VideoPath
+		aside := path + ".aside"
+		if err := os.Rename(path, aside); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := os.Rename(aside, path); err != nil {
+				t.Errorf("j1's video was not put back: %v", err)
+			}
+		})
+	}
+	// Opened offline, it cannot stream: the card over the picture offers to turn offline mode off or to download the video once online, beside the side panel.
 	f.shoot(t, "player-subtitles-only-offline", func(t *testing.T, a *app, tt *nsgotest.App, updates chan func()) {
 		subtitlesOnly(a)
-		a.player.panel = false
+		noVideo(t)
+		a.privacy.offline = true
 		screenshotOpen(t, a, tt, updates, "j1", protoCues[1].Start)
-		apply(tt, a, func() {
-			a.dropPlayback()
-			a.privacy.offline = true
-			a.player.playErr = film.ErrStreamOffline
-		})
+		if a.player.playErr != film.ErrStreamOffline || a.PlayPath() != "" || !tt.Exists("id:film-panel") {
+			t.Fatalf("opened offline the player says %q with video %q", a.player.playErr, a.PlayPath())
+		}
 		if !tt.Exists("id:film-stream") {
 			t.Fatalf("no card over the picture: %q", tt.Texts())
 		}
 	})
-	// Where it cannot stream, as a bilibili film or any off macOS for now, the card offers to download the video.
+	// Where it cannot stream, as a bilibili film or any off macOS for now, the card offers to download the video, beside the side panel.
 	f.shoot(t, "player-subtitles-only-download", func(t *testing.T, a *app, tt *nsgotest.App, updates chan func()) {
 		subtitlesOnly(a)
 		a.player.streams = func(string) bool { return false }
-		a.player.panel = false
+		noVideo(t)
 		screenshotOpen(t, a, tt, updates, "j1", protoCues[1].Start)
-		apply(tt, a, func() {
-			a.dropPlayback()
-			a.player.playErr = film.ErrStreamNone
-		})
+		if a.player.playErr != film.ErrStreamNone || a.PlayPath() != "" || !tt.Exists("id:film-panel") {
+			t.Fatalf("where it cannot stream the player says %q with video %q", a.player.playErr, a.PlayPath())
+		}
 		if !tt.Exists("id:film-stream-download") {
 			t.Fatalf("no download button: %q", tt.Texts())
 		}
 	})
-	// The info tab says the film keeps no video and streams when watched, and offers to download it.
+	// The info tab says the film keeps no video and streams when watched, and offers to download it. The fixture's video stays on disk, so the film plays it as a downloaded film, with the side panel on as it opens.
 	f.shoot(t, "player-info-subtitles-only", func(t *testing.T, a *app, tt *nsgotest.App, updates chan func()) {
 		subtitlesOnly(a)
 		open(t, a, tt, updates, "j1", 0)

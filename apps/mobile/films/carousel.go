@@ -136,7 +136,7 @@ func (v *view) card(cx *core.Scope, e func() catalog.Entry) core.Node {
 							Children: []core.Node{
 								ui.Icon(lucide.Laptop, 13, white(1)),
 								core.Text{ContentFunc: func() string { return locales.FilmsLeftHere(cx, e().Position.Device) }, MaxLines: 1,
-									Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightBold, Color: core.RGB(0xFFFFFF), FlexShrink: 1}},
+									Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightBold, Color: core.RGB(0xFFFFFF), FlexShrink: core.Shrink(1)}},
 							}}
 					}},
 					core.Show{When: func() bool { _, ok := line(); return ok }, Then: func(cx *core.Scope) core.Node {
@@ -164,12 +164,12 @@ func (v *view) card(cx *core.Scope, e func() catalog.Entry) core.Node {
 					return core.Style{Height: core.Pct(100), Width: core.Pct(fraction() * 100), Background: theme.PlayerBlue}
 				}}}},
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Padding: core.Edges{Top: 11, Right: 12, Bottom: 12, Left: 14}}, Children: []core.Node{
-				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 					core.Text{ContentFunc: func() string { return e().Film.Title }, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.RGB(0xFFFFFF)}},
 					core.Text{TestID: "films-continue-meta-" + id, ContentFunc: meta, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, Color: core.RGBA(0xFFFFFF, 0.6)}},
 				}},
 				core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(play), Height: core.Pt(play), CornerRadius: play / 2, Background: core.RGB(0xFFFFFF),
-					AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0, Padding: core.Edges{Left: 2}},
+					AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink, Padding: core.Edges{Left: 2}},
 					Children: []core.Node{core.Icon{SVG: playIcon, Style: core.Style{Width: core.Pt(play * 14 / 36), Height: core.Pt(play * 14 / 36), Color: core.RGB(0x000000)}}}},
 			}},
 		}}

@@ -301,7 +301,7 @@ func start(t *testing.T, a *fakeApp) *nsgotest.App {
 	env := testlocale.Environment(ns.Environment{OS: ns.OSMacOS, Idiom: ns.IdiomDesktop, AppleKeyboard: true})
 	return nsgotest.Start(t, func(cx *ns.Scope) ns.Node {
 		a.Attach(cx)
-		return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, AlignItems: ns.AlignStretch}, Children: []ns.Node{View{App: a, Item: live.Func(a, func() Item { return a.item })}}}
+		return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), AlignItems: ns.AlignStretch}, Children: []ns.Node{View{App: a, Item: live.Func(a, func() Item { return a.item })}}}
 	}, nsgotest.Size(1100, 720), nsgotest.Environment(env))
 }
 
@@ -1673,7 +1673,7 @@ func TestInfoTabSourceLinkReadsOnTheDarkPanel(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *ns.Scope) ns.Node {
 		a.Attach(cx)
 		theme.Apply(cx)
-		return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, AlignItems: ns.AlignStretch}, Children: []ns.Node{ns.Func(func(cx *ns.Scope) ns.Node {
+		return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), AlignItems: ns.AlignStretch}, Children: []ns.Node{ns.Func(func(cx *ns.Scope) ns.Node {
 			theme.Dark(cx)
 			k = theme.Of(cx)
 			return View{App: a, Item: live.Func(a, func() Item { return a.item })}

@@ -41,7 +41,7 @@ func canSubscribe(s *session.Session) bool {
 func (v *view) subscriptionRow(cx *core.Scope) core.Node {
 	return core.View{TestID: "films-subscriptions", Style: core.Style{Gap: 10, Margin: core.Edges{Top: 14}}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{look.SectionTitle(cx, func() string { return locales.FilmsSubscriptions(cx) })}},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{look.SectionTitle(cx, func() string { return locales.FilmsSubscriptions(cx) })}},
 			core.Show{When: func() bool { return v.act.Add != nil && canSubscribe(v.s) }, Then: func(cx *core.Scope) core.Node {
 				colors := ui.ColorsOf(cx)
 				return core.View{TestID: "films-subscriptions-add", Role: core.RoleButton, LabelFunc: func() string { return locales.FilmsSubscriptionsAddLabel(cx) },
@@ -210,11 +210,11 @@ func SubscriptionSheet(cx *core.Scope, s *session.Session, open *core.Signal[str
 	}
 	// The sheet's head: the subscription's mark, its name, where it is and what it follows, and how its last check went.
 	header := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 14}, Children: []core.Node{
-		core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(54), Height: core.Pt(54), CornerRadius: 27, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+		core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(54), Height: core.Pt(54), CornerRadius: 27, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 			StyleFunc: func() core.Style { return core.Style{Background: markFill(cx, sub())} },
 			Children: []core.Node{core.Text{ContentFunc: func() string { return initial(sub().Name) }, MaxLines: 1,
 				Style: core.Style{FontSize: 22, FontWeight: look.Heavy, Color: core.RGB(0xFFFFFF)}}}},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{ContentFunc: func() string { return sub().Name }, Role: core.RoleHeader, MaxLines: 2,
 				Style: core.Style{FontSize: 19, LineHeight: 24, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
 			core.Text{ContentFunc: func() string {

@@ -386,7 +386,7 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 	poster := func() core.ImageSource { k, _ := p.s.Film(p.key); return look.LocalPoster(p.s, k) }
 	children := []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{TestID: "player-word", ContentFunc: func() string { return cmp.Or(l().entry.Word, l().word) }, Role: core.RoleHeader, MaxLines: 1,
 					Style: core.Style{FontSize: 30, LineHeight: 36, FontWeight: look.Heavy, LetterSpacing: -0.4}, StyleFunc: ui.Colored(colors.Text)},
 				core.Show{When: func() bool { return l().reading() != "" }, Then: func(cx *core.Scope) core.Node {
@@ -411,7 +411,7 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 						Children:  []core.Node{core.Text{ContentFunc: func() string { return locales.PlayerWordAIBadge(cx) }, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Accent)}}}
 				}},
 				core.Text{TestID: "player-word-meaning", ContentFunc: func() string { return l().entry.Meaning }, LiveRegion: core.LiveRegionPolite,
-					Style: core.Style{FontSize: 18, LineHeight: 24, FontWeight: core.FontWeightBold, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 18, LineHeight: 24, FontWeight: core.FontWeightBold, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 			}}
 		}},
 		core.Show{When: func() bool { return wordSource(cx, w)() != "" }, Then: func(cx *core.Scope) core.Node {
@@ -428,7 +428,7 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
 					core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(18), CornerRadius: 3, Overflow: core.Hidden}, StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} },
 						Children: []core.Node{core.Image{SourceFunc: poster, ResizeMode: core.Cover, ElementsHidden: true, Style: fill}}},
-					core.Text{Content: f.Film.Title, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{Content: f.Film.Title, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 					core.Text{TestID: "player-word-times", ContentFunc: func() string { return locales.PlayerWordTimes(cx, count()) }, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
 				}},
 			}},
@@ -441,7 +441,7 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 					w.closeLookup()
 					p.step(i)
 				},
-				Style: core.Style{FlexShrink: 1, MinWidth: core.Pt(0), Height: core.Pt(50), Padding: core.Symmetric(0, 20), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+				Style: core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Height: core.Pt(50), Padding: core.Symmetric(0, 20), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 					Active: &core.Style{Opacity: core.Alpha(0.7)}},
 				StyleFunc: func() core.Style { return core.Style{Background: colors.Surface(), Color: colors.Accent()} },
 				Children:  []core.Node{core.Text{ContentFunc: func() string { return locales.PlayerReplayLine(cx) }, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}}}},
@@ -460,9 +460,9 @@ func wordPopover(cx *core.Scope, p *play, w *words, when func() bool) core.Node 
 		children := []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 8}, Children: []core.Node{
 				core.Text{TestID: "player-word", ContentFunc: func() string { return cmp.Or(l().entry.Word, l().word) }, Role: core.RoleHeader, MaxLines: 1,
-					Style: core.Style{FontSize: 20, LineHeight: 25, FontWeight: look.Heavy, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 20, LineHeight: 25, FontWeight: look.Heavy, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 				core.Show{When: func() bool { return l().reading() != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "player-word-reading", ContentFunc: func() string { return l().reading() }, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 17, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "player-word-reading", ContentFunc: func() string { return l().reading() }, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 17, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)}
 				}},
 				core.View{Style: core.Style{FlexGrow: 1}},
 				ui.IconButton{TestID: "player-word-close", Icon: lucide.X, LabelFunc: func() string { return locales.PlayerClose(cx) }, Variant: ui.IconButtonGhost, Size: 28, OnPress: w.closeLookup},
@@ -576,7 +576,7 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 						},
 						Children: []core.Node{
 							core.Text{ContentFunc: func() string { return it().word }, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-							core.Text{ContentFunc: func() string { return it().meaning }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Muted)},
+							core.Text{ContentFunc: func() string { return it().meaning }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
 							ui.IconOf(look.Chevron, 13, func() core.Color { return theme.Chevron }),
 						}}
 				})
@@ -634,13 +634,13 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 			StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} }}
 	}
 	// 追问 pressed while the question's keyboard shows asks it: by default a scroll view takes the first tap over a keyboard to put the keyboard away, and the button never saw it.
-	return core.Scroll{TestID: "player-explain", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
+	return core.Scroll{TestID: "player-explain", Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Behavior: core.ScrollBehavior{KeyboardShouldPersistTaps: core.KeyboardTapsHandled}, Children: []core.Node{
 		core.View{Style: core.Style{Gap: 14, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 				core.View{Style: core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 					Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: 135, Stops: []core.ColorStop{{Color: theme.AI}, {Color: theme.PlayerBlue}}}}},
 					Children: []core.Node{ui.IconOf(sparkleFilled, 18, func() core.Color { return theme.PlayerInk })}},
-				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 					core.Text{ContentFunc: func() string { return locales.PlayerExplainTitle(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{FontWeight: look.Heavy}), StyleFunc: ui.Colored(colors.Text)},
 					core.Show{When: func() bool { return e().answer.Model != "" }, Then: func(cx *core.Scope) core.Node {
 						return core.Text{TestID: "player-explain-by", ContentFunc: by, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
@@ -678,7 +678,7 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 					core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
 						ui.Input{TestID: "player-explain-ask", LabelFunc: func() string { return locales.PlayerExplainAskLabel(cx) }, Value: question.Get, OnChange: question.Set, OnSubmit: func(string) { send() },
 							PlaceholderFunc: func() string { return locales.PlayerExplainAskPlaceholder(cx) }, ReturnKeyType: core.ReturnKeySend,
-							Style: core.Style{FlexGrow: 1, FlexShrink: 1, Height: core.Pt(44), FontSize: 16, CornerRadius: 12, Padding: core.Symmetric(0, 12)}},
+							Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Height: core.Pt(44), FontSize: 16, CornerRadius: 12, Padding: core.Symmetric(0, 12)}},
 						look.Pill(cx, "player-explain-send", func() string { return locales.PlayerExplainAsk(cx) }, send),
 					}},
 					// The star fills once the line is saved, as the line card's 已收藏 does.

@@ -195,7 +195,7 @@ func unlockErrorText(cx *core.Scope, err error) string {
 
 // libraryTile is a library's tile in the sheet: a 32-point tile, 8 round, filled with fill, with icon at 16 in tint (design 16).
 func libraryTile(icon func() *core.SVG, fill, tint func() core.Color) core.Node {
-	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(32), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0,
+	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(32), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: ui.Filled(fill),
 		Children:  []core.Node{ui.IconOf(icon, 16, tint)}}

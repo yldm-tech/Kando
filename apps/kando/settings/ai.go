@@ -35,7 +35,7 @@ func aiService(cx *core.Scope, a App) core.Node {
 	mark := core.Dynamic(func(cx *core.Scope) core.Node {
 		if logo := providerMark(provider.Get()); logo != nil {
 			// A mono mark is drawn in currentColor, which is black where nothing above it sets a color, so the mark takes the text's; a color mark ignores it.
-			return core.SVGView{SVG: logo, TestID: "settings-llm-logo", Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: 0}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
+			return core.SVGView{SVG: logo, TestID: "settings-llm-logo", Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
 		}
 		return core.Group(nil)
 	})
@@ -88,7 +88,7 @@ func aiService(cx *core.Scope, a App) core.Node {
 		return core.Group([]core.Node{form.Separator(true), everyAPIRow(cx, a)})
 	}}
 	testing := live.Func(a, a.TestingLLM)
-	test := core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+	test := core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{testStatus(cx, a)}},
 			form.Button{Text: locales.SettingsAITest(cx), TestID: "settings-llm-test", Disabled: testing, OnPress: live.Do(a, func() {
@@ -416,7 +416,7 @@ func testStatus(cx *core.Scope, a App) core.Node {
 	return core.Show{When: live.Func(a, func() bool { return failed() && a.LLMResultDetail() != "" }),
 		Then: func(*core.Scope) core.Node {
 			return ui.Tooltip{TextFunc: live.Func(a, a.LLMResultDetail), Trigger: status, TestID: "settings-llm-test-detail",
-				Style: core.Style{Direction: core.Row, FlexShrink: 1, MinWidth: core.Pt(0)}}
+				Style: core.Style{Direction: core.Row, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}}
 		},
 		Else: func(*core.Scope) core.Node { return status }}
 }

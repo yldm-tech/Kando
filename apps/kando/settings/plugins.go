@@ -264,10 +264,10 @@ func pluginRow(cx *core.Scope, a PluginsApp, item func() PluginRow, open, asking
 		})
 	}
 	title := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 		form.Badge(pluginSourceBadge(cx, r.Pack)),
 	}}
-	titles := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+	titles := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 		title,
 		core.Text{ContentFunc: subtitleFunc, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)},
 	}}
@@ -307,7 +307,7 @@ func pluginRow(cx *core.Scope, a PluginsApp, item func() PluginRow, open, asking
 		)
 	}
 	row := core.View{Role: core.RoleGroup, Label: name, TestID: "settings-plugins-row-" + id,
-		Style:    core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: append([]core.Node{titles}, trailing...)}
 	if r.Missing {
 		return row
@@ -383,7 +383,7 @@ func pluginDetail(cx *core.Scope, a PluginsApp, r PluginRow, name string, asking
 	}}
 	lines = append(lines, confirm)
 	return core.View{TestID: "settings-plugins-detail-" + id,
-		Style:     core.Style{FlexShrink: 0, Gap: 3, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
+		Style:     core.Style{FlexShrink: core.NoShrink, Gap: 3, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
 		StyleFunc: ui.Filled(k.Tile), Children: lines}
 }
 
@@ -420,7 +420,7 @@ func pluginBudget(cx *core.Scope, a PluginsApp, id, name string) core.Node {
 		core.Text{Content: locales.SettingsPluginsTaskBudget(cx), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)},
 		input,
 		core.Text{TestID: "settings-plugins-spent-" + id, ContentFunc: func() string { return locales.SettingsPluginsTaskSpent(cx, row().Spent) },
-			Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Muted)},
+			Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
 	}}
 }
 

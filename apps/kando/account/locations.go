@@ -76,7 +76,7 @@ func locationRows(cx *core.Scope, a App) core.Node {
 			form.Button{TestID: "location-remove-" + id, Label: locales.AccountLocationRemoveLabel(cx, l().Name),
 				TextFunc: func() string { return locales.AccountLocationRemove(cx) }, OnPress: live.Do(a, func() { a.AskRemoveLocation(id) })},
 		}
-		return core.View{TestID: "location-" + id, Style: core.Style{FlexShrink: 0, AlignItems: core.AlignStretch}, Children: []core.Node{
+		return core.View{TestID: "location-" + id, Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{
 			core.Show{When: func() bool { return index() > 0 }, Then: func(*core.Scope) core.Node { return separator() }},
 			row(name, summary, buttons),
 			statusLine(cx, "location-status-"+id, status.Get, core.Edges{Right: 14, Bottom: 8, Left: 14}),
@@ -169,11 +169,11 @@ func (d locationDialog) Render(cx *core.Scope) core.Node {
 			},
 			Style: core.Style{Width: core.Pt(560)},
 			// The fields scroll when the window is too short for all of them, as an SFTP location's are on a small window, so the test row and the footer stay in the dialog.
-			Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 12, AlignItems: core.AlignStretch}, Children: []core.Node{
-				core.Scroll{Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{card("location-fields", fields)}},
-				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, FlexShrink: 0}, Children: []core.Node{
+			Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 12, AlignItems: core.AlignStretch}, Children: []core.Node{
+				core.Scroll{Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{card("location-fields", fields)}},
+				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, FlexShrink: core.NoShrink}, Children: []core.Node{
 					test,
-					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 						core.Show{When: func() bool { return problem() != "" }, Then: func(*core.Scope) core.Node {
 							return core.Text{TestID: "location-dialog-problem", ContentFunc: problem, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Danger)}
 						}},

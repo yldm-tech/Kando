@@ -189,7 +189,7 @@ func (d Ask) card(cx *ns.Scope, p Preview) ns.Node {
 		// Without the switch there is nothing to do but add, which needs a video to add.
 		Disabled: func() bool { return d.Reading() || (!following.Get() && adding.Get() == 0) }}
 	// The card can be taller than a short window; its body scrolls inside the dialog so 取消 and the button stay on screen.
-	body := ns.Scroll{TestID: "subscribe-card-scroll", Style: ns.Style{FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
+	body := ns.Scroll{TestID: "subscribe-card-scroll", Style: ns.Style{FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Gap: 10, AlignItems: ns.AlignStretch}, Children: children}}}
 	return d.dialog(cx, nil, nil, func() string { return p.Name }, []ns.Node{body}, submit, 560)
 }
@@ -201,7 +201,7 @@ func (d Ask) head(cx *ns.Scope, p Preview) ns.Node {
 	if p.Kind == KindCollection {
 		count = locales.SubscribeAddEpisodes(cx, p.Videos)
 	}
-	titles := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 3}, Children: []ns.Node{
+	titles := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 3}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignCenter}, Children: []ns.Node{
 			SiteBadge(siteName(cx, p.Platform), p.Platform),
 			ns.Text{Content: kindName(cx, p.Kind), MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
@@ -234,7 +234,7 @@ func (d Ask) wholeRow(cx *ns.Scope, p Preview) ns.Node {
 // seriesRow is 作为一个系列 as the design's card draws it, a checkbox before its title and its line.
 func (d Ask) seriesRow(cx *ns.Scope) ns.Node {
 	colors := ui.ColorsOf(cx)
-	texts := ns.View{Style: ns.Style{Gap: 1, FlexShrink: 1}, Children: []ns.Node{
+	texts := ns.View{Style: ns.Style{Gap: 1, FlexShrink: ns.Shrink(1)}, Children: []ns.Node{
 		ns.Text{Content: locales.SubscribeSeries(cx), Style: ns.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
 		ns.Text{Content: locales.SubscribeAddSeriesNote(cx), Style: ns.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
 	}}
@@ -271,10 +271,10 @@ func (d Ask) sourceRadios(cx *ns.Scope, p Preview) ns.Node {
 		line := []ns.Node{ns.Text{Content: title, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}}
 		if value == recommended {
 			line = append(line, ns.Text{Content: locales.SettingsSpeechRecommended(cx), MaxLines: 1, Role: ns.RoleNone,
-				Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 6, FlexShrink: 0},
+				Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 6, FlexShrink: ns.NoShrink},
 				StyleFunc: func() ns.Style { return ns.Style{Background: colors.Accent().Faded(0.12), Color: colors.Accent()} }})
 		}
-		texts := ns.View{Style: ns.Style{Gap: 1, FlexShrink: 1}, Children: []ns.Node{
+		texts := ns.View{Style: ns.Style{Gap: 1, FlexShrink: ns.Shrink(1)}, Children: []ns.Node{
 			ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignCenter}, Children: line},
 			ns.Text{Content: hint, Style: ns.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
 		}}

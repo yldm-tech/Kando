@@ -51,7 +51,7 @@ func TabRootWith(cx *core.Scope, p base.NavPage, h Head) base.NavPage {
 	if h.Inline {
 		// One row: the leading view, the title, then the buttons at its end, the design's tablet header (padding 28 32 over the content's 32).
 		head.Style.Padding = core.Edges{}
-		head.Style.FlexShrink, head.Style.MinWidth = 1, core.Pt(0)
+		head.Style.FlexShrink, head.Style.MinWidth = core.Shrink(1), core.Pt(0)
 		var row []core.Node
 		if h.Leading != nil {
 			row = append(row, h.Leading)
@@ -91,7 +91,7 @@ func TabRootTitleRow(cx *core.Scope, p base.NavPage, title func() string, traili
 	colors := ui.ColorsOf(cx)
 	p.StyleFunc = ui.Filled(colors.Background)
 	p.HeaderHidden = true
-	head := core.Text{ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: PageTitle(cx).Merge(core.Style{FlexGrow: 1, FlexShrink: 1, Padding: core.Edges{Top: 2, Bottom: 4, Left: 16}}),
+	head := core.Text{ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: PageTitle(cx).Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Padding: core.Edges{Top: 2, Bottom: 4, Left: 16}}),
 		StyleFunc: ui.Colored(colors.Text)}
 	// The title starts 56 down as on a page without buttons, and its buttons' 44-point targets end 10 from the edge, so a 34-point circle in one ends 15 from it.
 	row := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Padding: core.Edges{Top: 54, Right: 10}, PaddingEnv: core.EnvEdges{Top: core.EnvSafeArea, Right: core.EnvSafeArea, Left: core.EnvSafeArea}},

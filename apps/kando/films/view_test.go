@@ -287,7 +287,7 @@ func start(t *testing.T, a *fakeApp) *nsgotest.App {
 	t.Helper()
 	return nsgotest.Start(t, func(cx *ns.Scope) ns.Node {
 		a.Attach(cx)
-		return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{View{App: a}}}
+		return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{View{App: a}}}
 	}, nsgotest.Size(1068, 782), nsgotest.Environment(testEnvironment()))
 }
 

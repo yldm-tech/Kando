@@ -29,7 +29,7 @@ func (s Segmented) Render(cx *core.Scope) core.Node {
 	for _, seg := range s.Segments {
 		options = append(options, ui.Option[string]{Value: seg.Value, LabelFunc: seg.Text, TestID: seg.TestID,
 			// The text may shrink below its own width, so a segment's text longer than the segment ends in an ellipsis inside it: the segment centers its content in a row, which a text that keeps its width overflows on both sides.
-			Content: core.Text{ContentFunc: seg.Text, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: 1, MinWidth: core.Pt(0)},
+			Content: core.Text{ContentFunc: seg.Text, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 				StyleFunc: func() core.Style {
 					if s.Value() == seg.Value {
 						return core.Style{FontWeight: core.FontWeightBold, Color: colors.Text()}
@@ -52,7 +52,7 @@ var (
 func RadioMark(cx *core.Scope, on func() bool) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{AccessibilityElementsHidden: func() bool { return true }, PointerEvents: core.PointerEventsNone,
-		Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+		Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: func() core.Style {
 			if on() {
 				return core.Style{BorderWidth: 2, BorderColor: colors.Accent()}

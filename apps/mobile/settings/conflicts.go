@@ -34,7 +34,7 @@ func ConflictsPage(cx *core.Scope, s *session.Session, back func()) base.NavPage
 		return locales.SettingsConflictUnreachable(cx, f.Computer)
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsConflicts(cx) }, TestID: "conflicts-page", Children: []core.Node{
-		core.Scroll{TestID: "conflicts-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{TestID: "conflicts-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.SettingsConflictsNote(cx) }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}}), StyleFunc: ui.Colored(colors.Muted)},
 				core.Show{When: func() bool { return failure() != "" }, Then: func(cx *core.Scope) core.Node {
@@ -60,10 +60,10 @@ func conflictCard(cx *core.Scope, s *session.Session, c func() session.SyncConfl
 	children := []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
 			core.Text{TestID: "conflict-kind-" + id, ContentFunc: func() string { return conflictKind(cx, c().Field) }, MaxLines: 1,
-				Style:     core.Style{FontSize: 12, FontWeight: ui.Bold, LineHeight: 20, Padding: core.Symmetric(0, 7), CornerRadius: 5, FlexShrink: 0},
+				Style:     core.Style{FontSize: 12, FontWeight: ui.Bold, LineHeight: 20, Padding: core.Symmetric(0, 7), CornerRadius: 5, FlexShrink: core.NoShrink},
 				StyleFunc: func() core.Style { return core.Style{Background: tints.Warn(), Color: theme.Of(cx).WarnText()} }},
 			core.Text{TestID: "conflict-film-" + id, ContentFunc: func() string { return c().Title }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-				Style: look.Section.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(colors.Text)},
+				Style: look.Section.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
 		}},
 		core.Show{When: func() bool { return conflictWhere(cx, c().Conflict) != "" }, Then: func(cx *core.Scope) core.Node {
 			return core.Text{TestID: "conflict-where-" + id, ContentFunc: func() string { return conflictWhere(cx, c().Conflict) }, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
@@ -105,11 +105,11 @@ func conflictVersion(cx *core.Scope, s *session.Session, c func() session.SyncCo
 			return core.Style{Background: colors.Inset(), Active: &core.Style{Background: colors.Pressed()}}
 		},
 		Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{TestID: testID + "-meta", ContentFunc: meta, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
 				core.Text{TestID: testID + "-text", ContentFunc: func() string { return of(c()).Text }, Style: core.Style{FontSize: 15, LineHeight: 21}, StyleFunc: ui.Colored(colors.Text)},
 			}},
-			core.Text{ContentFunc: func() string { return locales.SettingsConflictUse(cx) }, MaxLines: 1, Style: actionText.Merge(core.Style{FlexShrink: 0}), StyleFunc: ui.Colored(colors.Accent)},
+			core.Text{ContentFunc: func() string { return locales.SettingsConflictUse(cx) }, MaxLines: 1, Style: actionText.Merge(core.Style{FlexShrink: core.NoShrink}), StyleFunc: ui.Colored(colors.Accent)},
 		}}
 }
 

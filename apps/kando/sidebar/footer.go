@@ -60,7 +60,7 @@ func (f footer) Render(cx *core.Scope) core.Node {
 	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	state := live.Memo(cx, a, func() ReadyState { return a.Readiness().State })
 	dot := core.View{TestID: "sidebar-status-dot",
-		Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), FlexShrink: 0, CornerRadius: 4},
+		Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), FlexShrink: core.NoShrink, CornerRadius: 4},
 		StyleFunc: func() core.Style {
 			switch state() {
 			case Ready:
@@ -72,7 +72,7 @@ func (f footer) Render(cx *core.Scope) core.Node {
 		}}
 	// The message is the prototype's 11 points on 15, a point above the platform's caption.
 	message := core.Text{TestID: "sidebar-status", ContentFunc: live.Func(a, func() string { return a.Readiness().Text(cx) }),
-		Style: core.Style{FontSize: 11, LineHeight: 15, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(k.Strong)}
+		Style: core.Style{FontSize: 11, LineHeight: 15, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(k.Strong)}
 	// The gear's button is the prototype's 26-point square, the gear in the message's color.
 	gear := ui.IconButton{Icon: svg(iconGear), LabelFunc: func() string { return locales.SidebarSettings(cx) }, Size: 26, Tint: k.Strong, TestID: "sidebar-settings",
 		OnPress: live.Do(a, func() { a.OpenSettings(a.Readiness().Section) })}
@@ -83,7 +83,7 @@ func (f footer) Render(cx *core.Scope) core.Node {
 			palette := ui.IconButton{Icon: lucide.Command, LabelFunc: func() string { return locales.SidebarCommands(cx) }, Size: 26, Tint: k.Strong, TestID: "sidebar-palette",
 				OnPress: live.Do(a, a.TogglePalette)}
 			return ui.Tooltip{TextFunc: func() string { return locales.SidebarCommandsTooltip(cx, hotkey.Label(cx, a.PaletteKey())) }, Trigger: palette,
-				Style: core.Style{FlexShrink: 0}}
+				Style: core.Style{FlexShrink: core.NoShrink}}
 		}})
 	}
 	buttons = append(buttons, gear)
@@ -93,7 +93,7 @@ func (f footer) Render(cx *core.Scope) core.Node {
 		TestID:    "sidebar-status-card",
 		Role:      core.RoleGroup,
 		LabelFunc: func() string { return locales.SidebarStatus(cx) },
-		Style:     core.Style{FlexShrink: 0, Margin: core.Edges{Top: 8, Right: inset, Bottom: 8, Left: inset}, Padding: core.Symmetric(10, 12), Gap: 8, CornerRadius: 11},
+		Style:     core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Top: 8, Right: inset, Bottom: 8, Left: inset}, Padding: core.Symmetric(10, 12), Gap: 8, CornerRadius: 11},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Card().Faded(0.55), Shadows: []core.BoxShadow{{Spread: 0.5, Color: k.Shade(0.06)}}}
 		},
@@ -124,7 +124,7 @@ func (j jobsLine) Render(cx *core.Scope) core.Node {
 	}
 	colors := ui.ColorsOf(cx)
 	return core.Show{When: func() bool { n := jobs(); return n.Active > 0 || n.Failed > 0 }, Then: func(cx *core.Scope) core.Node {
-		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), FlexShrink: 0, CornerRadius: 4},
+		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), FlexShrink: core.NoShrink, CornerRadius: 4},
 			StyleFunc: func() core.Style {
 				if jobs().Failed > 0 {
 					return core.Style{Background: failedDot}
@@ -140,6 +140,6 @@ func (j jobsLine) Render(cx *core.Scope) core.Node {
 				return core.Style{Hover: &core.Style{Background: k.Shade(0.05)}, Active: &core.Style{Background: k.Shade(0.07)}}
 			},
 			Children: []core.Node{dot, core.Text{ContentFunc: text, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-				Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(k.Strong)}}}
+				Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(k.Strong)}}}
 	}}
 }

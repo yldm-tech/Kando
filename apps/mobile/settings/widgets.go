@@ -43,7 +43,7 @@ func WidgetsPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 		return got
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsWidgets(cx) }, TestID: "settings-widgets-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 16}, Children: []core.Node{
 					core.Text{TestID: "settings-widgets-how", ContentFunc: func() string { return locales.SettingsWidgetsHow(cx, locales.AppName(cx)) },
@@ -183,7 +183,7 @@ func widePreview(cx *core.Scope, w func() widgets.Shown) core.Node {
 						}},
 						core.Image{SourceFunc: func() core.ImageSource { return posterSource(w()) }, ResizeMode: core.Cover, ElementsHidden: true,
 							Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}}}},
-				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 					core.Text{TestID: "settings-widget-wide-continue", ContentFunc: func() string { return widgets.ContinueLabel(locales.For(cx), w().Film) }, MaxLines: 1,
 						Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Accent)},
 					core.Text{ContentFunc: func() string { return w().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},

@@ -101,13 +101,13 @@ func (b Bar) Render(cx *core.Scope) core.Node {
 // windows is the design's Windows bar: 34 points high, 6 in from the left, the app's 16-point icon, its name in 12 points and the palette's button, and past them the room the caption buttons take (desktop.TitleBar's Right). It shows the window's material, Mica, where the window shows one, as Windows 11's title bars do, and the sidebar's gutter where it does not.
 func (b Bar) windows(cx *core.Scope) core.Node {
 	k := theme.Of(cx)
-	mark := core.Image{Source: b.App.Logo(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: 0, Margin: core.Edges{Left: 4, Right: 6}}}
+	mark := core.Image{Source: b.App.Logo(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink, Margin: core.Edges{Left: 4, Right: 6}}}
 	title := core.Text{TestID: "chrome-title", ContentFunc: b.Title, MaxLines: 1,
-		Style: core.Style{FontSize: 12, FlexShrink: 0, Margin: core.Edges{Right: 4}}, StyleFunc: ui.Colored(k.Strong)}
+		Style: core.Style{FontSize: 12, FlexShrink: core.NoShrink, Margin: core.Edges{Right: 4}}, StyleFunc: ui.Colored(k.Strong)}
 	return core.View{
 		TestID:  "chrome-bar",
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
-		Style:   core.Style{Direction: core.Row, Height: core.Pt(Height(Windows)), FlexShrink: 0, AlignItems: core.AlignCenter, Gap: 2},
+		Style:   core.Style{Direction: core.Row, Height: core.Pt(Height(Windows)), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Gap: 2},
 		StyleFunc: func() core.Style {
 			s := core.Style{Padding: core.Edges{Left: 6, Right: nsdesktop.TitleBar(cx).Right}}
 			if !nsdesktop.ShowsMaterial(cx) {
@@ -128,7 +128,7 @@ func (b Bar) linux(cx *core.Scope) core.Node {
 		Children: []core.Node{core.Text{TestID: "chrome-title", ContentFunc: b.Title, MaxLines: 1, Style: core.Style{FontSize: 13, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)}}}
 	spacer := core.View{Style: core.Style{FlexGrow: 1}}
 	maximized := func() bool { return nsdesktop.Maximized(cx) }
-	buttons := core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Edges{Right: 4}, FlexShrink: 0},
+	buttons := core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Edges{Right: 4}, FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			Round{TestID: "chrome-minimize", Icon: svg(iconMinimize), Label: func() string { return locales.ChromeMinimize(cx) }, OnPress: func() { nsdesktop.MinimizeWindow(cx) }},
 			Round{TestID: "chrome-maximize",
@@ -150,7 +150,7 @@ func (b Bar) linux(cx *core.Scope) core.Node {
 	return core.View{
 		TestID:  "chrome-bar",
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
-		Style:   core.Style{Direction: core.Row, Height: core.Pt(Height(Linux)), FlexShrink: 0, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 8), Borders: core.Edges{Bottom: 1}},
+		Style:   core.Style{Direction: core.Row, Height: core.Pt(Height(Linux)), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 8), Borders: core.Edges{Bottom: 1}},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Gutter(), BorderColors: core.EdgeColors{Bottom: k.Shade(0.1)}}
 		},
@@ -175,7 +175,7 @@ func (s search) Render(cx *core.Scope) core.Node {
 		TestID:    "chrome-search",
 		LabelFunc: label,
 		OnPress:   live.On(a, func(core.PressEvent) { a.TogglePalette() }),
-		Style: core.Style{Direction: core.Row, Height: core.Pt(s.height), Padding: core.Symmetric(0, 10), Gap: 8, AlignItems: core.AlignCenter, FlexShrink: 0,
+		Style: core.Style{Direction: core.Row, Height: core.Pt(s.height), Padding: core.Symmetric(0, 10), Gap: 8, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink,
 			CornerRadius: s.radius, Margin: core.Edges{Left: s.margin}, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Shade(0.06), Hover: &core.Style{Background: k.Shade(0.1)}, Active: &core.Style{Background: k.Shade(0.14)}}
@@ -203,7 +203,7 @@ func (r Round) Render(cx *core.Scope) core.Node {
 		TestID:    r.TestID,
 		LabelFunc: r.Label,
 		OnPress:   func(core.PressEvent) { r.OnPress() },
-		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Shade(0.08), Hover: &core.Style{Background: k.Shade(0.14)}, Active: &core.Style{Background: k.Shade(0.2)}}

@@ -46,7 +46,7 @@ func (b topBar) Render(cx *ns.Scope) ns.Node {
 	colors := ui.ColorsOf(cx)
 	title := func() string { return PageTitle(locales.For(cx), b.source()) }
 	// The sidebar's switcher names the open library, so the bar names only the source the page shows.
-	head := ns.View{Style: ns.Style{FlexShrink: 1, MinWidth: ns.Pt(0), JustifyContent: ns.JustifyCenter}, Children: []ns.Node{
+	head := ns.View{Style: ns.Style{FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), JustifyContent: ns.JustifyCenter}, Children: []ns.Node{
 		heading(1, ns.Text{ContentFunc: title, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
 			Style: ns.Style{FontSize: 15, FontWeight: ui.Bold, LetterSpacing: -0.1}, StyleFunc: ui.Colored(colors.Text)}),
 	}}
@@ -54,9 +54,9 @@ func (b topBar) Render(cx *ns.Scope) ns.Node {
 	start := ns.View{Style: ns.Style{CornerRadius: 17}, StyleFunc: func() ns.Style {
 		return ns.Style{Shadows: []ns.BoxShadow{{Offset: ns.Point{Y: 2}, Blur: 8, Color: colors.Accent().Faded(0.3)}}}
 	}, Children: []ns.Node{textButton(locales.FilmsStart, ui.Button{Size: ui.SizeLarge, TestID: "films-start", OnPress: live.Do(a, a.Start)})}}
-	tools := ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 10, FlexShrink: 0, Margin: ns.Edges{Left: 2}},
+	tools := ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 10, FlexShrink: ns.NoShrink, Margin: ns.Edges{Left: 2}},
 		Children: []ns.Node{browseButton{a}, localButton{a}, start}}
-	end := ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 10, FlexShrink: 1, MinWidth: ns.Pt(0)}, Children: []ns.Node{linkField{a}, tools}}
+	end := ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 10, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, Children: []ns.Node{linkField{a}, tools}}
 	return ns.View{
 		TestID:    "films-top-bar",
 		Role:      ns.RoleToolbar,
@@ -95,7 +95,7 @@ func (b browseButton) Render(cx *ns.Scope) ns.Node {
 		},
 	}
 	k := theme.Of(cx)
-	return ns.View{Style: ns.Style{Direction: ns.Row, FlexShrink: 0, Height: ns.Pt(34), Padding: ns.Symmetric(0, 3), CornerRadius: 17, AlignItems: ns.AlignCenter,
+	return ns.View{Style: ns.Style{Direction: ns.Row, FlexShrink: ns.NoShrink, Height: ns.Pt(34), Padding: ns.Symmetric(0, 3), CornerRadius: 17, AlignItems: ns.AlignCenter,
 		BorderWidth: 0.5}, StyleFunc: func() ns.Style { return pill(k) }, Children: []ns.Node{button}}
 }
 
@@ -124,7 +124,7 @@ func (l localButton) Render(cx *ns.Scope) ns.Node {
 	tip := ui.Tooltip{TextFunc: func() string { return locales.FilmsLocalVideoTooltip(cx, cx.KeyLabel(a.PickVideosShortcut())) }, Trigger: button,
 		Style: ns.Style{FlexGrow: 1}}
 	k := theme.Of(cx)
-	return ns.View{Style: ns.Style{Direction: ns.Row, MinWidth: ns.Pt(104), FlexShrink: 0, Height: ns.Pt(34), Padding: ns.Symmetric(0, 3), CornerRadius: 17, AlignItems: ns.AlignCenter,
+	return ns.View{Style: ns.Style{Direction: ns.Row, MinWidth: ns.Pt(104), FlexShrink: ns.NoShrink, Height: ns.Pt(34), Padding: ns.Symmetric(0, 3), CornerRadius: 17, AlignItems: ns.AlignCenter,
 		BorderWidth: 0.5}, StyleFunc: func() ns.Style { return pill(k) }, Children: []ns.Node{tip}}
 }
 
@@ -165,12 +165,12 @@ func (l linkField) Render(cx *ns.Scope) ns.Node {
 		},
 	}
 	badge := ns.Show{When: func() bool { return chip().ok }, Then: func(*ns.Scope) ns.Node {
-		return ns.View{Style: ns.Style{CornerRadius: 10, Padding: ns.Symmetric(3, 8), Margin: ns.Edges{Left: 16}, FlexShrink: 0},
+		return ns.View{Style: ns.Style{CornerRadius: 10, Padding: ns.Symmetric(3, 8), Margin: ns.Edges{Left: 16}, FlexShrink: ns.NoShrink},
 			StyleFunc: func() ns.Style { return ns.Style{Background: chip().color} },
 			Children:  []ns.Node{ns.Text{ContentFunc: func() string { return chip().label }, MaxLines: 1, Style: ns.Style{FontSize: 11, FontWeight: ui.Bold, Color: ns.RGB(0xFFFFFF)}}}}
 	}}
 	return ns.View{
-		Style: ns.Style{Direction: ns.Row, Width: ns.Pt(380), FlexShrink: 1, MinWidth: ns.Pt(200), Height: ns.Pt(34), CornerRadius: 17, Padding: ns.Edges{Left: 12, Right: 8}, Gap: 7,
+		Style: ns.Style{Direction: ns.Row, Width: ns.Pt(380), FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(200), Height: ns.Pt(34), CornerRadius: 17, Padding: ns.Edges{Left: 12, Right: 8}, Gap: 7,
 			AlignItems: ns.AlignCenter, BorderWidth: 0.5},
 		StyleFunc: func() ns.Style {
 			s := pill(theme.Of(cx))

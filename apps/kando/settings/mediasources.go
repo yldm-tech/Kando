@@ -155,13 +155,13 @@ func mediaSourceRows(cx *core.Scope, a MediaSourcesApp) core.Node {
 			form.Button{TestID: "media-source-remove-" + id, Label: locales.AccountLocationRemoveLabel(cx, s().Name), Text: locales.AccountLocationRemove(cx),
 				OnPress: live.Do(a, func() { a.AskRemoveMediaSource(id) })},
 		}
-		return core.View{TestID: "media-source-" + id, Style: core.Style{FlexShrink: 0, AlignItems: core.AlignStretch}, Children: []core.Node{
+		return core.View{TestID: "media-source-" + id, Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{
 			core.Show{When: func() bool { return index() > 0 }, Then: func(*core.Scope) core.Node { return form.Separator(true) }},
-			core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+			core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 				Role: core.RoleGroup, LabelFunc: func() string { return s().Name },
 				Children: []core.Node{
 					mediaSourceTitles(cx, func() string { return s().Name }, func() string { return s().Summary }),
-					core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, AlignItems: core.AlignCenter, Gap: 8}, Children: buttons},
+					core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, Gap: 8}, Children: buttons},
 				}},
 			mediaSourceStatusLine(cx, "media-source-status-"+id, status.Get, core.Edges{Right: 14, Bottom: 8, Left: 14}),
 		}}
@@ -171,7 +171,7 @@ func mediaSourceRows(cx *core.Scope, a MediaSourcesApp) core.Node {
 // mediaSourceTitles is a row's title over its subtitle, both of which change with the app's state, taking the room the row leaves.
 func mediaSourceTitles(cx *core.Scope, title, subtitle func() string) core.Node {
 	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 		core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
 		core.Text{ContentFunc: subtitle, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)},
 	}}
@@ -216,10 +216,10 @@ func (r mediaSourceAddRow) Render(cx *core.Scope) core.Node {
 			return locales.SettingsSourcesEmpty(cx)
 		}
 		return ""
-	}, Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+	}, Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
 	return core.Group{
 		core.Show{When: func() bool { return !empty() }, Then: func(*core.Scope) core.Node { return form.Separator(true) }},
-		core.View{Style: core.Style{Direction: core.Row, FlexShrink: 0, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
+		core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 			Children: []core.Node{said, add}},
 	}
 }
@@ -246,13 +246,13 @@ func (d mediaSourceDialog) Render(cx *core.Scope) core.Node {
 		})
 		warnings := core.NewMemoFunc(cx, live.Func(a, a.MediaSourceWarnings), slices.Equal[[]string])
 		notes := core.Each(warnings.Get, func(s string) string { return s }, func(cx *core.Scope, s func() string, _ func() int) core.Node {
-			return core.Text{ContentFunc: s, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: 0, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{ContentFunc: s, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.NoShrink, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Muted)}
 		})
 		offer := core.NewMemo(cx, live.Func(a, a.MediaSourceOffer))
 		offered := func() bool { return offer.Get().Name != "" }
 		test := form.Button{TestID: "media-source-dialog-test", Text: locales.AccountLocationTest(cx), Disabled: func() bool { return status.Get().Busy || offered() },
 			OnPress: live.Do(a, func() { a.TestMediaSource("") })}
-		said := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+		said := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 			core.Show{When: func() bool { return problem() != "" }, Then: func(*core.Scope) core.Node {
 				return core.Text{TestID: "media-source-dialog-problem", ContentFunc: problem, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Danger)}
 			}},
@@ -279,12 +279,12 @@ func (d mediaSourceDialog) Render(cx *core.Scope) core.Node {
 			},
 			Style: core.Style{Width: core.Pt(mediaSourceDialogWidth)},
 			// The fields scroll when the window is too short for all of them, so what to know, the test row and the footer stay in the dialog.
-			Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 10, AlignItems: core.AlignStretch}, Children: []core.Node{
-				core.Scroll{TestID: "media-source-dialog-fields", Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+			Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 10, AlignItems: core.AlignStretch}, Children: []core.Node{
+				core.Scroll{TestID: "media-source-dialog-fields", Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 					form.Card(fields),
 				}},
-				core.View{Style: core.Style{Gap: 4, FlexShrink: 0, AlignItems: core.AlignStretch}, Children: []core.Node{notes}},
-				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, FlexShrink: 0}, Children: []core.Node{test, said}},
+				core.View{Style: core.Style{Gap: 4, FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{notes}},
+				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, FlexShrink: core.NoShrink}, Children: []core.Node{test, said}},
 			}}},
 			Footer: []core.Node{
 				ui.Button{Text: locales.AccountLocationCancel(cx), Variant: ui.ButtonSecondary, TestID: "media-source-dialog-cancel", OnPress: closeDialog},
@@ -346,7 +346,7 @@ func mediaSourceOfferRow(cx *core.Scope, a MediaSourcesApp, o MediaSourceOffer) 
 	if o.Installed {
 		note, button = locales.SettingsSourcesOfferTurnOn(cx, o.Name), locales.SettingsSourcesOfferTurnOnButton(cx)
 	}
-	return core.View{TestID: "media-source-offer", Style: core.Style{Gap: 10, Padding: core.Symmetric(12, 14), AlignItems: core.AlignStart, FlexShrink: 0}, Children: []core.Node{
+	return core.View{TestID: "media-source-offer", Style: core.Style{Gap: 10, Padding: core.Symmetric(12, 14), AlignItems: core.AlignStart, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.Text{TestID: "media-source-offer-note", Content: note, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
 		ui.Button{TestID: "media-source-offer-install", Text: button, OnPress: live.Do(a, a.InstallMediaSourceOffer)},
 	}}

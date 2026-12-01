@@ -85,20 +85,20 @@ func (d StatsDialog) Render(cx *core.Scope) core.Node {
 		LabelFunc: title,
 		TestID:    "stats-tabs",
 	}
-	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, FlexShrink: 0}, Children: []core.Node{
+	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Style: core.Style{FlexGrow: 1}, Children: []core.Node{
 			core.Text{ContentFunc: title, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
 		}},
 		tabs,
 	}}
-	body := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+	body := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 		core.Show{When: func() bool { return tab() != TabExport }, Then: func(cx *core.Scope) core.Node { return statsTab(cx, a) },
 			Else: func(cx *core.Scope) core.Node { return exportTab(cx, a) }},
 	}}
 	summary := live.Func(a, a.VocabSummary)
 	exported := live.Func(a, a.VocabExported)
-	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, FlexShrink: 0}, Children: []core.Node{
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
+	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 			core.Show{When: func() bool { return tab() == TabExport }, Then: func(cx *core.Scope) core.Node {
 				text := func() string {
 					e := exported()
@@ -137,7 +137,7 @@ func (d StatsDialog) Render(cx *core.Scope) core.Node {
 				a.Changed()
 			}
 		},
-		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), Gap: 16, Padding: core.All(20)}, Children: []core.Node{head, body, footer}}},
+		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 16, Padding: core.All(20)}, Children: []core.Node{head, body, footer}}},
 	}
 }
 

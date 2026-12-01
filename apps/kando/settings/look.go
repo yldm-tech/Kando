@@ -180,7 +180,7 @@ func (p lookPreview) Render(cx *core.Scope) core.Node {
 		Style: core.Style{Position: core.Absolute, Top: core.Pt(8), Left: core.Pt(10), FontSize: 10, FontWeight: ui.Bold, Color: core.RGB(0xFFFFFF),
 			Background: core.RGBA(0x000000, 0.4), CornerRadius: 6, Padding: core.Symmetric(2, 7)}}
 	return core.View{TestID: "settings-look-preview", Role: core.RoleGroup, Label: locales.SettingsLookPreview(cx),
-		Style: core.Style{FlexShrink: 0, AspectRatio: 16.0 / 7.0, Margin: core.Edges{Top: 6}, Background: core.RGB(0x2B3A3F), CornerRadius: 12, Overflow: core.Hidden,
+		Style: core.Style{FlexShrink: core.NoShrink, AspectRatio: 16.0 / 7.0, Margin: core.Edges{Top: 6}, Background: core.RGB(0x2B3A3F), CornerRadius: 12, Overflow: core.Hidden,
 			Shadows: []core.BoxShadow{{Spread: 0.5, Color: core.RGBA(0x000000, 0.1)}}},
 		Children: []core.Node{scene, tag, cue}}
 }

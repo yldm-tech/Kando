@@ -62,7 +62,7 @@ func (s *screen) volume(cx *core.Scope) core.Node {
 		Style:      core.Style{Position: core.Absolute, Top: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(volumeKnob / 2), Right: core.Pt(volumeKnob / 2)},
 		TrackStyle: core.Style{FlexGrow: 1},
 	}
-	bar := core.View{Style: core.Style{Width: core.Pt(64), Height: core.Pt(22), FlexShrink: 0}, Children: []core.Node{
+	bar := core.View{Style: core.Style{Width: core.Pt(64), Height: core.Pt(22), FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.Canvas{Style: fillStyle, Draw: draw},
 		slider,
 	}}

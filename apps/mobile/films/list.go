@@ -44,7 +44,7 @@ func (v *view) list(cx *core.Scope) core.Node {
 		core.Show{When: hasFilms, Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Gap: 10}, Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{look.SectionTitle(cx, func() string {
+					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{look.SectionTitle(cx, func() string {
 						if v.searched() != "" {
 							return locales.FilmsResults(cx)
 						}
@@ -175,7 +175,7 @@ func sourceMark(source func() string) core.Node {
 		}
 		return markWeb
 	}
-	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), CornerRadius: 4, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), CornerRadius: 4, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
 		Children:  []core.Node{ui.IconOf(glyph, 8, func() core.Color { return core.RGB(0xFFFFFF) })}}
 }
@@ -199,12 +199,12 @@ func (v *view) switcher(cx *core.Scope) core.Node {
 		return locales.FilmsAllLibraries(cx)
 	}
 	return base.Button{TestID: "films-library", LabelFunc: func() string { return locales.FilmsLibrary(cx, LibraryName(cx, v.library)) }, OnPress: func(core.PressEvent) { v.act.PickLibrary() },
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pt(32), Padding: core.Edges{Left: 4, Right: 10}, CornerRadius: 16, FlexShrink: 1, MinWidth: core.Pt(0),
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pt(32), Padding: core.Edges{Left: 4, Right: 10}, CornerRadius: 16, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0),
 			Active: &core.Style{Opacity: core.Alpha(0.6)}},
 		StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(cx, -2)} },
 		Children: []core.Node{
-			core.Image{Source: brand.Icon(), ResizeMode: core.Cover, ElementsHidden: true, Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 6, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0}},
-			core.Text{ContentFunc: name, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightSemibold, FlexShrink: 1}, StyleFunc: ui.Colored(theme.Of(cx).Subtext)},
+			core.Image{Source: brand.Icon(), ResizeMode: core.Cover, ElementsHidden: true, Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 6, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink}},
+			core.Text{ContentFunc: name, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(theme.Of(cx).Subtext)},
 			ui.Icon(lucide.ChevronDown, 9, colors.Muted),
 		}}
 }
@@ -247,7 +247,7 @@ func (v *view) poster(cx *core.Scope, e func() catalog.Entry, width core.Points,
 		mark = 32
 	}
 	src, blank, failed := posterOf(cx, v.s, e)
-	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: size.Merge(core.Style{CornerRadius: radius, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: 0,
+	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: size.Merge(core.Style{CornerRadius: radius, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}),
 		StyleFunc: ui.Filled(colors.Inset),
 		Children: []core.Node{
@@ -274,7 +274,7 @@ func (v *view) poster(cx *core.Scope, e func() catalog.Entry, width core.Points,
 func (v *view) meta(cx *core.Scope, r func() catalog.Result, tone func() core.Color) core.Node {
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5}, Children: []core.Node{
 		sourceMark(func() string { return catalog.SourceOf(r().Film) }),
-		core.Text{ContentFunc: func() string { return v.facts(cx, r().Entry) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(tone)},
+		core.Text{ContentFunc: func() string { return v.facts(cx, r().Entry) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(tone)},
 	}}
 }
 
@@ -349,7 +349,7 @@ func (v *view) row(cx *core.Scope, r func() catalog.Result, i func() int) core.N
 					return st
 				}},
 			v.thumb(cx, func() catalog.Entry { return r().Entry }, 112, 9),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return r().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)},
 				v.meta(cx, r, v.detailTone(cx, key)),
 				v.hit(cx, r, id),

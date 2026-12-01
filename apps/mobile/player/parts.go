@@ -116,7 +116,7 @@ func positionSlider(cx *core.Scope, p *play, inset bool) core.Node {
 		ValueText: func(v float64) string {
 			return clock(time.Duration(v * float64(time.Second)))
 		},
-		Style:          core.Style{Height: core.Pt(height), MinWidth: core.Pt(80), FlexGrow: 1, FlexShrink: 1},
+		Style:          core.Style{Height: core.Pt(height), MinWidth: core.Pt(80), FlexGrow: 1, FlexShrink: core.Shrink(1)},
 		TrackStyle:     core.Style{Height: core.Pct(100)},
 		IndicatorStyle: core.Style{Height: core.Pt(track), CornerRadius: track / 2, Margin: core.Edges{Top: (height - track) / 2, Left: ends, Right: ends}, Background: theme.PlayerInk.Faded(0.2)},
 		RangeStyle:     core.Style{CornerRadius: track / 2, Background: theme.PlayerInk},
@@ -208,12 +208,12 @@ func transport(cx *core.Scope, p *play) core.Node {
 		}},
 		// Play stays in the middle however wide the pills' words are: each side is half of what play leaves, the pill at its outer end and the skip 20 from play, as the design's row of 52, 52, 66, 52 and 52 spread over 354.
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Edges{Top: 2}}, Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: 8, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Padding: core.Edges{Right: 20}}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: 8, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Padding: core.Edges{Right: 20}}, Children: []core.Node{
 				speedMenu(cx, p, 30),
 				glyphButton("player-prev", func() string { return locales.PlayerPrevLine(cx) }, skipBackGlyph, 52, 26, nil, p.prev),
 			}},
 			playButton,
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: 8, FlexGrow: 1, FlexShrink: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Padding: core.Edges{Left: 20}}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: 8, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Padding: core.Edges{Left: 20}}, Children: []core.Node{
 				glyphButton("player-next", func() string { return locales.PlayerNextLine(cx) }, skipNextGlyph, 52, 26, nil, p.next),
 				mode,
 			}},
@@ -234,7 +234,7 @@ func capsule(cx *core.Scope, p *play, narrow func() bool) core.Node {
 			return core.Style{Background: theme.PlayerInk.Faded(0.14)}
 		},
 		Children: []core.Node{core.Text{ContentFunc: func() string { return locales.PlayerCapsuleLoop(cx) }, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightBold, Color: theme.PlayerInk}}}}
-	track := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)},
+	track := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 		StyleFunc: func() core.Style {
 			if narrow() {
 				return core.Style{Position: core.Absolute, Top: core.Pt(10), Left: core.Pt(14), Right: core.Pt(14)}
@@ -330,7 +330,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 		return 34
 	})
 	list := core.List{TestID: "player-lines", Ref: ref, EstimatedSize: 64,
-		Style:             core.Style{FlexGrow: 1, FlexShrink: 1},
+		Style:             core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)},
 		Count:             func() int { return len(p.list()) },
 		Key:               func(i int) any { return i },
 		OnScrollDragStart: func(core.ScrollEvent) { dragging.Set(true) },
@@ -385,7 +385,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 					return st
 				},
 				Children: []core.Node{
-					core.View{TestID: "player-line-start", Style: core.Style{FlexShrink: 0, Direction: core.Row, Gap: 3}, StyleFunc: func() core.Style { return core.Style{Width: core.Pt(clockWidth.Get())} }, Children: []core.Node{
+					core.View{TestID: "player-line-start", Style: core.Style{FlexShrink: core.NoShrink, Direction: core.Row, Gap: 3}, StyleFunc: func() core.Style { return core.Style{Width: core.Pt(clockWidth.Get())} }, Children: []core.Node{
 						core.View{Style: core.Style{Width: core.Pt(2), CornerRadius: 1}, StyleFunc: func() core.Style {
 							if looped() {
 								return core.Style{Background: theme.PlayerBlue}
@@ -394,7 +394,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 						}},
 						core.Text{ContentFunc: func() string { return clock(cue().Start) }, MaxLines: 1, Style: mono.Merge(core.Style{FontSize: 11, LineHeight: 21, Color: theme.PlayerInk.Faded(0.5)})},
 					}},
-					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{body}},
+					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{body}},
 					core.Show{When: saved, Then: func(cx *core.Scope) core.Node {
 						return core.View{TestID: "player-line-saved", Style: core.Style{Padding: core.Edges{Top: 4}}, Children: []core.Node{ui.IconOf(starFilled, 13, func() core.Color { return originalColor })}}
 					}},
@@ -406,5 +406,5 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 		l.InitialScrollIndex = max(core.Untracked(cx, p.shown.Get), 0)
 		return l
 	}}
-	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerLines(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, Padding: core.Edges{Top: 6}}, Children: []core.Node{empty, shownList}}
+	return core.View{Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerLines(cx) }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Padding: core.Edges{Top: 6}}, Children: []core.Node{empty, shownList}}
 }

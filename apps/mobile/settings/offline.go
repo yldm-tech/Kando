@@ -32,15 +32,15 @@ func OfflinePage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 		}}
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SettingsOffline(cx) }, TestID: "offline-page", Children: []core.Node{
-		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: column(cx), Children: []core.Node{
 				core.View{TestID: "offline-used", Style: core.Style{Gap: 10, Padding: core.Symmetric(14, 16)},
 					StyleFunc: func() core.Style { return look.Card(cx) },
 					Children: []core.Node{
 						core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
-							core.Text{ContentFunc: func() string { return locales.SettingsOfflineUse(cx) }, MaxLines: 2, Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Text)},
+							core.Text{ContentFunc: func() string { return locales.SettingsOfflineUse(cx) }, MaxLines: 2, Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
 							core.Text{TestID: "offline-used-size", ContentFunc: func() string { return look.Size(s.Used()) }, MaxLines: 1,
-								Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightBold, FlexShrink: 0}), StyleFunc: ui.Colored(colors.Text)},
+								Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightBold, FlexShrink: core.NoShrink}), StyleFunc: ui.Colored(colors.Text)},
 						}},
 						core.Show{When: func() bool { _, ok := s.Space(); return ok }, Then: func(cx *core.Scope) core.Node { return offlineSpace(cx, s) }},
 					}},

@@ -121,7 +121,7 @@ func hero(cx *core.Scope, height func() core.Points, phone bool) core.Node {
 			core.Text{ContentFunc: func() string { return originals[cue.Get()] }, Style: subtitle.Merge(core.Style{Color: theme.SubtitleYellow, FontSize: 14, LineHeight: 18, Language: "en"})},
 		}}
 
-	return core.View{TestID: "onboarding-hero", Style: core.Style{FlexShrink: 0, Overflow: core.Hidden, Background: theme.PictureBlack},
+	return core.View{TestID: "onboarding-hero", Style: core.Style{FlexShrink: core.NoShrink, Overflow: core.Hidden, Background: theme.PictureBlack},
 		StyleFunc: func() core.Style { return core.Style{Height: core.Pt(height())} },
 		Children:  []core.Node{art, shade, line}}
 }
@@ -162,7 +162,7 @@ func topBar(cx *core.Scope, skip, back func(), canBack, sending, over func() boo
 						Children:  []core.Node{ui.Icon(lucide.ChevronLeft, 20, func() core.Color { return theme.OnPicture })}}
 				}},
 				// The design's icon is a 24-point tile in a 30-point box, its margin clear.
-				core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0}, Children: []core.Node{
+				core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 					core.Image{Source: brand.Icon(), ResizeMode: core.Cover, ElementsHidden: true, Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 5.5, BorderCurve: core.BorderCurveContinuous}},
 				}},
 				core.Text{ContentFunc: func() string { return locales.AppName(cx) }, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold},

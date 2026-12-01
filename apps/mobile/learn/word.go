@@ -39,7 +39,7 @@ func wordSheet(cx *core.Scope, s *session.Session, items func() []learning.Item,
 	closeSheet := func() { key.Set("") }
 	button := func(id string, text func() string, accent bool, press func()) core.Node {
 		return base.Button{TestID: id, LabelFunc: text, OnPress: func(core.PressEvent) { press() },
-			Style: core.Style{Height: core.Pt(50), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, FlexGrow: 1, FlexShrink: 0,
+			Style: core.Style{Height: core.Pt(50), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, FlexGrow: 1, FlexShrink: core.NoShrink,
 				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 14), Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: func() core.Style {
 				if accent {
@@ -47,7 +47,7 @@ func wordSheet(cx *core.Scope, s *session.Session, items func() []learning.Item,
 				}
 				return core.Style{Background: colors.Inset(), Color: colors.Text(), FocusVisible: ui.FocusRing(cx, -2)}
 			},
-			Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold, FlexShrink: 1}}}}
+			Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}}}}
 	}
 	buttons := []core.Node{
 		// The way back to the film shows while the film is whole on the phone.
@@ -71,7 +71,7 @@ func wordSheet(cx *core.Scope, s *session.Session, items func() []learning.Item,
 					_ = cx.Speak(it().Text, core.Voice{}, nil)
 				}
 			},
-			Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 22, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+			Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 22, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: func() core.Style {
 				return core.Style{Background: ui.Alpha(colors.Accent(), 0.1), FocusVisible: ui.FocusRing(cx, -2)}
@@ -90,7 +90,7 @@ func wordSheet(cx *core.Scope, s *session.Session, items func() []learning.Item,
 					core.Show{When: func() bool { return it().Title != "" }, Then: func(cx *core.Scope) core.Node {
 						return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 							thumb(cx, s, it),
-							core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+							core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 						}}
 					}},
 				}},
@@ -98,7 +98,7 @@ func wordSheet(cx *core.Scope, s *session.Session, items func() []learning.Item,
 		}}
 		return core.View{TestID: "word-sheet", Style: core.Style{Gap: 16}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignStart, Gap: 12}, Children: []core.Node{
-				core.View{Style: core.Style{Gap: 4, FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+				core.View{Style: core.Style{Gap: 4, FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 					core.Text{TestID: "word-text", ContentFunc: func() string { return it().Text }, Role: core.RoleHeader, Style: core.Style{FontSize: 30, LineHeight: 36, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
 					core.Show{When: func() bool { return it().Reading != "" }, Then: func(cx *core.Scope) core.Node {
 						return core.Text{ContentFunc: func() string { return it().Reading }, Style: look.Body, StyleFunc: ui.Colored(colors.Muted)}

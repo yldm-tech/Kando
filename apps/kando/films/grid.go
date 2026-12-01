@@ -185,7 +185,7 @@ func (d doneCard) Render(cx *core.Scope) core.Node {
 		}}
 	}}
 	caption := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignStart}, Children: []core.Node{
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{ContentFunc: name, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)},
 			meta,
 			missing,
@@ -397,13 +397,13 @@ func (m moreButton) Render(cx *core.Scope) core.Node {
 		},
 		Expanded: open.Get,
 		OnPress:  press,
-		Style:    core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 13, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+		Style:    core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 13, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Hover: &core.Style{Background: k.Shade(0.06)}, Active: &core.Style{Background: k.Shade(0.08)}}
 		},
 		Children: []core.Node{core.Icon{SVG: moreIcon, Style: core.Style{Width: core.Pt(14), Height: core.Pt(4)}, StyleFunc: ui.Colored(k.Strong)}},
 	}
-	return core.View{Ref: place, Style: core.Style{FlexShrink: 0}, Children: []core.Node{button}}
+	return core.View{Ref: place, Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{button}}
 }
 
 // doneMeta is the line under a poster's title, in the language of m: where the film comes from, that it keeps no video (仅字幕), that it has no subtitles yet, and how many lines its translation left untranslated. How long it is shows on the poster.

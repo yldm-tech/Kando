@@ -2,6 +2,19 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## Unreleased
+
+### Features
+
+- Kando Plus, an optional monthly membership bought from EveryAPI: a monthly AI allowance on EveryAPI, used before your EveryAPI balance, and Kando Hosted, storage run by YLDM that lets a paired phone sync with Kando away from the computer's network without a bucket of your own. Settings › Membership shows the membership, the allowance left and the hosted storage used, and opens EveryAPI's page to start or manage it. Everything else in Kando stays free, with your own API key, a local model or EveryAPI's pay-as-you-go balance.
+- Films in Kando Hosted are not encrypted, so that the phone's player can play them; the messages between the phone and the computer are. When Kando Plus ends, Kando Hosted is read-only for 7 days, then kept 30 more days and deleted; you can export what it holds until then.
+
+## 1.2.0 - 2026-12-01
+
+### Features
+
+- Plan_exhausted remedy (#606)
+
 ## 1.1.2 - 2026-12-01
 
 ### Fixes

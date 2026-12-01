@@ -58,7 +58,7 @@ func EditPage(cx *core.Scope, s *session.Session, id string, back func()) base.N
 		blocks = append(blocks, look.Button{TestID: "source-remove", Kind: look.Danger, Text: func() string { return locales.SourceRemove(cx) }, Disabled: f.saving.Get, OnPress: f.remove})
 	}
 	return look.NavPage(cx, base.NavPage{TitleFunc: title, TestID: "source-page", Children: []core.Node{
-		core.Scroll{TestID: "source-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Behavior: core.ScrollBehavior{KeyboardDismissMode: core.KeyboardDismissOnDrag, KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
+		core.Scroll{TestID: "source-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Behavior: core.ScrollBehavior{KeyboardDismissMode: core.KeyboardDismissOnDrag, KeyboardShouldPersistTaps: core.KeyboardTapsHandled},
 			Children: []core.Node{core.View{StyleFunc: formColumn(cx), Children: blocks}}},
 	}}, ui.NavHeader{OnBack: back, Scroll: ref})
 }
@@ -110,7 +110,7 @@ func newForm(cx *core.Scope, s *session.Session, id string, done func(store.Sour
 		core.Each(f.warnings, func(w string) string { return w }, func(cx *core.Scope, w func() string, _ func() int) core.Node {
 			return core.View{Style: core.Style{Direction: core.Row, Gap: 8, Padding: core.Symmetric(0, 4)}, Children: []core.Node{
 				ui.Icon(lucide.TriangleAlert, 15, colors.Warn),
-				core.Text{ContentFunc: w, Style: look.Caption.Merge(core.Style{FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: w, Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 			}}
 		}))
 	check = core.View{Style: core.Style{Gap: 10}, Children: []core.Node{
@@ -201,7 +201,7 @@ func (f *form) fields(cx *core.Scope, kind string) core.Node {
 						return look.Card(cx)
 					},
 					Children: []core.Node{
-						core.Text{ContentFunc: title, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Text)},
+						core.Text{ContentFunc: title, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
 						look.Switch{TestID: testID, Label: title, Checked: func() bool { return f.value(key) == "true" }, OnChange: func(on bool) {
 							v := ""
 							if on {

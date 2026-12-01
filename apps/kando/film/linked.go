@@ -60,7 +60,7 @@ func (s *screen) changedBar() core.Node {
 	source := live.Memo(cx, a, a.LinkedChanged)
 	return core.Show{When: func() bool { return source() != "" }, Then: func(cx *core.Scope) core.Node {
 		text := core.Text{TestID: "film-linked-changed", ContentFunc: func() string { return locales.MediaSourceChanged(cx, source()) },
-			Style: core.Style{FontSize: 12, LineHeight: 17, Color: onGlass, FlexShrink: 1}}
+			Style: core.Style{FontSize: 12, LineHeight: 17, Color: onGlass, FlexShrink: core.Shrink(1)}}
 		redo := lookupButton(cx, func() string { return locales.MediaSourceChangedRedo(cx) }, "film-linked-changed-redo", live.Do(a, a.RedoLinked), nil)
 		keep := lookupButton(cx, func() string { return locales.MediaSourceChangedKeep(cx) }, "film-linked-changed-keep", live.Do(a, a.KeepLinkedChanged), nil)
 		bar := core.View{Role: core.RoleStatus, Style: streamGlass.style().Merge(core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter, Padding: core.Symmetric(8, 14), MaxWidth: core.Pt(640)}),

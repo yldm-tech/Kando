@@ -241,11 +241,11 @@ func pluginPermGroupTitle(cx *core.Scope, group plugins.PermGroup) string {
 // pluginPermRow is the line of the permission p of the plugin id: what it lets the plugin do, 可选 for one it can do without, and the switch that grants it, which reads whether it is granted now; a permission that needs no grant has none.
 func pluginPermRow(cx *core.Scope, a PluginsApp, id string, p PluginPerm) core.Node {
 	colors := ui.ColorsOf(cx)
-	texts := []core.Node{core.Text{Content: p.Text, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)}}
+	texts := []core.Node{core.Text{Content: p.Text, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)}}
 	if p.Optional {
 		texts = append(texts, form.Badge(locales.SettingsPluginsOptional(cx)))
 	}
-	children := []core.Node{core.View{Style: core.Style{Direction: core.Row, Gap: 6, FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), AlignItems: core.AlignCenter}, Children: texts}}
+	children := []core.Node{core.View{Style: core.Style{Direction: core.Row, Gap: 6, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), AlignItems: core.AlignCenter}, Children: texts}}
 	if !p.Free {
 		granted := live.Func(a, func() bool {
 			s, _ := pluginScriptRow(a, id)
@@ -295,7 +295,7 @@ func pluginSettingRow(cx *core.Scope, a PluginsApp, id string, s plugins.Setting
 			OnChange: live.On(a, func(text string) { a.SetPluginValue(id, s.Key, text) })}
 	}
 	return core.View{Role: core.RoleGroup, Label: title, Style: core.Style{Direction: core.Row, Gap: 10, MinHeight: core.Pt(32), AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.Text{Content: title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 		field,
 	}}
 }
@@ -306,7 +306,7 @@ func pluginCredentialRow(cx *core.Scope, a PluginsApp, id string, c PluginCreden
 	testID := "settings-plugins-credential-" + id + "-" + strings.TrimPrefix(c.Key, "credential.")
 	out := []core.Node{
 		core.View{Role: core.RoleGroup, Label: c.Title, Style: core.Style{Direction: core.Row, Gap: 10, MinHeight: core.Pt(32), AlignItems: core.AlignCenter}, Children: []core.Node{
-			core.Text{Content: c.Title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{Content: c.Title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 			pluginSecretField(cx, a, id, c.Key, c.Title, testID),
 		}},
 		core.Text{Content: locales.SettingsPluginsCredentialHosts(cx, c.Hosts), TestID: testID + "-hosts", Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},

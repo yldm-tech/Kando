@@ -139,7 +139,7 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 			return core.Image{Label: locales.SettingsPhoneQRLabel(cx), TestID: "settings-phone-qr", ResizeMode: core.Contain,
 				SourceFunc: live.Func(a, func() core.ImageSource { return core.ImageSource{Data: a.PhoneSync().QR} }),
 				StyleFunc: func() core.Style {
-					return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: 0, CornerRadius: 6}
+					return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 6}
 				}}
 		}
 		var text string
@@ -152,18 +152,18 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 			text = locales.SettingsPhoneNoNetwork(cx)
 		}
 		return core.View{TestID: "settings-phone-no-qr", StyleFunc: func() core.Style {
-			return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: 0, CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 12),
+			return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 12),
 				Background: k.Tile()}
 		}, Children: []core.Node{core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)}}}
 	})
 	field := func(title func() string, value func() string, id string, size core.Points) core.Node {
-		return core.View{Style: core.Style{Gap: 2, FlexShrink: 0}, Children: []core.Node{
+		return core.View{Style: core.Style{Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
 			core.Text{ContentFunc: title, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
 			core.Text{ContentFunc: value, TestID: id, Selectable: core.SelectableOn, Style: core.Style{FontFamily: "monospace", FontSize: size, LineHeight: size + 5}, StyleFunc: ui.Colored(colors.Text)},
 		}}
 	}
 	addrs := live.Func(a, func() []string { return a.PhoneSync().Addrs })
-	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 12}, Children: []core.Node{
+	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 12}, Children: []core.Node{
 		core.Text{Content: locales.SettingsPhonePairHint(cx), Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
 		core.Text{TestID: "settings-phone-pair-away", ContentFunc: live.Func(a, func() string {
 			if a.PhoneSync().PairAway {
@@ -181,7 +181,7 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 		field(func() string { return locales.SettingsPhoneFingerprint(cx) }, live.Func(a, func() string { return a.PhoneSync().Fingerprint }), "settings-phone-fingerprint", 13),
 	}}
 	return core.View{Role: core.RoleGroup, Label: locales.SettingsPhonePair(cx), TestID: "settings-phone-pairing",
-		Style:    core.Style{Direction: core.Row, FlexShrink: 0, Padding: core.Symmetric(14, 14), Gap: 18, AlignItems: core.AlignStart},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Padding: core.Symmetric(14, 14), Gap: 18, AlignItems: core.AlignStart},
 		Children: []core.Node{code, texts}}
 }
 

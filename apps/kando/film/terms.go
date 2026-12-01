@@ -91,7 +91,7 @@ func (s *screen) termsTab(cx *ns.Scope) ns.Node {
 		return ns.View{TestID: "film-terms-series", Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 8, Padding: ns.Symmetric(8, 12), CornerRadius: 12, Background: panelCard},
 			Children: []ns.Node{
 				ns.Text{ContentFunc: func() string { _, n := a.FilmSeries(); return locales.GlossarySeriesLine(cx, series(), n) },
-					Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass}},
+					Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass}},
 				pillButton(cx, pill{id: "film-terms-leave-series", label: func() string { return locales.GlossaryLeaveSeries(cx) }, color: func() ns.Color { return ns.RGBA(0xFFFFFF, 0.12) }, press: live.Do(a, a.LeaveSeries)}),
 			}}
 	}}
@@ -140,7 +140,7 @@ func (s *screen) termSuggestions(cx *ns.Scope) ns.Node {
 					return ns.Style{Borders: ns.Edges{}}
 				},
 				Children: []ns.Node{
-					ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
+					ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
 						ns.Text{TestID: "film-term-suggestion-pair", Selectable: ns.SelectableOn, ContentFunc: func() string { t := term(); return t.Source + " → " + t.Target },
 							Style: ns.Style{FontSize: 13, LineHeight: 17, Color: onGlass}},
 						ns.Show{When: func() bool { return plugin() != "" }, Then: func(cx *ns.Scope) ns.Node {
@@ -264,7 +264,7 @@ func (s *screen) termRow(cx *ns.Scope, term func() core.Term, index func() int, 
 			return ns.Style{Borders: ns.Edges{}}
 		},
 		Children: []ns.Node{
-			ns.View{Selectable: true, Style: ns.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
+			ns.View{Selectable: true, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
 				ns.Text{TestID: "film-term-pair", ContentFunc: func() string { t := term(); return t.Source + " → " + t.Target },
 					Style: ns.Style{FontSize: 13, LineHeight: 17, Color: onGlass}},
 				ns.Text{TestID: "film-term-meta", ContentFunc: meta, Style: ns.Style{FontSize: 11, LineHeight: 14, Color: onGlass, Opacity: ns.Alpha(0.6)}},
@@ -272,7 +272,7 @@ func (s *screen) termRow(cx *ns.Scope, term func() core.Term, index func() int, 
 			pillButton(cx, pill{id: "film-term-scope", label: func() string { return scopeName(cx, term().Scope) }, name: scopeLabel, color: func() ns.Color { return scopeColor(cx, term().Scope) },
 				disabled: fixed, press: live.Do(a, func() { a.CycleTermScope(source()) })}),
 			// A locked term's lock sits on a lighter disc, as the prototype marks it (template 978).
-			ns.View{Style: ns.Style{CornerRadius: 14, FlexShrink: 0},
+			ns.View{Style: ns.Style{CornerRadius: 14, FlexShrink: ns.NoShrink},
 				StyleFunc: func() ns.Style {
 					if term().Locked {
 						return ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}
@@ -345,7 +345,7 @@ func pillButton(cx *ns.Scope, p pill) ns.Node {
 	return base.Button{TestID: p.id, LabelFunc: name, Tooltip: tooltip, Disabled: p.disabled,
 		Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
 		OnPress: func(ns.PressEvent) { p.press() },
-		Style: ns.Style{Height: ns.Pt(24), Padding: ns.Symmetric(0, 10), FlexShrink: 0, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, CornerRadius: 12,
+		Style: ns.Style{Height: ns.Pt(24), Padding: ns.Symmetric(0, 10), FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, CornerRadius: 12,
 			Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(cx, -2), Disabled: &ns.Style{Opacity: ns.Alpha(0.4)}},
 		StyleFunc: func() ns.Style { return ns.Style{Background: p.color()} },
 		Children: []ns.Node{ns.Text{ContentFunc: p.label, PointerEvents: ns.PointerEventsNone, MaxLines: 1,

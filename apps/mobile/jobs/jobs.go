@@ -37,7 +37,7 @@ type Actions struct {
 func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 	title := func() string { return locales.JobsTitle(cx) }
 	ref := &core.Ref{}
-	body := core.Scroll{TestID: "jobs-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+	body := core.Scroll{TestID: "jobs-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 			core.Show{When: func() bool { return len(s.Desktops()) == 0 }, Then: func(cx *core.Scope) core.Node {
 				return look.Empty{TestID: "jobs-unpaired", Icon: lucide.Laptop, Title: func() string { return locales.JobsUnpaired(cx) },
@@ -116,7 +116,7 @@ func computerCard(cx *core.Scope, s *session.Session, desktop string) core.Node 
 		StyleFunc: func() core.Style { return look.Card(cx) },
 		Children: []core.Node{
 			look.Laptop(44),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 1}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 1}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return name(s, desktop) }, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 				core.Text{TestID: "jobs-summary-" + desktop, ContentFunc: func() string { return summary(cx, s, desktop) }, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
 			}},
@@ -263,7 +263,7 @@ func card(cx *core.Scope, testID string, warn func() bool, children ...core.Node
 func header(cx *core.Scope, picture core.Node, title, meta core.Node, buttons ...core.Node) core.Node {
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
 		picture,
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{title, meta}},
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{title, meta}},
 		// The buttons' targets reach past the card's padding, so the circles in them end at it.
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Margin: core.Edges{Right: -5}}, Children: buttons},
 	}}
@@ -555,7 +555,7 @@ func stepRow(cx *core.Scope, job string, st func() sync.Step, i func() int, movi
 	pulse := func() bool { return running() && st().Progress < 0 && moving() }
 	return core.View{TestID: "jobs-step-" + job + "-" + st().Name, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(28)}, Children: []core.Node{
 		// The mark repeats the step's name and state, which the texts beside it say.
-		core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+		core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 			StyleFunc: func() core.Style {
 				switch {
 				case done():
@@ -570,7 +570,7 @@ func stepRow(cx *core.Scope, job string, st func() sync.Step, i func() int, movi
 				Else: func(cx *core.Scope) core.Node {
 					return core.Text{ContentFunc: func() string { return strconv.Itoa(i() + 1) }, Style: core.Style{FontSize: 11, FontWeight: core.FontWeightBold}}
 				}}}},
-		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 4}, Children: []core.Node{
+		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 4}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, Gap: 8}, Children: []core.Node{
 				core.Text{ContentFunc: func() string {
 					if running() {
@@ -653,14 +653,14 @@ func remedy(cx *core.Scope, s *session.Session, desktop string, j func() sync.Jo
 		Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignStart}, Children: []core.Node{
 				core.Show{When: func() bool { return !canceled() }, Then: func(*core.Scope) core.Node {
-					return core.Icon{SVG: warnIcon(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: 0, Margin: core.Edges{Top: 1}}}
+					return core.Icon{SVG: warnIcon(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink, Margin: core.Edges{Top: 1}}}
 				}},
 				core.Text{TestID: "jobs-failure-" + id, ContentFunc: func() string {
 					if canceled() {
 						return locales.JobsCanceledTitle(cx, name(s, desktop))
 					}
 					return failureTitle(cx, failure(), site())
-				}, Style: core.Style{FontSize: 14, LineHeight: 19, FontWeight: core.FontWeightBold, FlexShrink: 1}, StyleFunc: func() core.Style {
+				}, Style: core.Style{FontSize: 14, LineHeight: 19, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}, StyleFunc: func() core.Style {
 					if canceled() {
 						return core.Style{Color: colors.Text()}
 					}
@@ -794,7 +794,7 @@ func failureBody(cx *core.Scope, f sync.Failure, desktop, site string) string {
 // thumb is a job's poster, in the 16:9 of a video, a film's mark until it has one, with over, when it says something, in bold white on a dark veil across it; testID names the text over it.
 func thumb(cx *core.Scope, testID string, source func() core.ImageSource, over func() string) core.Node {
 	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{Width: core.Pt(80), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: 0,
+	return core.View{Style: core.Style{Width: core.Pt(80), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: ui.Filled(colors.Inset),
 		Children: []core.Node{
@@ -850,13 +850,13 @@ func plainPill(cx *core.Scope, testID string, text func() string, press func(), 
 	accent := ui.ColorsOf(cx).Accent()
 	return ui.Button{TestID: testID, TextFunc: text, Variant: ui.ButtonGhost, Size: ui.SizeSmall, Tint: ui.Fixed(accent), Disabled: busy, OnPress: press,
 		TextStyle: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightBold, Color: accent},
-		Style:     core.Style{CornerRadius: 16, FlexShrink: 0}}
+		Style:     core.Style{CornerRadius: 16, FlexShrink: core.NoShrink}}
 }
 
 // warnPill is the failure box's main button: white on the warning's orange, 32 points tall, its text on up to two lines.
 func warnPill(cx *core.Scope, testID string, text func() string, press func(), busy func() bool) core.Node {
 	return base.Button{TestID: testID, LabelFunc: text, OnPress: func(core.PressEvent) { press() }, Disabled: busy,
-		Style: core.Style{MinHeight: core.Pt(32), Padding: core.Symmetric(4, 14), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 1,
+		Style: core.Style{MinHeight: core.Pt(32), Padding: core.Symmetric(4, 14), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.Shrink(1),
 			Background: theme.BadgeOrange, Color: theme.OnMark, Active: &core.Style{Opacity: core.Alpha(0.7)}, Disabled: &core.Style{Opacity: core.Alpha(0.4)}},
 		Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 2, Style: core.Style{FontSize: 13, LineHeight: 16, FontWeight: core.FontWeightBold}}}}
 }

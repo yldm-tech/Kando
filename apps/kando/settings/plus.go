@@ -319,7 +319,7 @@ func plusAllowanceRow(cx *core.Scope, acc func() PlusAccount) core.Node {
 			return core.Style{Width: core.Pct(share * 100), Background: color}
 		}}
 		return core.View{TestID: "settings-plus-allowance-bar", Role: core.RoleImage, LabelFunc: line,
-			Style: core.Style{Width: core.Pt(140), Height: core.Pt(8), CornerRadius: 4, Overflow: core.Hidden, FlexShrink: 0}, StyleFunc: ui.Filled(func() core.Color { return k.Shade(0.08) }),
+			Style: core.Style{Width: core.Pt(140), Height: core.Pt(8), CornerRadius: 4, Overflow: core.Hidden, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(func() core.Color { return k.Shade(0.08) }),
 			Children: []core.Node{fill}}
 	}}
 	return form.Row{Title: locales.PlusAllowance(cx), SubtitleFunc: line, TestID: "settings-plus-allowance", Trailing: []core.Node{bar}}

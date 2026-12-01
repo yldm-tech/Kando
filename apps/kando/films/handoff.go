@@ -51,8 +51,8 @@ func (h handoffBar) Render(cx *core.Scope) core.Node {
 		// Read through live.Func, so it follows time as well as the offer: the app runs the bindings again once a minute while the bar shows (phoneClockArm).
 		when := core.Text{ContentFunc: live.Func(a, func() string { return locales.FilmsHandoffWhen(cx, ago(cx, look().When)) }), MaxLines: 1,
 			Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)}
-		text := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{title, when}}
-		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: 0}, StyleFunc: ui.Filled(colors.Accent)}
+		text := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{title, when}}
+		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(colors.Accent)}
 		resume := core.Dynamic(func(cx *core.Scope) core.Node {
 			return ui.Button{Text: locales.FilmsHandoffResume(cx, Clock(look().At)), Size: ui.SizeSmall, TestID: "handoff-resume",
 				OnPress: live.Do(a, func() {
@@ -63,7 +63,7 @@ func (h handoffBar) Render(cx *core.Scope) core.Node {
 		})
 		close := base.Button{TestID: "handoff-close", LabelFunc: func() string { return locales.FilmsCloseNotice(cx) },
 			OnPress: live.On(a, func(core.PressEvent) { a.CloseHandoff() }),
-			Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+			Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 				Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
 			StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: k.Shade(0.06)}} },
 			Children:  []core.Node{core.Text{Content: "×", Style: core.Style{FontSize: 15}, StyleFunc: ui.Colored(colors.Muted)}}}

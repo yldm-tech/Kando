@@ -19,7 +19,7 @@ type noLibrary struct{ a App }
 // Render implements core.Node.
 func (n noLibrary) Render(cx *core.Scope) core.Node {
 	a := n.a
-	return statusPage(cx, core.SVGView{SVG: libraryArt, Style: core.Style{FlexShrink: 0}}, locales.FilmsNoLibraryTitle, func(cx *core.Scope) string { return locales.FilmsNoLibraryDescription(cx, desktop.Platform(cx)) },
+	return statusPage(cx, core.SVGView{SVG: libraryArt, Style: core.Style{FlexShrink: core.NoShrink}}, locales.FilmsNoLibraryTitle, func(cx *core.Scope) string { return locales.FilmsNoLibraryDescription(cx, desktop.Platform(cx)) },
 		textButton(locales.FilmsNewLibraryEllipsis, ui.Button{TestID: "empty-new", OnPress: live.Do(a, a.BeginNew)}),
 		textButton(locales.FilmsOpenLibraryEllipsis, ui.Button{Variant: ui.ButtonSecondary, TestID: "empty-open", OnPress: live.Do(a, a.PickLibrary)}),
 	)
@@ -32,7 +32,7 @@ type missingLibrary struct{ a App }
 func (n missingLibrary) Render(cx *core.Scope) core.Node {
 	a := n.a
 	dir := live.Func(a, a.LibraryDir)
-	return statusPage(cx, core.SVGView{SVG: libraryArt, Style: core.Style{FlexShrink: 0}}, locales.FilmsLibraryGoneTitle,
+	return statusPage(cx, core.SVGView{SVG: libraryArt, Style: core.Style{FlexShrink: core.NoShrink}}, locales.FilmsLibraryGoneTitle,
 		func(cx *core.Scope) string { return locales.FilmsLibraryGoneDescription(cx, dir()) },
 		textButton(locales.FilmsOpenLibraryEllipsis, ui.Button{TestID: "missing-open", OnPress: live.Do(a, a.PickLibrary)}),
 		textButton(locales.FilmsNewLibraryEllipsis, ui.Button{Variant: ui.ButtonSecondary, TestID: "missing-new", OnPress: live.Do(a, a.BeginNew)}),
@@ -143,7 +143,7 @@ func (n noMatch) Render(cx *core.Scope) core.Node {
 func startTile(cx *core.Scope) core.Node {
 	k := theme.Of(cx)
 	return core.View{TestID: "films-start-art",
-		Style:     core.Style{Width: core.Pt(88), Height: core.Pt(88), FlexShrink: 0, CornerRadius: 24, BorderWidth: 0.5, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+		Style:     core.Style{Width: core.Pt(88), Height: core.Pt(88), FlexShrink: core.NoShrink, CornerRadius: 24, BorderWidth: 0.5, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: func() core.Style { return core.Style{Background: k.Tile(), BorderColor: k.Shade(0.06)} },
 		Children: []core.Node{
 			core.Icon{SVG: startGlyph, TestID: "films-start-glyph", Style: core.Style{Width: core.Pt(44), Height: core.Pt(44)}, StyleFunc: ui.Colored(theme.Of(cx).Glyph)},

@@ -51,9 +51,9 @@ func pairedCard(cx *core.Scope, s *session.Session, paired *core.Signal[store.De
 		Background: ui.Alpha(theme.StatusOK, 0.12)},
 		Children: []core.Node{
 			// The design's check is white on a filled green circle.
-			core.View{Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.StatusOK},
+			core.View{Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.StatusOK},
 				Children: []core.Node{ui.Icon(lucide.Check, 14, func() core.Color { return theme.OnPicture })}},
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 				core.Text{TestID: "onboarding-paired", ContentFunc: func() string { return locales.OnboardingPaired(cx, paired.Get().Name) }, Role: core.RoleHeader, LiveRegion: core.LiveRegionPolite,
 					Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 				core.Show{When: func() bool { return films() >= 0 }, Then: func(cx *core.Scope) core.Node {

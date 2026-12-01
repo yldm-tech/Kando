@@ -15,16 +15,16 @@ import (
 func Sidebar(cx *core.Scope, s *session.Session, open func(key string), add func()) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.Show{When: func() bool { return len(s.Subscriptions()) > 0 || canSubscribe(s) }, Then: func(cx *core.Scope) core.Node {
-		return core.View{TestID: "sidebar-subscriptions", Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
+		return core.View{TestID: "sidebar-subscriptions", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Edges{Top: 24, Right: 4, Bottom: 6, Left: 12}}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.FilmsSubscriptions(cx) }, Role: core.RoleHeader, MaxLines: 1,
-					Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightBold, FlexGrow: 1, FlexShrink: 1}), StyleFunc: ui.Colored(colors.Muted)},
+					Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightBold, FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
 				core.Show{When: func() bool { return canSubscribe(s) }, Then: func(cx *core.Scope) core.Node {
 					return ui.IconButton{TestID: "sidebar-subscriptions-add", Icon: lucide.Plus, Variant: ui.IconButtonGhost, Size: 28, IconSize: 13,
 						LabelFunc: func() string { return locales.FilmsSubscriptionsAddLabel(cx) }, OnPress: add}
 				}},
 			}},
-			core.Scroll{HideIndicator: true, Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+			core.Scroll{HideIndicator: true, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 				core.View{Style: core.Style{Gap: 2}, Children: []core.Node{
 					core.Each(s.Subscriptions, func(sub session.Subscription) string { return sub.Key() }, func(cx *core.Scope, sub func() session.Subscription, _ func() int) core.Node {
 						return sidebarRow(cx, sub, open)
@@ -52,11 +52,11 @@ func sidebarRow(cx *core.Scope, sub func() session.Subscription, open func(key s
 			return st
 		},
 		Children: []core.Node{
-			core.View{Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 13, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+			core.View{Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 13, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 				StyleFunc: func() core.Style { return core.Style{Background: markFill(cx, sub())} },
 				Children: []core.Node{core.Text{ContentFunc: func() string { return initial(sub().Name) }, MaxLines: 1,
 					Style: core.Style{FontSize: 11, FontWeight: core.FontWeightBold, Color: core.RGB(0xFFFFFF)}}}},
-			core.Text{ContentFunc: func() string { return sub().Name }, MaxLines: 1, Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)}),
+			core.Text{ContentFunc: func() string { return sub().Name }, MaxLines: 1, Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}),
 				StyleFunc: func() core.Style {
 					if trouble(sub()) {
 						return core.Style{Color: theme.Of(cx).WarnText()}

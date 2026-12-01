@@ -86,7 +86,7 @@ func wayCard(cx *core.Scope, testID string, icon func() *core.SVG, title, line f
 			return core.Style{Background: colors.Background(), BorderColor: core.Transparent}
 		},
 		Children: []core.Node{
-			core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 11, BorderCurve: core.BorderCurveContinuous, FlexShrink: 0, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
+			core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 11, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 				StyleFunc: func() core.Style {
 					if on() {
 						return core.Style{Background: colors.Accent()}
@@ -99,7 +99,7 @@ func wayCard(cx *core.Scope, testID string, icon func() *core.SVG, title, line f
 					}
 					return colors.Accent()
 				})}},
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, Gap: 2}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 2}, Children: []core.Node{
 				core.Text{ContentFunc: title, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 				core.Text{ContentFunc: line, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Muted)},
 			}},

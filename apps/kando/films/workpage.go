@@ -57,7 +57,7 @@ func (h workHeader) Render(cx *core.Scope) core.Node {
 	return core.View{Style: core.Style{Gap: 10, Margin: core.Edges{Bottom: 4}}, Children: []core.Node{
 		core.View{Style: core.Style{AlignSelf: core.AlignStart, Margin: core.Edges{Left: -8}}, Children: []core.Node{back}},
 		core.View{Style: core.Style{Direction: core.Row, Gap: 16, AlignItems: core.AlignCenter}, Children: []core.Node{
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
 				heading(1, core.Text{TestID: "work-name", ContentFunc: func() string {
 					if w := work(); w != nil {
 						return w.Name

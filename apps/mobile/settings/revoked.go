@@ -30,7 +30,7 @@ func RevokedPage(cx *core.Scope, s *session.Session, id string, pair func(), unp
 	fact := func(testID string, icon func() *core.SVG, done bool, text func() string) core.Node {
 		return core.View{TestID: testID, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Padding: core.Symmetric(12, 16), MinHeight: core.Pt(46)}, Children: []core.Node{
 			core.Icon{SVG: icon(), StyleFunc: func() core.Style {
-				st := core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: 0}
+				st := core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink}
 				if done {
 					st.Color = theme.StatusOK
 				} else {
@@ -38,7 +38,7 @@ func RevokedPage(cx *core.Scope, s *session.Session, id string, pair func(), unp
 				}
 				return st
 			}},
-			core.Text{ContentFunc: text, Style: core.Style{FontSize: 14, LineHeight: 20, FlexShrink: 1}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: text, Style: core.Style{FontSize: 14, LineHeight: 20, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
 		}}
 	}
 	unpair := func() {
@@ -56,7 +56,7 @@ func RevokedPage(cx *core.Scope, s *session.Session, id string, pair func(), unp
 		})
 	}
 	return base.NavPage{TestID: "revoked-page", HeaderHidden: true, StyleFunc: ui.Filled(colors.Background), Children: []core.Node{
-		core.Scroll{Style: core.Style{FlexGrow: 1, FlexShrink: 1}, Children: []core.Node{
+		core.Scroll{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			// The content sits in the middle of the screen while it fits, as the design centers it.
 			core.View{Style: core.Style{FlexGrow: 1, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(40, 32), PaddingEnv: core.EnvEdges{Top: core.EnvSafeArea, Right: core.EnvSafeArea, Bottom: core.EnvSafeArea, Left: core.EnvSafeArea},
 				MinHeight: core.Pct(100)}, Children: []core.Node{

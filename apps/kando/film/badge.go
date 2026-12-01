@@ -122,8 +122,8 @@ func (s *screen) badgePanel(cx *core.Scope, layers func() Layers, attention func
 		pct := func() string { return locales.FilmBadgePercent(cx, int(math.Round(layer().Done*100))) }
 		return core.View{TestID: "film-badge-layer", Role: core.RoleGroup, LabelFunc: func() string { return layerName(cx, layer().Kind) + " " + pct() }, Style: core.Style{Gap: 4}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return layerName(cx, layer().Kind) }, MaxLines: 1, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass}},
-				core.Text{ContentFunc: func() string { return layer().Engine }, MaxLines: 1, Style: core.Style{FlexShrink: 1, MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass, Opacity: core.Alpha(0.7)}},
+				core.Text{ContentFunc: func() string { return layerName(cx, layer().Kind) }, MaxLines: 1, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass}},
+				core.Text{ContentFunc: func() string { return layer().Engine }, MaxLines: 1, Style: core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass, Opacity: core.Alpha(0.7)}},
 				core.Text{ContentFunc: pct, MaxLines: 1, Style: core.Style{Width: core.Pt(40), TextAlign: core.TextAlignRight, FontSize: 12, LineHeight: 16, FontVariant: core.FontTabularNums, Color: onGlass}},
 			}},
 			core.View{Style: core.Style{Height: core.Pt(4), CornerRadius: 2, Background: core.RGBA(0xFFFFFF, 0.16), Overflow: core.Hidden}, Children: []core.Node{
@@ -135,7 +135,7 @@ func (s *screen) badgePanel(cx *core.Scope, layers func() Layers, attention func
 	})
 	fix := core.Show{When: attention, Then: func(cx *core.Scope) core.Node {
 		return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return locales.FilmBadgeUntranslatedNote(cx, layers().Untranslated) }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16},
+			core.Text{ContentFunc: func() string { return locales.FilmBadgeUntranslatedNote(cx, layers().Untranslated) }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16},
 				StyleFunc: func() core.Style { return core.Style{Color: ui.Mix(theme.Of(cx).WarnInk(), onGlass, 0.3)} }},
 			pillButton(cx, pill{id: "film-badge-translate", label: func() string { return locales.FilmBadgeTranslateMissing(cx) }, color: func() core.Color { return core.RGBA(0xFFFFFF, 0.16) },
 				press: live.Do(a, func() {
@@ -149,7 +149,7 @@ func (s *screen) badgePanel(cx *core.Scope, layers func() Layers, attention func
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 8}, Children: []core.Node{
 			core.Text{TestID: "film-badge-percent", ContentFunc: func() string { return locales.FilmBadgeSubtitles(cx, layers().Percent) }, MaxLines: 1,
 				Style: core.Style{FontSize: 20, LineHeight: 24, FontWeight: core.FontWeightBold, FontVariant: core.FontTabularNums, Color: onGlass}},
-			core.Text{TestID: "film-badge-summary", ContentFunc: summary, Style: core.Style{FlexShrink: 1, MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass, Opacity: core.Alpha(0.75)}},
+			core.Text{TestID: "film-badge-summary", ContentFunc: summary, Style: core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), FontSize: 12, LineHeight: 16, Color: onGlass, Opacity: core.Alpha(0.75)}},
 		}},
 		core.View{Style: core.Style{Gap: 8, Padding: core.Symmetric(10, 12), CornerRadius: 12, Background: core.RGBA(0xFFFFFF, 0.07)}, Children: []core.Node{rows, fix}},
 		menuRow(cx, "film-badge-settings", core.RoleButton, settings, nil, live.Do(a, func() {

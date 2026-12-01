@@ -154,7 +154,7 @@ func jobsRing(cx *core.Scope, w func() work, size core.Points) core.Node {
 			d.BeginPath().Arc(x, y, r, start, start+f*2*math.Pi, false).SetStrokeColor(accent).Stroke()
 		}
 	}
-	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: 0},
+	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			core.Canvas{Draw: draw, Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}},
 			core.View{Style: core.Style{Width: core.Pt(disc), Height: core.Pt(disc), CornerRadius: disc / 2, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
@@ -195,19 +195,19 @@ func (v *view) jobsCard(cx *core.Scope) core.Node {
 		StyleFunc: func() core.Style { return look.Card(cx) },
 		Children: []core.Node{
 			jobsRing(cx, w.Get, 30),
-			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{TestID: "films-jobs-card-title", ContentFunc: title, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 				core.Show{When: func() bool { return line() != "" }, Then: func(cx *core.Scope) core.Node {
 					return core.Text{TestID: "films-jobs-card-line", ContentFunc: line, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
 				}},
 			}},
 			core.Show{When: needs, Then: func(cx *core.Scope) core.Node {
-				return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Height: core.Pt(20), Padding: core.Symmetric(0, 7), CornerRadius: 10, JustifyContent: core.JustifyCenter, FlexShrink: 0,
+				return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Height: core.Pt(20), Padding: core.Symmetric(0, 7), CornerRadius: 10, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink,
 					Background: theme.BadgeOrange.Faded(0.16)},
 					Children: []core.Node{core.Text{TestID: "films-jobs-card-needs", ContentFunc: func() string { return locales.FilmsJobsCardNeedsYou(cx, w.Get().failed) }, MaxLines: 1,
 						Style: core.Style{FontSize: 11, LineHeight: 20, FontWeight: core.FontWeightBold, Color: theme.BadgeWarnText}}}}
 			}},
-			core.Icon{SVG: look.Chevron(), Style: core.Style{Width: core.Pt(8), Height: core.Pt(13), FlexShrink: 0, Color: theme.Chevron}},
+			core.Icon{SVG: look.Chevron(), Style: core.Style{Width: core.Pt(8), Height: core.Pt(13), FlexShrink: core.NoShrink, Color: theme.Chevron}},
 		}}
 }
 
@@ -246,7 +246,7 @@ func (v *view) jobsTile(cx *core.Scope) core.Node {
 		StyleFunc: func() core.Style { return look.Card(cx) },
 		Children: []core.Node{
 			jobsRing(cx, w.Get, 34),
-			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
+			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
 				core.Text{ContentFunc: where, MaxLines: 2, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
 			}},

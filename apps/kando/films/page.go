@@ -265,7 +265,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 	content := core.Show{When: func() bool { return model().listed() }, Then: func(*core.Scope) core.Node { return listPage{a: a, source: source, model: model} }, Else: scrolled}
 	return core.View{
 		TestID: "films-page",
-		Style:  core.Style{FlexGrow: 1, FlexShrink: 1, MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
+		Style:  core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
 		// The page takes the files dropped on it, as the innermost view that takes drops; the main column takes those dropped elsewhere in the window.
 		OnFileDragEnter: func() { dragging.Set(true) },
 		OnFileDragLeave: func() { dragging.Set(false) },
@@ -472,7 +472,7 @@ type listPage struct {
 // Render implements core.Node.
 func (l listPage) Render(cx *core.Scope) core.Node {
 	a, model := l.a, l.model
-	above := core.Scroll{Style: core.Style{FlexShrink: 1, MinHeight: core.Pt(0), MaxHeight: core.Pct(50)}, Children: []core.Node{
+	above := core.Scroll{Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), MaxHeight: core.Pct(50)}, Children: []core.Node{
 		core.View{Style: core.Style{Width: core.Pct(100)}, Children: []core.Node{
 			notice{a},
 			handoffBar{a: a},
