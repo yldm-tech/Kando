@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"kando/apps/kando/cloud"
-	"kando/apps/kando/everyapi"
+	"kando/apps/kando/kandocloud"
 	"kando/apps/kando/phonesync"
 	"kando/apps/kando/relayhost"
 	"kando/apps/kando/settings"
@@ -80,8 +80,8 @@ func TestScreenshotsPhoneSync(t *testing.T) {
 		a.phone.relay, a.phone.relayOK = true, true
 		shotHostChecked(a, false)
 	})
-	// 看懂托管 under the switch while the account has no Kando Plus: it cannot be turned on, and 订阅… opens EveryAPI's page.
-	shootSettingsPressed(t, f, settings.SectionPhone, "settings-phone-relay-hosted-noplus", shown, models, turbo, []string{"scroll-to:id:settings-phone-relay", "exists:id:settings-phone-relay-hosted-subscribe"}, func(a *app) {
+	// 看懂托管 under the switch while the account has no Kando Plus: it cannot be turned on; while Kando Cloud does not offer it yet (phoneHostOffered) the row says so, and once it does, 订阅… opens Settings › 会员.
+	shootSettingsPressed(t, f, settings.SectionPhone, "settings-phone-relay-hosted-noplus", shown, models, turbo, []string{"scroll-to:id:settings-phone-relay", "exists:id:settings-phone-relay-hosted-row"}, func(a *app) {
 		shotPhoneSync(a)
 		a.cloud.storage = cloud.KindR2
 		a.cloud.r2Endpoint, a.cloud.r2Bucket = "https://0123456789abcdef.r2.cloudflarestorage.com", "kando-films"
@@ -89,7 +89,7 @@ func TestScreenshotsPhoneSync(t *testing.T) {
 		a.phone.relay, a.phone.relayOK = true, true
 		shotHostChecked(a, false)
 	})
-	// With Kando Plus, 看懂托管 on: the relay goes through the hosted storage, 1.2 GB of whose 50 GB the account uses, and its last turn went through; the storage of 账号与上传 is not shown.
+	// With Kando Plus, 看懂托管 on: once Kando Cloud offers it, the relay goes through the hosted storage, 1.2 GB of whose 50 GB the account uses, and its last turn went through, the storage of 账号与上传 not shown; until then the row says it is not available yet and the relay stays in the storage of 账号与上传.
 	shootSettingsPressed(t, f, settings.SectionPhone, "settings-phone-relay-hosted", shown, models, turbo, []string{"scroll-to:id:settings-phone-relay", "exists:id:settings-phone-relay-hosted"}, func(a *app) {
 		shotPhoneSync(a)
 		a.phone.relay, a.phone.relayOK = true, true
@@ -117,14 +117,14 @@ func TestScreenshotsPhoneSync(t *testing.T) {
 	})
 }
 
-// shotHostChecked has the 手机同步 page show 看懂托管 as EveryAPI answered the page's check: with Kando Plus and 50 GB of hosted storage, 1.2 GB of it used, or without Plus. The page does not check again, so the scene asks nothing of the network.
+// shotHostChecked has the 手机同步 page show 看懂托管 as Kando Cloud answered the page's check for a Kando account: with Kando Plus and 50 GB of hosted storage, 1.2 GB of it used, or without Plus. While Kando Cloud does not offer Kando Hosted yet (phoneHostOffered) the row says so either way. The page does not check again, so the scene asks nothing of the network.
 func shotHostChecked(a *app, plus bool) {
 	a.phone.host.shown = true
-	a.plus.known, a.plus.err, a.plus.with = true, nil, a.plusCred()
-	a.plus.plus = everyapi.Plus{}
+	answer := kandocloud.Plus{}
 	if plus {
-		a.plus.plus = everyapi.Plus{Active: true, PlanName: "Kando Plus", Relay: everyapi.Usage{QuotaBytes: 50 << 30, UsedBytes: 1200 << 20}}
+		answer = kandocloud.Plus{Active: true, PlanName: "Kando Plus", Hosted: kandocloud.Usage{QuotaBytes: 50 << 30, UsedBytes: 1200 << 20}}
 	}
+	plusTestKnown(a, answer)
 }
 
 // shotPhoneLinked shows Phone Sync running with an iPhone 15 seen two minutes ago and an iPad Air, read-only, seen yesterday, and the open library's ledger as phones were told it: where the iPhone left the film whose video is at video ten minutes ago (none for ""), with the player resuming it there, a word, two saved lines, a translation the iPhone and this computer both changed and a note of a word the iPad and this computer both changed, as conflicts; and what the phones did lately.

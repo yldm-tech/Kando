@@ -12,22 +12,22 @@ import (
 	psync "kando/packages/sync"
 )
 
-// Bucket is the hosted bucket as Phone Sync's relay uses it (phonesync.Bucket): every key goes under the account's folder (Credentials.Prefix), which the keys it lists leave out, and every request and link is signed with the newest key EveryAPI gave, asked for when there is none and again once half its life is spent. It asks nothing until it is first used, so building it does not talk to the network. It is safe for concurrent use.
+// Bucket is the hosted bucket as Phone Sync's relay uses it (phonesync.Bucket): every key goes under the account's folder (Credentials.Prefix), which the keys it lists leave out, and every request and link is signed with the newest key Kando Cloud gave, asked for when there is none and again once half its life is spent. It asks nothing until it is first used, so building it does not talk to the network. It is safe for concurrent use.
 type Bucket struct {
 	client *Client
 	now    func() time.Time
 	told   func(State)
 
-	// asking is held while a key is asked for, so one request goes to EveryAPI at a time; waiting for it gives up with the caller's context. mu guards the fields below it and is never held while EveryAPI is asked, so a link signed with the key held does not wait for a request under way.
+	// asking is held while a key is asked for, so one request goes to Kando Cloud at a time; waiting for it gives up with the caller's context. mu guards the fields below it and is never held while Kando Cloud is asked, so a link signed with the key held does not wait for a request under way.
 	asking chan struct{}
 	mu     gosync.Mutex
 	cur    *session
-	// failed is when the last request for a key failed, failure why, zero once one went through: EveryAPI is not asked again before retryAfter, so a store or a request that hangs is not asked again by every operation of a turn.
+	// failed is when the last request for a key failed, failure why, zero once one went through: Kando Cloud is not asked again before retryAfter, so a store or a request that hangs is not asked again by every operation of a turn.
 	failed  time.Time
 	failure error
 }
 
-// State is what the last request for a key found, told to the app (NewBucket's told): the account's quota and use, whether it may write, and why the request failed, nil when it went through. Full is the storage full, as EveryAPI said it or as the key's numbers say.
+// State is what the last request for a key found, told to the app (NewBucket's told): the account's quota and use, whether it may write, and why the request failed, nil when it went through. Full is the storage full, as Kando Cloud said it or as the key's numbers say.
 type State struct {
 	Quota, Used int64
 	Writes      bool
@@ -35,7 +35,7 @@ type State struct {
 	Err         error
 }
 
-// session is a key EveryAPI gave, with the bucket it opens.
+// session is a key Kando Cloud gave, with the bucket it opens.
 type session struct {
 	creds   Credentials
 	prefix  string
@@ -43,7 +43,7 @@ type session struct {
 	fetched time.Time
 }
 
-// ErrWritesStopped is the error of a write while EveryAPI does not let the account write (write_allowed false): its Kando Plus ended and the grace after it too. What is there stays, and is read.
+// ErrWritesStopped is the error of a write while Kando Cloud does not let the account write (write_allowed false): its Kando Plus ended and the grace after it too. What is there stays, and is read.
 var ErrWritesStopped = errors.New("the hosted relay takes no more writes")
 
 // renewBefore is how long before it lapses a key is renewed at the latest, however short it is.
@@ -57,7 +57,7 @@ func NewBucket(client *Client, now func() time.Time, told func(State)) *Bucket {
 	return &Bucket{client: client, now: now, told: told, asking: make(chan struct{}, 1)}
 }
 
-// retryAfter is how long after a request for a key failed EveryAPI is not asked again: the key held signs meanwhile while it is good, and without one the failure is answered again.
+// retryAfter is how long after a request for a key failed Kando Cloud is not asked again: the key held signs meanwhile while it is good, and without one the failure is answered again.
 const retryAfter = 30 * time.Second
 
 // fresh reports whether s needs no renewal at now: less than half its life is spent and it is more than renewBefore from lapsing.
@@ -77,7 +77,7 @@ func (b *Bucket) held(now time.Time) *session {
 	return nil
 }
 
-// session is the key to sign with now: the one held while it is fresh, else a new one. A new one that cannot be had leaves the one held in use while it is good, but not once EveryAPI said the account has no Plus.
+// session is the key to sign with now: the one held while it is fresh, else a new one. A new one that cannot be had leaves the one held in use while it is good, but not once Kando Cloud said the account has no Plus.
 func (b *Bucket) session(ctx context.Context) (*session, error) {
 	if s := b.held(b.now()); s != nil {
 		return s, nil
@@ -111,7 +111,7 @@ func (b *Bucket) session(ctx context.Context) (*session, error) {
 		}
 	}
 	if ctx.Err() != nil {
-		// The caller gave up: that says nothing of EveryAPI.
+		// The caller gave up: that says nothing of Kando Cloud.
 		return b.fallback(cur, now, err)
 	}
 	b.mu.Lock()
@@ -126,7 +126,7 @@ func (b *Bucket) session(ctx context.Context) (*session, error) {
 	return b.fallback(cur, now, err)
 }
 
-// fallback is the key held, cur, when a new one could not be had for err: while it is good for a minute more, unless EveryAPI said the account has no Plus.
+// fallback is the key held, cur, when a new one could not be had for err: while it is good for a minute more, unless Kando Cloud said the account has no Plus.
 func (b *Bucket) fallback(cur *session, now time.Time, err error) (*session, error) {
 	if cur != nil && now.Before(cur.creds.ExpiresAt.Add(-time.Minute)) && !errors.Is(err, ErrPlusRequired) {
 		return cur, nil
@@ -134,7 +134,7 @@ func (b *Bucket) fallback(cur *session, now time.Time, err error) (*session, err
 	return nil, err
 }
 
-// signer is the key a link is signed with: the one held while it is more than renewBefore from lapsing, without asking EveryAPI to renew it, so signing a link, as a pairing code does on the UI thread, waits for no request; else session. The relay renews a key past half its life through LinksUntil, which it asks before it signs a grant or a film's links.
+// signer is the key a link is signed with: the one held while it is more than renewBefore from lapsing, without asking Kando Cloud to renew it, so signing a link, as a pairing code does on the UI thread, waits for no request; else session. The relay renews a key past half its life through LinksUntil, which it asks before it signs a grant or a film's links.
 func (b *Bucket) signer(ctx context.Context) (*session, error) {
 	now := b.now()
 	b.mu.Lock()
@@ -165,7 +165,7 @@ func open(creds Credentials, now time.Time) (*session, error) {
 	return &session{creds: creds, prefix: prefix, bucket: phonesync.RelayBucket(opened), fetched: now}, nil
 }
 
-// writable is the key to write with: none while EveryAPI does not let the account write.
+// writable is the key to write with: none while Kando Cloud does not let the account write.
 func (b *Bucket) writable(ctx context.Context) (*session, error) {
 	s, err := b.session(ctx)
 	if err != nil {
@@ -225,7 +225,7 @@ func (b *Bucket) List(ctx context.Context, prefix string) ([]psync.RelayObject, 
 	return objects, nil
 }
 
-// Delete removes the object at key. It goes through while writes are stopped too, as it only frees room, when EveryAPI's key lets it.
+// Delete removes the object at key. It goes through while writes are stopped too, as it only frees room, when Kando Cloud's key lets it.
 func (b *Bucket) Delete(ctx context.Context, key string) error {
 	s, err := b.session(ctx)
 	if err != nil {

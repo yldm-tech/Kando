@@ -22,6 +22,7 @@ import (
 	"kando/apps/kando/feedback"
 	"kando/apps/kando/films"
 	"kando/apps/kando/jobfailure"
+	"kando/apps/kando/kandocloud"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/settings"
@@ -212,7 +213,7 @@ func pipelineTranslator(a *app) media.ChatTranslator {
 	return tools.Translator
 }
 
-// TestEveryAPISignInAndOut checks the sign-in: while the everyapi program's sign-in pays, Settings › AI 服务 shows that account alone and Settings › 会员 offers 改为在看懂内登录, which asks first; 继续 opens EveryAPI's page in the browser, the sign-in is kept in the secure store, not settings.json, and EveryAPI then translates with the account's key; the page shows the account's name and balance. A key typed comes before the sign-in, and clearing it brings the sign-in back. 退出 signs out at EveryAPI and in the store, and EveryAPI falls back to the everyapi program's sign-in.
+// TestEveryAPISignInAndOut checks the sign-in: while the everyapi program's sign-in pays, Settings › AI 服务 shows that account with 改为在看懂内登录, which asks first; 继续 opens EveryAPI's page in the browser, the sign-in is kept in the secure store, not settings.json, and EveryAPI then translates with the account's key; the page shows the account's name and balance. A key typed comes before the sign-in, and clearing it brings the sign-in back. 退出 signs out at EveryAPI and in the store, and EveryAPI falls back to the everyapi program's sign-in.
 func TestEveryAPISignInAndOut(t *testing.T) {
 	f := newFakeEveryAPI(t)
 	vault := &memoryVault{items: map[string]string{}}
@@ -223,13 +224,12 @@ func TestEveryAPISignInAndOut(t *testing.T) {
 	if !page.Exists("id:settings-everyapi-key") || page.Exists("id:settings-everyapi-signin") || page.Exists("id:settings-everyapi-get") {
 		t.Fatalf("signed out with the program: %q", page.Texts())
 	}
-	page = settingsOpenAt(a, tt, settings.SectionPlus)
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	if a.everyapi.signingIn || !hasText(page, msgs.PlusSwitchCLIMessage()) {
+	if a.everyapi.signingIn || !hasText(page, msgs.EveryAPISwitchCLIMessage()) {
 		t.Fatalf("改为在看懂内登录 signed in before asking: %q", page.Texts())
 	}
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	waitUntil(t, tt, a, updates, func() bool { return a.everyapi.signedIn && a.everyapi.haveSummary })
 	page = settingsOpenAt(a, tt, settings.SectionAI)
 	tr := pipelineTranslator(a)
@@ -465,8 +465,7 @@ func TestEveryAPIOfflineSendsNothing(t *testing.T) {
 	browseTo(t)
 	a, tt, updates := everyapiTestApp(t, f, vault, "")
 	everyapiSignedInWith(a, f.signIn())
-	// Signing in asks for Kando Plus and for what the account has; both land before the count is taken, so neither is counted as sent offline.
-	plusSettle(t, a, updates)
+	// Signing in asks what the account has; that lands before the count is taken, so it is not counted as sent offline.
 	timeout := time.After(10 * time.Second)
 	for a.everyapi.summaryLoading {
 		select {
@@ -535,7 +534,7 @@ func everyapiRefusedJob(reason string) core.Job {
 	return core.Job{ID: "job-" + reason, Source: "https://example.com/v", Stage: core.StageFailed, Err: &media.StageError{Stage: media.StageTranslate, Err: errors.New("translation API returned 403 Forbidden: " + body)}}
 }
 
-// TestEveryAPIPlanExhaustedOffersMembership checks that the card of a job EveryAPI refused because the plan's allowance is spent says so and offers 查看会员, which opens Settings › 会员, and 重试, once the settings window has that section; before it has, and for another service's job, the card offers neither 查看会员 nor 充值.
+// TestEveryAPIPlanExhaustedOffersMembership checks that the card of a job refused because the plan's allowance is spent says so and offers 查看会员, which opens Settings › 会员, and 重试, while Kando Cloud's last answer says the Kando account's Kando Plus allowance is spent too, and once the settings window has that section; before it has, without that answer, and for another service's job, the card offers neither 查看会员 nor 充值.
 func TestEveryAPIPlanExhaustedOffersMembership(t *testing.T) {
 	f := newFakeEveryAPI(t)
 	a, _, _ := everyapiTestApp(t, f, &memoryVault{items: map[string]string{}}, "")
@@ -544,9 +543,22 @@ func TestEveryAPIPlanExhaustedOffersMembership(t *testing.T) {
 	film := films.Film{JobID: plan.ID}
 	saved := everyapiPlusShown
 	t.Cleanup(func() { everyapiPlusShown = saved })
+	everyapiPlusShown = func() bool { return true }
+	offersPlus := func() bool {
+		r, ok := a.FailureRemedy(film)
+		return ok && slices.ContainsFunc(r.Actions, func(act films.RemedyAction) bool { return act.ID == remedyPlus || act.ID == remedyTopUp })
+	}
+	if offersPlus() {
+		t.Fatal("offered 会员 without an answer about Kando Plus")
+	}
+	plusTestKnown(a, kandocloud.Plus{Active: true, Allowance: kandocloud.Allowance{TotalUSD: 5, UsedUSD: 2}})
+	if offersPlus() {
+		t.Fatal("offered 会员 with Kando Plus's allowance left")
+	}
+	plusTestKnown(a, kandocloud.Plus{Active: true, Allowance: kandocloud.Allowance{TotalUSD: 5, UsedUSD: 5}})
 	everyapiPlusShown = func() bool { return false }
-	if r, ok := a.FailureRemedy(film); ok && slices.ContainsFunc(r.Actions, func(act films.RemedyAction) bool { return act.ID == remedyPlus || act.ID == remedyTopUp }) {
-		t.Fatalf("without 会员: %+v", r)
+	if offersPlus() {
+		t.Fatal("offered 会员 before the settings window has it")
 	}
 	everyapiPlusShown = func() bool { return true }
 	m := testlocale.Messages()
@@ -722,9 +734,9 @@ func TestEveryAPISignInAgainIsCheckedAgain(t *testing.T) {
 func keyModeApp(t *testing.T, f *fakeEveryAPI, vault *memoryVault, cli, key string) (*app, *nsgotest.App, chan func()) {
 	t.Helper()
 	a, tt, updates := everyapiTestApp(t, f, vault, cli)
-	service := plusServiceAPI
-	plusServiceAPI = f.URL
-	t.Cleanup(func() { plusServiceAPI = service })
+	service := everyapiServiceAPI
+	everyapiServiceAPI = f.URL
+	t.Cleanup(func() { everyapiServiceAPI = service })
 	if key != "" {
 		f.mu.Lock()
 		f.keys[key] = true
@@ -735,7 +747,7 @@ func keyModeApp(t *testing.T, f *fakeEveryAPI, vault *memoryVault, cli, key stri
 	return a, tt, updates
 }
 
-// The four things that pay for EveryAPI: Kando's own sign-in, which the AI page signs in and out with; an API Key typed, whose account the AI page shows by its balance alone, with 会员 offering 改为在看懂内登录; the same key from the environment, which Kando cannot forget, so 会员 offers nothing; and the everyapi program's sign-in, which 会员 offers to replace too.
+// The four things that pay for EveryAPI: Kando's own sign-in, which the AI page signs in and out with; an API Key typed, whose account the AI page shows by its balance alone, with 改为在看懂内登录; the same key from the environment, which Kando cannot forget, so nothing is offered; and the everyapi program's sign-in, which is offered to be replaced too.
 func TestEveryAPIKeyModes(t *testing.T) {
 	const key = "sk-pasted-0123456789abcdef"
 	msgs := testlocale.Messages()
@@ -760,15 +772,15 @@ func TestEveryAPIKeyModes(t *testing.T) {
 	if !hasText(page, msgs.EveryAPIAccountLine("Mika", "$12.40")) || page.Exists("id:settings-everyapi-signin") || page.Exists("id:settings-everyapi-signout") || !page.Exists("id:settings-everyapi-topup") {
 		t.Fatalf("a key on the AI page: %q", page.Texts())
 	}
-	page = settingsOpenAt(a, tt, settings.SectionPlus)
-	if !page.Exists("id:settings-plus-switch") || !hasText(page, msgs.PlusUsingKeyBalance("$12.40")) {
-		t.Fatalf("a key on 会员: %q", page.Texts())
+	page = settingsOpenAt(a, tt, settings.SectionAI)
+	if !page.Exists("id:settings-everyapi-switch") || !hasText(page, msgs.EveryAPIAccountLine("Mika", "$12.40")) {
+		t.Fatalf("a key offered to be replaced: %q", page.Texts())
 	}
 
 	// The same key from the environment: shown, never offered to be replaced.
 	t.Setenv("EVERYAPI_API_KEY", key)
 	refresh(tt, a)
-	if a.everyapiKeyMode() != settings.KeyModeEnv || page.Exists("id:settings-plus-switch") || !hasText(page, msgs.PlusUsingEnvBalance("$12.40")) {
+	if a.everyapiKeyMode() != settings.KeyModeEnv || page.Exists("id:settings-everyapi-switch") || !hasText(page, msgs.EveryAPIAccountLine("Mika", "$12.40")) {
 		t.Fatalf("a key from the environment: mode %v, %q", a.everyapiKeyMode(), page.Texts())
 	}
 	a.everyapiSwitchToSignIn()
@@ -779,8 +791,8 @@ func TestEveryAPIKeyModes(t *testing.T) {
 	// The everyapi program's sign-in, without a key.
 	f2 := newFakeEveryAPI(t)
 	b, btt, _ := keyModeApp(t, f2, &memoryVault{items: map[string]string{}}, "/opt/bin/everyapi", "")
-	bpage := settingsOpenAt(b, btt, settings.SectionPlus)
-	if b.everyapiKeyMode() != settings.KeyModeCLI || !bpage.Exists("id:settings-plus-switch") || !hasText(bpage, msgs.PlusUsingCLI()) {
+	bpage := settingsOpenAt(b, btt, settings.SectionAI)
+	if b.everyapiKeyMode() != settings.KeyModeCLI || !bpage.Exists("id:settings-everyapi-switch") || !hasText(bpage, msgs.EveryAPIUsingCLI()) {
 		t.Fatalf("the everyapi program: mode %v, %q", b.everyapiKeyMode(), bpage.Texts())
 	}
 	bpage = settingsOpenAt(b, btt, settings.SectionAI)
@@ -797,13 +809,13 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 	browseTo(t)
 	a, tt, updates := keyModeApp(t, f, &memoryVault{items: map[string]string{}}, "", key)
 	a.prefs.llmServices = map[string]savedLLMService{everyapiPreset: {BaseURL: media.EveryAPIBaseURL, Model: media.EveryAPIModel, APIKey: "sk-older-0123456789abcdef"}}
-	page := settingsOpenAt(a, tt, settings.SectionPlus)
-	page.Press("id:settings-plus-switch")
+	page := settingsOpenAt(a, tt, settings.SectionAI)
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	if !page.Exists("id:settings-plus-switch-confirm") || !hasText(page, msgs.PlusSwitchKeyMessage()) || a.everyapi.signingIn || !a.modalOpen() {
+	if !page.Exists("id:settings-everyapi-switch-confirm") || !hasText(page, msgs.EveryAPISwitchKeyMessage()) || a.everyapi.signingIn || !a.modalOpen() {
 		t.Fatalf("asking: modal %v, %q", a.modalOpen(), page.Texts())
 	}
-	page.Press("id:settings-plus-switch-cancel")
+	page.Press("id:settings-everyapi-switch-cancel")
 	refresh(tt, a)
 	if a.everyapi.switchAsking || a.everyapi.signingIn || pipelineTranslator(a).APIKey != key || a.modalOpen() {
 		t.Fatalf("取消 changed something: asking %v, signing in %v, key %q, modal %v", a.everyapi.switchAsking, a.everyapi.signingIn, pipelineTranslator(a).APIKey, a.modalOpen())
@@ -816,14 +828,14 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 	}
 
 	// Leaving the page while it asks closes the question and gives back the modal flag; the page opens again without it.
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
 	apply(tt, a, func() { a.prefs.open = false })
 	if a.everyapi.switchAsking || a.modalOpen() {
 		t.Fatalf("the page closed while asking: asking %v, modal %v", a.everyapi.switchAsking, a.modalOpen())
 	}
-	page = settingsOpenAt(a, tt, settings.SectionPlus)
-	if page.Exists("id:settings-plus-switch-confirm") || !page.Exists("id:settings-plus-switch") {
+	page = settingsOpenAt(a, tt, settings.SectionAI)
+	if page.Exists("id:settings-everyapi-switch-confirm") || !page.Exists("id:settings-everyapi-switch") {
 		t.Fatalf("reopened after closing while asking: %q", page.Texts())
 	}
 
@@ -833,9 +845,9 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 		<-ctx.Done()
 		return everyapi.Tokens{}, ctx.Err()
 	}
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	refresh(tt, a)
 	if !a.everyapi.signingIn || !a.everyapi.switchPending || !page.Exists("id:settings-everyapi-cancel") {
 		t.Fatalf("signing in: signing in %v, pending %v, %q", a.everyapi.signingIn, a.everyapi.switchPending, page.Texts())
@@ -843,44 +855,44 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 	page.Press("id:settings-everyapi-cancel")
 	refresh(tt, a)
 	keptBoth("stopped with 取消")
-	if a.everyapi.signingIn || a.everyapi.switchFailed || !page.Exists("id:settings-plus-switch") || page.Exists("id:settings-everyapi-signin") {
+	if a.everyapi.signingIn || a.everyapi.switchFailed || !page.Exists("id:settings-everyapi-switch") || page.Exists("id:settings-everyapi-signin") {
 		t.Fatalf("after 取消: signing in %v, failed %v, %q", a.everyapi.signingIn, a.everyapi.switchFailed, page.Texts())
 	}
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	refresh(tt, a)
 	apply(tt, a, func() { a.privacySetOffline(true) })
 	waitUntil(t, tt, a, updates, func() bool { return !a.everyapi.signingIn })
 	keptBoth("stopped by offline mode")
-	if a.everyapi.switchFailed || page.Exists("id:settings-plus-switch") {
+	if a.everyapi.switchFailed || page.Exists("id:settings-everyapi-switch") {
 		t.Fatalf("offline: failed %v, %q", a.everyapi.switchFailed, page.Texts())
 	}
 	apply(tt, a, func() { a.privacySetOffline(false) })
 
-	// A sign-in that fails keeps both keys, and the page stays on Kando's own sign-in, saying why, until it closes; it opens again on the key.
+	// A sign-in that fails keeps both keys, and the AI page stays on Kando's own sign-in, saying why, until it closes; it opens again on the key.
 	everyapiLogin = func(context.Context, everyapi.Config, everyapi.Browser) (everyapi.Tokens, error) {
 		return everyapi.Tokens{}, everyapi.ErrDenied
 	}
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	waitUntil(t, tt, a, updates, func() bool { return !a.everyapi.signingIn })
 	everyapiLogin = saved
 	keptBoth("a failed sign-in")
 	refresh(tt, a)
-	if !a.everyapi.switchFailed || !page.Exists("id:settings-everyapi-signin") || !page.Exists("id:settings-plus-switch") {
+	if !a.everyapi.switchFailed || !page.Exists("id:settings-everyapi-signin") || page.Exists("id:settings-everyapi-key") {
 		t.Fatalf("after a failed sign-in: failed %v, %q", a.everyapi.switchFailed, page.Texts())
 	}
 	apply(tt, a, func() { a.prefs.open = false })
-	page = settingsOpenAt(a, tt, settings.SectionPlus)
-	if a.everyapi.switchFailed || page.Exists("id:settings-everyapi-signin") || !page.Exists("id:settings-plus-switch") || !hasText(page, msgs.PlusUsingKeyBalance("$12.40")) {
+	page = settingsOpenAt(a, tt, settings.SectionAI)
+	if a.everyapi.switchFailed || page.Exists("id:settings-everyapi-signin") || !page.Exists("id:settings-everyapi-switch") || !hasText(page, msgs.EveryAPIAccountLine("Mika", "$12.40")) {
 		t.Fatalf("reopened after a failed sign-in: failed %v, %q", a.everyapi.switchFailed, page.Texts())
 	}
 
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	waitUntil(t, tt, a, updates, func() bool { return a.everyapi.signedIn })
 	tr := pipelineTranslator(a)
 	if tr.APIKey != "" || tr.CredentialSource != media.CredentialLogin || *a.LLMKey() != "" || a.prefs.llmServices[everyapiPreset].APIKey != "" || a.prefs.llmServices[everyapiPreset].Model != media.EveryAPIModel {
@@ -901,11 +913,11 @@ func TestEveryAPISwitchRefused(t *testing.T) {
 	const key = "sk-pasted-0123456789abcdef"
 	f := newFakeEveryAPI(t)
 	a, tt, _ := keyModeApp(t, f, &memoryVault{items: map[string]string{}}, "", key)
-	page := settingsOpenAt(a, tt, settings.SectionPlus)
+	page := settingsOpenAt(a, tt, settings.SectionAI)
 	refuses := func(t *testing.T, what string) {
 		t.Helper()
 		refresh(tt, a)
-		if page.Exists("id:settings-plus-switch") {
+		if page.Exists("id:settings-everyapi-switch") {
 			t.Fatalf("%s: offered, %q", what, page.Texts())
 		}
 		a.everyapiSwitchToSignIn()
@@ -918,10 +930,10 @@ func TestEveryAPISwitchRefused(t *testing.T) {
 	refuses(t, "offline")
 	apply(tt, a, func() { a.privacySetOffline(false) })
 
-	page.Press("id:settings-plus-switch")
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
 	apply(tt, a, func() { a.privacySetOffline(true) })
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	refresh(tt, a)
 	if a.everyapi.signingIn || a.everyapi.switchAsking || a.modalOpen() || pipelineTranslator(a).APIKey != key {
 		t.Fatalf("继续 offline: signing in %v, asking %v, modal %v, key %q", a.everyapi.signingIn, a.everyapi.switchAsking, a.modalOpen(), pipelineTranslator(a).APIKey)
@@ -938,7 +950,7 @@ func TestEveryAPISwitchRefused(t *testing.T) {
 		})
 	}
 	refresh(tt, a)
-	if !page.Exists("id:settings-plus-switch") {
+	if !page.Exists("id:settings-everyapi-switch") {
 		t.Fatalf("without the environment's key: %q", page.Texts())
 	}
 }
@@ -959,15 +971,15 @@ func TestEveryAPISwitchWhileSignedIn(t *testing.T) {
 	f.mu.Unlock()
 	*a.LLMKey() = key
 	a.ApplyLLM()
-	page := settingsOpenAt(a, tt, settings.SectionPlus)
-	page.Press("id:settings-plus-switch")
+	page := settingsOpenAt(a, tt, settings.SectionAI)
+	page.Press("id:settings-everyapi-switch")
 	refresh(tt, a)
-	if !hasText(page, msgs.PlusSwitchSignedInMessage()) {
+	if !hasText(page, msgs.EveryAPISwitchSignedInMessage()) {
 		t.Fatalf("asking: %q", page.Texts())
 	}
-	page.Press("id:settings-plus-switch-ok")
+	page.Press("id:settings-everyapi-switch-ok")
 	refresh(tt, a)
-	if a.everyapi.signingIn || pipelineTranslator(a).APIKey != "" || pipelineTranslator(a).CredentialSource != media.CredentialLogin || page.Exists("id:settings-plus-switch") {
+	if a.everyapi.signingIn || pipelineTranslator(a).APIKey != "" || pipelineTranslator(a).CredentialSource != media.CredentialLogin || page.Exists("id:settings-everyapi-switch") {
 		t.Fatalf("switched: signing in %v, translator %+v, %q", a.everyapi.signingIn, pipelineTranslator(a), page.Texts())
 	}
 }

@@ -159,6 +159,7 @@ type savedSettings struct {
 	savedSpeech         // settings_speech.go
 	savedLLM            // settings_ai.go
 	savedEveryAPI       // state_everyapi.go
+	savedKandoAccount   // state_kandoaccount.go
 	savedTranslate      // state_settings.go
 	savedShortcuts      // keys_preset.go
 	savedCloud          // state_cloud.go
@@ -194,6 +195,7 @@ func (s *savedSettings) clean() {
 	s.savedSpeech.clean()
 	s.savedLLM.clean()
 	s.savedEveryAPI.clean()
+	s.savedKandoAccount.clean()
 	s.savedTranslate.clean()
 	s.savedShortcuts.clean()
 	s.savedCloud.clean()

@@ -8028,11 +8028,14 @@ settingsPhoneRelayHostedFull:
   message: "Hosted storage is full, so only subtitles sync"
   description: "Status of the storage relay through Kando Hosted when the account's hosted storage is full: videos are no longer uploaded, only subtitles and posters."
 settingsPhoneRelayHostedSignIn:
-  message: "Sign in to EveryAPI in AI Service first"
-  description: "Status of the storage relay through Kando Hosted when Kando has no EveryAPI key, or EveryAPI refuses it. AI Service is a settings page."
+  message: "Sign in to your Kando account in Membership first"
+  description: "Status of the storage relay through Kando Hosted when Kando holds no Kando account, or Kando Cloud refuses its sign-in. Membership is a settings page."
 settingsPhoneRelayHostedUnavailable:
   message: "Kando Hosted is unavailable right now"
-  description: "Status of the storage relay through Kando Hosted when EveryAPI turned the hosted relay off or it does not answer as expected."
+  description: "Status of the storage relay through Kando Hosted when Kando Cloud turned the hosted storage off or it does not answer as expected."
+settingsPhoneRelayHostedNotYet:
+  message: "Not available yet"
+  description: "Subtitle of the Kando Hosted row while Kando Cloud does not offer the hosted storage yet, so the switch cannot be turned on, with or without Kando Plus."
 settingsPhoneRelayStatus:
   message: "Status"
   description: "Row title on the Phone Sync settings page for whether the storage relay works."
@@ -10342,88 +10345,129 @@ mediaSourceNoHTTP:
   description: "Why making the subtitles of a film indexed from a media source failed: the ffmpeg in use was built without its http protocol."
 settingsSectionPlus:
   message: "Membership"
-  description: "Title of the Membership settings section, in the settings sidebar and over its page: the EveryAPI account and its Kando Plus plan."
+  description: "Title of the Membership settings section, in the settings sidebar and over its page: the Kando account and its Kando Plus plan."
 settingsKeywordsPlus:
-  message: "Kando Plus plan subscription EveryAPI account balance top up AI allowance hosted storage relay price"
+  message: "Kando Plus plan subscription Kando account Google sign in AI allowance hosted storage relay price"
   description: "Search keywords of the Membership settings section, separated by spaces, besides its title. Not shown."
 plusName:
   message: "Kando Plus"
-  description: "Name of Kando's paid plan, sold through EveryAPI; a heading and row title in Settings › Membership and a row title on the AI Service page. Keep it as a name."
+  description: "Name of Kando's paid plan, sold by Kando Cloud, Kando's own backend; a heading and row title in Settings › Membership. Keep it as a name."
+plusKandoAccount:
+  message: "Kando Account"
+  description: "Row title of the account card in Settings › Membership: the user's Kando account, signed in with Google through Kando Cloud, Kando's own backend."
+plusSignIn:
+  message: "Sign In with Google"
+  description: "Button of the account row in Settings › Membership while signed out: opens Google's sign-in for the Kando account in the browser."
+plusCancelSignIn:
+  message: "Cancel"
+  description: "Button of the account row in Settings › Membership while the sign-in waits for the browser: stops it."
+plusSignOut:
+  message: "Sign Out"
+  description: "Button of the account row in Settings › Membership while signed in: signs out of the Kando account on this computer."
+plusSignedOutNote:
+  message: "Sign in to subscribe to Kando Plus and see your membership."
+  description: "Subtitle of the account row in Settings › Membership while signed out."
+plusSigningIn:
+  message: "Finish signing in in your browser…"
+  description: "Subtitle of the account row in Settings › Membership while the sign-in waits for the user in the browser."
+plusAccountLoading:
+  message: "Checking your sign-in…"
+  description: "Subtitle of the account row in Settings › Membership at startup, while the sign-in is read from the system's secure store."
+plusAccountNameEmail:
+  message: "{name} · {email}"
+  description: "Subtitle of the account row in Settings › Membership while signed in: the account's name and email address."
+  placeholders:
+    name: { type: "String", example: "Mika" }
+    email: { type: "String", example: "mika@example.com" }
+plusAccountSignedIn:
+  message: "Signed in"
+  description: "Subtitle of the account row in Settings › Membership while signed in and Kando Cloud has not said the name or email yet."
+plusAccountNotSaved:
+  message: "Signed in, but the sign-in couldn't be saved. You may need to sign in again after restarting Kando."
+  description: "Subtitle of the account row in Settings › Membership when a renewed sign-in could not be written to the secure store."
+plusSignInMissing:
+  message: "Your sign-in wasn't found on this computer. Sign in again."
+  description: "Subtitle of the account row in Settings › Membership when the settings say Kando is signed in but the sign-in is not in the system's secure store."
+plusSignInBrowser:
+  message: "The browser didn't open. Check your default browser and try again."
+  description: "Subtitle of the account row in Settings › Membership when no app opened the sign-in page."
+plusSignInDenied:
+  message: "Sign-in was canceled in the browser."
+  description: "Subtitle of the account row in Settings › Membership when the user declined the sign-in on the browser page."
+plusSignInTimedOut:
+  message: "Sign-in took too long. Try again."
+  description: "Subtitle of the account row in Settings › Membership when the browser did not come back within 10 minutes."
+plusSignInEnded:
+  message: "Your sign-in expired or was revoked. Sign in again."
+  description: "Subtitle of the account row in Settings › Membership after Kando Cloud stopped accepting the sign-in, which signed Kando out."
+plusSignInFailed:
+  message: "Couldn't sign in. Try again."
+  description: "Subtitle of the account row in Settings › Membership when the sign-in failed for any other reason."
+plusPay:
+  message: "Pay…"
+  description: "Button of the Kando Plus row in Settings › Membership while the next period's payment is due: opens the payment page in the browser."
+plusPayDue:
+  message: "Active · Pay before {date, date, medium} to keep it"
+  description: "Subtitle of the Kando Plus row in Settings › Membership while the next period's payment is due: the plan ends on that day unless it is paid."
+  placeholders:
+    date: { type: "DateTime" }
+plusPayDueUndated:
+  message: "Active · Payment due"
+  description: "Subtitle of the Kando Plus row in Settings › Membership while the next period's payment is due and Kando Cloud gave no end date."
+plusPastDue:
+  message: "Active · Renewal payment failed. Ends on {date, date, medium}"
+  description: "Subtitle of the Kando Plus row in Settings › Membership when paying for the next period failed and the subscription will not renew: the plan ends on that day."
+  placeholders:
+    date: { type: "DateTime" }
+plusAllowanceUsedResets:
+  message: "{used} of {total} used · Resets on {date, date, medium}"
+  description: "Subtitle of the AI allowance row: amounts in US dollars, and the day the allowance resets."
+  placeholders:
+    used: { type: "String", example: "$1.20" }
+    total: { type: "String", example: "$5.00" }
+    date: { type: "DateTime" }
+plusNotOnSale:
+  message: "Kando Plus isn't open for subscription yet."
+  description: "Footnote under the Kando Plus card while the account has no Kando Plus and nothing is on sale yet."
 plusMenu:
   message: "Membership…"
-  description: "App menu item that opens Settings › Membership, where the EveryAPI account and Kando Plus are shown."
+  description: "App menu item that opens Settings › Membership, where the Kando account and Kando Plus are shown."
 plusOffline:
-  message: "Offline mode is on, so Kando doesn't connect to EveryAPI."
-  description: "Subtitle of the account row in Settings › Membership while offline mode is on: nothing is asked of EveryAPI and nothing it said before is shown."
+  message: "Offline mode is on, so Kando doesn't connect to Kando Cloud."
+  description: "Subtitle of the account row in Settings › Membership while offline mode is on: nothing is asked of Kando Cloud, Kando's own backend, and nothing it said before is shown."
 plusOpenPrivacy:
   message: "Privacy…"
   description: "Button of the account row in Settings › Membership while offline mode is on: opens the Privacy settings page, where offline mode is turned off."
-plusUsingKey:
-  message: "Using the API Key entered in AI Service"
-  description: "Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page rather than its own sign-in. AI Service is a settings page."
-plusUsingCLI:
-  message: "Using the sign-in of the everyapi command line"
-  description: "Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in."
-plusUsingEnv:
-  message: "Using a key from an environment variable, which Kando can't change"
-  description: "Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable."
-plusUsingKeyBalance:
-  message: "Using the API Key entered in AI Service · Balance {balance}"
-  description: "Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page, once EveryAPI said what that key's account has left. AI Service is a settings page."
-  placeholders:
-    balance: { type: "String", example: "$12.40" }
-plusUsingCLIBalance:
-  message: "Using the sign-in of the everyapi command line · Balance {balance}"
-  description: "Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in, once EveryAPI said what that account has left."
-  placeholders:
-    balance: { type: "String", example: "$12.40" }
-plusUsingEnvBalance:
-  message: "Using a key from an environment variable, which Kando can't change · Balance {balance}"
-  description: "Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable, once EveryAPI said what that key's account has left."
-  placeholders:
-    balance: { type: "String", example: "$12.40" }
-plusSwitchToSignIn:
+everyAPISwitchToSignIn:
   message: "Sign In with Kando Instead"
-  description: "Button on the account row in Settings › Membership while the AI service pays with an API Key or the everyapi command line's sign-in: asks to confirm, then signs in to EveryAPI inside Kando, after which the saved API Key is removed."
-plusSwitchTitle:
+  description: "Button on the account row on the AI Service page while the AI service pays with an API Key or the everyapi command line's sign-in: asks to confirm, then signs in to EveryAPI inside Kando, after which the saved API Key is removed."
+everyAPISwitchTitle:
   message: "Sign in to EveryAPI with Kando instead?"
-  description: "Title of the dialog that confirms Sign In with Kando Instead in Settings › Membership."
-plusSwitchKeyMessage:
+  description: "Title of the dialog that confirms Sign In with Kando Instead on the AI Service page."
+everyAPISwitchKeyMessage:
   message: "Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."
   description: "Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with an API Key typed in Kando: the saved key is deleted only after the sign-in succeeds, it stays valid at EveryAPI, and each computer may hold only one key from Kando's sign-in."
-plusSwitchCLIMessage:
+everyAPISwitchCLIMessage:
   message: "Kando will translate with its own sign-in instead of the everyapi command line's. Signing in uses this computer's one EveryAPI key slot."
   description: "Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with the everyapi command-line program's sign-in: each computer may hold only one key from Kando's sign-in."
-plusSwitchSignedInMessage:
+everyAPISwitchSignedInMessage:
   message: "Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."
   description: "Body of the dialog that confirms Sign In with Kando Instead when Kando is already signed in to EveryAPI but an API Key typed in Kando comes first: the saved key is deleted now and stays valid at EveryAPI."
-plusSwitchCancel:
+everyAPISwitchCancel:
   message: "Cancel"
   description: "Button of the dialog that confirms Sign In with Kando Instead: changes nothing."
-plusSwitchContinue:
+everyAPISwitchContinue:
   message: "Continue"
   description: "Button of the dialog that confirms Sign In with Kando Instead: signs in, or, when already signed in, removes the saved API Key."
-plusKeyUsageNote:
-  message: "This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
-  description: "Footnote under the account card in Settings › Membership when the AI service pays with an API Key or the everyapi command line rather than Kando's own sign-in: requests with that key are paid from the wallet, not the plan's allowance; then what usage EveryAPI keeps on its servers for the plan."
 plusUsageNote:
-  message: "EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
-  description: "Footnote under the account card in Settings › Membership: what usage EveryAPI keeps on its servers for the plan."
-plusAIService:
-  message: "AI service"
-  description: "Row title in Settings › Membership while the AI service in use is not EveryAPI."
-plusOtherService:
-  message: "Not EveryAPI, so the Kando Plus AI allowance isn't used"
-  description: "Subtitle of the AI service row in Settings › Membership: the AI service in use is another one, and the plan's allowance only applies to EveryAPI."
-plusOpenAI:
-  message: "AI Service…"
-  description: "Button of the AI service row in Settings › Membership: opens the AI Service settings page."
+  message: "Kando Cloud records how much of the Kando Plus AI allowance and hosted storage you use."
+  description: "Footnote under the account card in Settings › Membership: what usage Kando Cloud, Kando's own backend, keeps on its servers for the plan."
 plusChecking:
   message: "Checking…"
-  description: "Subtitle of the Kando Plus row in Settings › Membership while Kando asks EveryAPI about the plan for the first time."
+  description: "Subtitle of the Kando Plus row in Settings › Membership while Kando asks Kando Cloud about the plan for the first time."
 plusCheckFailed:
   message: "Couldn't check Kando Plus"
-  description: "Subtitle of the Kando Plus row in Settings › Membership when asking EveryAPI about the plan failed and nothing is known; a Retry button follows."
+  description: "Subtitle of the Kando Plus row in Settings › Membership when asking Kando Cloud about the plan failed and nothing is known; a Retry button follows."
 plusStale:
   message: "Last updated {when}. Checking again didn't work."
   description: "Footnote under the Kando Plus card when the last ask failed and the card shows an older answer, from the time when."
@@ -10431,13 +10475,13 @@ plusStale:
     when: { type: "DateTime" }
 plusRetry:
   message: "Retry"
-  description: "Button of the Kando Plus row in Settings › Membership after asking EveryAPI failed: asks again."
+  description: "Button of the Kando Plus row in Settings › Membership after asking Kando Cloud failed: asks again."
 plusFree:
   message: "Not subscribed"
   description: "Subtitle of the Kando Plus row in Settings › Membership: the account has no Kando Plus."
 plusActive:
   message: "Active"
-  description: "Subtitle of the Kando Plus row in Settings › Membership: the account has Kando Plus and EveryAPI gave no date."
+  description: "Subtitle of the Kando Plus row in Settings › Membership: the account has Kando Plus and Kando Cloud gave no date."
 plusRenews:
   message: "Active · Renews on {date, date, medium}"
   description: "Subtitle of the Kando Plus row in Settings › Membership: the plan renews by itself on that day."
@@ -10450,36 +10494,36 @@ plusExpires:
     date: { type: "DateTime" }
 plusGrace:
   message: "Kando Plus has ended. Hosted storage is read-only until {until, date, medium} and is deleted on {deleted, date, medium}."
-  description: "Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended: what the hosted storage keeps can be read and deleted until the first day, and EveryAPI deletes it on the second."
+  description: "Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended: what the hosted storage keeps can be read and deleted until the first day, and Kando Cloud deletes it on the second."
   placeholders:
     until: { type: "DateTime" }
     deleted: { type: "DateTime" }
 plusGraceNoDelete:
   message: "Kando Plus has ended. Hosted storage is read-only until {until, date, medium}."
-  description: "Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended, when EveryAPI gave no deletion date."
+  description: "Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended, when Kando Cloud gave no deletion date."
   placeholders:
     until: { type: "DateTime" }
 plusEnded:
-  message: "Kando Plus has ended. AI is paid from your wallet, and Phone Sync uses your own storage or the local network."
+  message: "Kando Plus has ended. Phone Sync uses your own storage or the local network."
   description: "Subtitle of the Kando Plus row in Settings › Membership once the plan and its grace period ended: what Kando falls back to."
 plusPurchase:
   message: "Get Kando Plus…"
-  description: "Button of the Kando Plus row in Settings › Membership when EveryAPI gave no price: opens EveryAPI's page where the plan is bought, in the browser."
+  description: "Button of the Kando Plus row in Settings › Membership when the price can't be shown: opens the Kando account site, where the plan is subscribed to, in the browser."
 plusPurchasePrice:
   message: "{period, select, year {Get Kando Plus ({price}/year)…} other {Get Kando Plus ({price}/month)…}}"
-  description: "Button of the Kando Plus row in Settings › Membership: opens EveryAPI's page where the plan is bought, in the browser. price is the price EveryAPI shows, period how often it renews."
+  description: "Button of the Kando Plus row in Settings › Membership: opens the Kando account site, where the plan is subscribed to, in the browser. price is the price Kando Cloud gives, period how often it renews."
   placeholders:
     price: { type: "String", example: "$4.99" }
     period: { type: "String", example: "month" }
 plusPurchaseAgain:
   message: "Get Kando Plus Again…"
-  description: "Button of the Kando Plus row in Settings › Membership after the plan ended: opens EveryAPI's page where it is bought again, in the browser."
+  description: "Button of the Kando Plus row in Settings › Membership after the plan ended: opens the Kando account site, where it is subscribed to again, in the browser."
 plusManage:
   message: "Manage…"
-  description: "Button of the Kando Plus row in Settings › Membership while the plan is active: opens EveryAPI's page where it is managed or canceled, in the browser."
+  description: "Button of the Kando Plus row in Settings › Membership while the plan is active: opens the Kando account site's page where it is managed or canceled, in the browser."
 plusOpenFailed:
   message: "The browser didn't open. Go to {url}."
-  description: "Library message bar when a button of Settings › Membership could not open EveryAPI's page in the browser: its address."
+  description: "Library message bar when a button of Settings › Membership could not open the Kando account site in the browser: its address."
   placeholders:
     url: { type: "String", example: "https://app.everyapi.ai/subscriptions" }
 plusAllowance:
@@ -10491,24 +10535,14 @@ plusAllowanceUsed:
   placeholders:
     used: { type: "String", example: "$1.20" }
     total: { type: "String", example: "$5.00" }
-plusAllowanceUsedRollover:
-  message: "{used} of {total} used; {rollover} of it rolled over from last period"
-  description: "Subtitle of the AI allowance row when part of the total carried over from the previous period: amounts in US dollars."
-  placeholders:
-    used: { type: "String", example: "$1.20" }
-    total: { type: "String", example: "$7.00" }
-    rollover: { type: "String", example: "$2.00" }
-plusAllowanceUnlimited:
-  message: "No AI limit this period"
-  description: "Subtitle of the AI allowance row when the plan has no limit."
 plusAllowanceExhausted:
-  message: "This period's allowance is used up. Until it resets on {date, date, medium}, AI is paid from your wallet."
-  description: "Subtitle of the AI allowance row when the allowance is used up: requests are paid from the EveryAPI wallet until the next period."
+  message: "This period's allowance is used up. It resets on {date, date, medium}."
+  description: "Subtitle of the AI allowance row when the allowance is used up, until the day it resets."
   placeholders:
     date: { type: "DateTime" }
 plusAllowanceExhaustedUndated:
-  message: "This period's allowance is used up. Until it resets, AI is paid from your wallet."
-  description: "Subtitle of the AI allowance row when the allowance is used up and EveryAPI gave no reset date."
+  message: "This period's allowance is used up."
+  description: "Subtitle of the AI allowance row when the allowance is used up and Kando Cloud gave no reset date."
 plusRelay:
   message: "Hosted phone storage"
   description: "Row title in the Kando Plus card: the storage Kando Plus hosts for Phone Sync's relay."
@@ -10539,51 +10573,6 @@ plusPerPeriod:
   placeholders:
     amount: { type: "String", example: "$4.99" }
     period: { type: "String", example: "month" }
-plusPriceTaxIncluded:
-  message: "{price}, tax included"
-  description: "The price value of the What Kando Plus Adds card when the price EveryAPI gives includes tax."
-  placeholders:
-    price: { type: "String", example: "$4.99 a month" }
-plusLegal:
-  message: "Seller and terms"
-  description: "Row title in the What Kando Plus Adds card: who sells the plan and how it renews, with links to the terms, the commercial disclosure and the refund policy."
-plusSoldByRenewal:
-  message: "{period, select, year {Sold by {seller} · Renews every year until canceled} other {Sold by {seller} · Renews every month until canceled}}"
-  description: "Subtitle of the Seller and terms row when EveryAPI names the seller: the legal seller of the plan and how often it renews."
-  placeholders:
-    seller: { type: "String", example: "YLDM Inc." }
-    period: { type: "String", example: "month" }
-plusRenewal:
-  message: "{period, select, year {Renews every year until canceled} other {Renews every month until canceled}}"
-  description: "Part of the subtitle of the Seller and terms row: how often the plan renews."
-  placeholders:
-    period: { type: "String", example: "month" }
-plusTerms:
-  message: "Terms"
-  description: "Link button of the Seller and terms row: opens the plan's terms in the browser."
-plusTokushoho:
-  message: "Commercial Disclosure"
-  description: "Link button of the Seller and terms row: opens the disclosure Japan's Act on Specified Commercial Transactions requires, in the browser."
-plusRefund:
-  message: "Refunds"
-  description: "Link button of the Seller and terms row: opens the refund policy in the browser."
 plusFreeNote:
   message: "Everything else in Kando is free. You can also use your own API key or a model on this computer."
   description: "Footnote under the What Kando Plus Adds card: the plan is optional."
-plusAISummaryLeft:
-  message: "Active · {amount} left this period"
-  description: "Subtitle of the Kando Plus row on the AI Service page: what is left of this period's AI allowance, in US dollars."
-  placeholders:
-    amount: { type: "String", example: "$3.80" }
-plusAISummaryUnlimited:
-  message: "Active · No AI limit this period"
-  description: "Subtitle of the Kando Plus row on the AI Service page when the plan has no limit."
-plusAISummaryExhausted:
-  message: "Active · This period's allowance is used up"
-  description: "Subtitle of the Kando Plus row on the AI Service page when the allowance is used up."
-plusAISummaryFree:
-  message: "Not subscribed"
-  description: "Subtitle of the Kando Plus row on the AI Service page: the account has no Kando Plus."
-plusAIDetails:
-  message: "Details…"
-  description: "Button of the Kando Plus row on the AI Service page: opens Settings › Membership."

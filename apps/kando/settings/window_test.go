@@ -291,10 +291,13 @@ func (f *fakeApp) EveryAPICancelSignIn()            { f.call("everyapi cancel") 
 func (f *fakeApp) EveryAPISignOut()                 { f.call("everyapi sign out") }
 func (f *fakeApp) EveryAPITopUp()                   { f.call("everyapi top up") }
 func (f *fakeApp) PlusAccount() PlusAccount         { return f.plus }
-func (f *fakeApp) PlusPurchase()                    { f.call("plus purchase") }
+func (f *fakeApp) PlusSubscribe()                   { f.call("plus subscribe") }
 func (f *fakeApp) PlusManage()                      { f.call("plus manage") }
+func (f *fakeApp) PlusPay()                         { f.call("plus pay") }
 func (f *fakeApp) PlusRetry()                       { f.call("plus retry") }
-func (f *fakeApp) PlusOpenLink(link PlusLink)       { f.call(fmt.Sprintf("plus link %d", link)) }
+func (f *fakeApp) KandoSignIn()                     { f.call("kando sign in") }
+func (f *fakeApp) KandoCancelSignIn()               { f.call("kando cancel") }
+func (f *fakeApp) KandoSignOut()                    { f.call("kando sign out") }
 func (f *fakeApp) EveryAPISwitching() bool          { return f.switching }
 func (f *fakeApp) EveryAPISwitchToSignIn()          { f.call("everyapi switch"); f.switching = true }
 func (f *fakeApp) AnswerEveryAPISwitch(yes bool) {

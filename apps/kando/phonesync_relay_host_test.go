@@ -15,21 +15,20 @@ import (
 	"time"
 
 	"kando/apps/kando/feedback"
+	"kando/apps/kando/kandocloud"
+	"kando/apps/kando/kandocloud/kandocloudtest"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/relayhost"
 	"kando/apps/kando/settings"
-	"kando/packages/media"
 	psync "kando/packages/sync"
 
 	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
-// hostedKey is the EveryAPI key the fake EveryAPI takes.
-const hostedKey = "sk-hosted-0123456789abcdef"
-
-// hostedFake is EveryAPI's side of 看懂托管 in the test: its endpoints, for hostedKey, and the hosted bucket, path style, which takes only the session tokens EveryAPI gave and only keys under the account's folder "acct/". plus is the account's Kando Plus, full its storage full, refuse the error code EveryAPI answers a request for a key with, "" for none, and down the status GET /api/kando/plus fails with, 0 for none. deletes counts what was deleted from the bucket.
+// hostedFake is Kando Cloud's side of 看懂托管 in the test: a fake Kando Cloud (cloud) that also hands out keys to Kando Hosted at POST /v1/hosted/credentials, as kando-cloud's design names it, to a signed-in account, and the hosted bucket, path style, which takes only the session tokens Kando Cloud gave and only keys under the account's folder "acct/". plus is the account's Kando Plus, full its storage full, refuse the error code Kando Cloud answers a request for a key with, "" for none, and down the status GET /v1/me/plus fails with, 0 for none. deletes counts what was deleted from the bucket.
 type hostedFake struct {
-	api, s3 *httptest.Server
+	cloud *kandocloudtest.Server
+	s3    *httptest.Server
 
 	mu      gosync.Mutex
 	plus    bool
@@ -47,50 +46,52 @@ func newHostedFake(t *testing.T) *hostedFake {
 	f := &hostedFake{tokens: map[string]bool{}, objects: map[string][]byte{}}
 	f.s3 = httptest.NewServer(http.HandlerFunc(f.serveS3))
 	t.Cleanup(f.s3.Close)
-	f.api = httptest.NewServer(http.HandlerFunc(f.serveAPI))
-	t.Cleanup(f.api.Close)
+	f.cloud = kandocloudtest.New(t)
+	f.cloud.Handle("POST /v1/hosted/credentials", f.serveCredentials)
+	f.set(func() {})
 	return f
 }
 
+// set changes the fake with fn, and has GET /v1/me/plus answer as it says.
 func (f *hostedFake) set(fn func()) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	fn()
+	quota, used := f.usage()
+	plus, _ := json.Marshal(map[string]any{"active": f.plus, "plan_name": "Kando Plus", "allowance": map[string]any{"total_usd": 5, "used_usd": 0},
+		"hosted": map[string]any{"quota_bytes": quota, "used_bytes": used}, "manage_url": nil, "pay_url": nil, "subscription_status": nil})
+	down := f.down
+	f.mu.Unlock()
+	f.cloud.SetPlus(string(plus))
+	f.cloud.Fail("/v1/me/plus", down)
 }
 
-func (f *hostedFake) serveAPI(w http.ResponseWriter, r *http.Request) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if r.Header.Get("Authorization") != "Bearer "+hostedKey {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
-	quota, used := int64(50<<30), int64(1200<<20)
+// usage is the account's quota and use of Kando Hosted. Call it with mu held.
+func (f *hostedFake) usage() (quota, used int64) {
+	quota, used = 50<<30, 1200<<20
 	if f.full {
 		used = quota
 	}
-	switch r.URL.Path {
-	case "/api/kando/plus":
-		if f.down != 0 {
-			w.WriteHeader(f.down)
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"active": f.plus, "plan_name": "Kando Plus", "relay": map[string]any{"quota_bytes": quota, "used_bytes": used}})
-	case "/api/kando/relay/credentials":
-		if f.refuse != "" {
-			w.WriteHeader(http.StatusForbidden)
-			fmt.Fprintf(w, `{"error":{"code":%q,"message":"Renew at https://everyapi.ai/pricing for $4.99"}}`, f.refuse)
-			return
-		}
-		f.fetches++
-		token := fmt.Sprintf("tok-%d", f.fetches)
-		f.tokens[token] = true
-		_ = json.NewEncoder(w).Encode(map[string]any{"endpoint": f.s3.URL, "region": "auto", "bucket": "kando-hosted", "prefix": "acct/",
-			"access_key_id": "AKHOSTED", "secret_access_key": "hosted-secret", "session_token": token, "expires_at": time.Now().Add(24 * time.Hour).Unix(),
-			"quota_bytes": quota, "used_bytes": used, "write_allowed": true})
-	default:
-		w.WriteHeader(http.StatusNotFound)
+	return quota, used
+}
+
+func (f *hostedFake) serveCredentials(w http.ResponseWriter, r *http.Request) {
+	if !f.cloud.Bearer(w, r) {
+		return
 	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.refuse != "" {
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprintf(w, `{"error":{"code":%q,"message":"Subscribe at https://kando.yldm.ai/account/ for $4.99"}}`, f.refuse)
+		return
+	}
+	quota, used := f.usage()
+	f.fetches++
+	token := fmt.Sprintf("tok-%d", f.fetches)
+	f.tokens[token] = true
+	_ = json.NewEncoder(w).Encode(map[string]any{"endpoint": f.s3.URL, "region": "auto", "bucket": "kando-hosted", "prefix": "acct/",
+		"access_key_id": "AKHOSTED", "secret_access_key": "hosted-secret", "session_token": token, "expires_at": time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339),
+		"quota_bytes": quota, "used_bytes": used, "write_allowed": true})
 }
 
 func (f *hostedFake) serveS3(w http.ResponseWriter, r *http.Request) {
@@ -161,21 +162,16 @@ func ownBucket(t *testing.T, a *app) {
 	a.cloud.compatEndpoint = srv.URL
 }
 
-// hostedApp is Phone Sync's test app with EveryAPI as the AI service, its key entered, EveryAPI's own servers (plusServiceAPI) the fake's, and the storage relay's switch on. The API Kando's own sign-in is configured for is another host, which fails the test if the AI service's key reaches it.
+// hostedApp is Phone Sync's test app signed in to a Kando account at the fake Kando Cloud, which offers 看懂托管 (phoneHostOffered), with the storage relay's switch on.
 func hostedApp(t *testing.T) (*app, *nsgotest.App, chan func(), *hostedFake) {
 	t.Helper()
+	offered := phoneHostOffered
+	phoneHostOffered = true
+	t.Cleanup(func() { phoneHostOffered = offered })
 	f := newHostedFake(t)
 	a, tt, updates, _, _ := phoneSyncApp(t)
-	service := plusServiceAPI
-	plusServiceAPI = f.api.URL
-	t.Cleanup(func() { plusServiceAPI = service })
-	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		t.Errorf("the AI service's key went to the sign-in's API: %s %s", r.Method, r.URL.Path)
-		w.WriteHeader(http.StatusUnauthorized)
-	}))
-	t.Cleanup(other.Close)
-	a.everyapi.cfg.APIBase = other.URL
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey, Model: media.EveryAPIModel}}
+	a.kando.cfg = kandocloud.Config{Base: f.cloud.URL}
+	kandoTestSignIn(a, f.cloud)
 	a.phone.relay = true
 	return a, tt, updates, f
 }
@@ -237,19 +233,16 @@ func TestPhoneRelayHostedNeedsPlus(t *testing.T) {
 	if strings.Contains(joined.Grant.State, "hosted-secret") || !joined.Grant.Expires.Before(time.Now().Add(25*time.Hour)) {
 		t.Fatalf("grant state %s, expires %v", joined.Grant.State, joined.Grant.Expires)
 	}
-	// Another EveryAPI key in AI 服务: once the settings settle, the relay starts again and asks with it.
+	// Signed in to another Kando account: once the settings settle, the relay starts again and asks with it.
 	running = a.phone.server
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey + "2", Model: media.EveryAPIModel}}
+	first := a.kando.cred
+	kandoTestSignIn(a, f.cloud)
 	refresh(tt, a)
 	tt.Advance(phoneRelayRestartAfter)
-	waitUntil(t, tt, a, updates, func() bool { return a.phone.server != nil && a.phone.server != running })
-	if a.phone.host.cred.key != hostedKey+"2" {
-		t.Fatal("the relay did not take up the new key")
+	waitUntil(t, tt, a, updates, func() bool { return a.phone.server != nil && a.phone.server != running && a.phone.relayOK })
+	if a.phone.host.cred != a.kando.cred || a.phone.host.cred == first {
+		t.Fatal("the relay did not take up the new account")
 	}
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey, Model: media.EveryAPIModel}}
-	refresh(tt, a)
-	tt.Advance(phoneRelayRestartAfter)
-	waitUntil(t, tt, a, updates, func() bool { return a.phone.host.cred.key == hostedKey && a.phone.relayOK })
 	// Off again, the relay goes back to the storage of 账号与上传, of which none is set up.
 	running = a.phone.server
 	tt.Press("settings-phone-relay-hosted")
@@ -273,7 +266,7 @@ func TestPhoneRelayHostedFullSyncsSubtitlesOnly(t *testing.T) {
 	if !tt.Exists("id:settings-phone-relay-status >> text:" + m.SettingsPhoneRelayHostedFull()) {
 		t.Fatalf("texts %q", tt.Texts())
 	}
-	// Room again, as EveryAPI says with the next key: the videos go up again.
+	// Room again, as Kando Cloud says with the next key: the videos go up again.
 	a.phoneHostTold(a.phone.gen)(relayhost.State{Quota: 50 << 30, Used: 1 << 30, Writes: true})
 	waitUntil(t, tt, a, updates, func() bool { return !a.phone.host.state.Full })
 	if !a.phoneFilmsVideos() || tt.Exists("id:settings-phone-relay-status >> text:"+m.SettingsPhoneRelayHostedFull()) {
@@ -281,7 +274,7 @@ func TestPhoneRelayHostedFullSyncsSubtitlesOnly(t *testing.T) {
 	}
 }
 
-// Once Kando Plus and EveryAPI's grace after it ended, EveryAPI refuses the key: the relay goes back to the user's own storage, deleting nothing in the hosted one, and the row says Plus ended; Plus active again has it go back to 看懂托管, handing over the phones that joined meanwhile (phoneHostResume), so one away from this network follows by reading its state.json.
+// Once Kando Plus and Kando Cloud's grace after it ended, Kando Cloud refuses the key: the relay goes back to the user's own storage, deleting nothing in the hosted one, and the row says Plus ended; Plus active again has it go back to 看懂托管, handing over the phones that joined meanwhile (phoneHostResume), so one away from this network follows by reading its state.json.
 func TestPhoneRelayHostedFallsBackWhenPlusEnds(t *testing.T) {
 	a, tt, updates, f := hostedApp(t)
 	ownBucket(t, a)
@@ -353,7 +346,7 @@ func TestPhoneRelayHostedFallsBackWhenPlusEnds(t *testing.T) {
 	relayAsk(t, a, updates, phone)
 }
 
-// The hosted relay's failures read in the page's words, never EveryAPI's, which may hold a price or a link; and a log line quoting a hosted link loses its session token in the log file and the feedback issue.
+// The hosted relay's failures read in the page's words, never Kando Cloud's, which may hold a price or a link; and a log line quoting a hosted link loses its session token in the log file and the feedback issue.
 func TestPhoneRelayHostedKeepsSecretsAndPricesOut(t *testing.T) {
 	m := testlocale.Messages()
 	for err, want := range map[error]string{
@@ -362,7 +355,7 @@ func TestPhoneRelayHostedKeepsSecretsAndPricesOut(t *testing.T) {
 		relayhost.ErrUnauthorized:  m.SettingsPhoneRelayHostedSignIn(),
 		relayhost.ErrPlusRequired:  m.SettingsPhoneRelayHostedLapsed(),
 		relayhost.ErrRelayDisabled: m.SettingsPhoneRelayHostedUnavailable(),
-		errors.New("EveryAPI answered HTTP 402: top up at https://everyapi.ai for $5"): m.SettingsPhoneRelayHostedUnavailable(),
+		errors.New("Kando Cloud answered HTTP 402: subscribe at https://kando.yldm.ai/account/ for $5"): m.SettingsPhoneRelayHostedUnavailable(),
 	} {
 		if got := phoneHostFailure(m, err); got != want {
 			t.Errorf("%v: %q, want %q", err, got, want)
@@ -376,63 +369,53 @@ func TestPhoneRelayHostedKeepsSecretsAndPricesOut(t *testing.T) {
 	}
 }
 
-// The key Kando Plus and the hosted relay ask with is the AI service's while it is EveryAPI and Kando holds no sign-in of its own: the key entered, else the everyapi program's sign-in; none for another service. Kando's own sign-in comes first, whatever the AI service.
-func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
+// The hosted relay asks Kando Cloud with the Kando account's access token, renewed once after Kando Cloud refused it; no account, or one whose sign-in the secure store did not keep, is no key.
+func TestPhoneRelayHostedAsksWithTheKandoAccount(t *testing.T) {
 	a, _, _ := newTestApp(t, &fakePipeline{})
-	// The sign-in is configured for another API than EveryAPI's own servers: only Kando's own sign-in is asked with there, as that API issued it.
-	a.everyapi.cfg.APIBase = "https://staging.example.invalid"
+	f := kandoTestCloud(t, a)
 	ctx := context.Background()
-	keyFor := func(t *testing.T, wantAPI string) func(context.Context, bool) (string, error) {
-		t.Helper()
-		api, key := a.plusKey()
-		if api != wantAPI {
-			t.Fatalf("asks at %q, want %q", api, wantAPI)
-		}
-		return key
+	if _, err := a.phoneHostClient().Key(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+		t.Fatalf("no account: %v", err)
 	}
-	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
-		t.Fatalf("no tools: %v", err)
-	}
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}}
-	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
-		t.Fatalf("another service: %v", err)
-	}
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey}}
-	if key, err := keyFor(t, plusServiceAPI)(ctx, false); key != hostedKey || err != nil {
-		t.Fatalf("entered key: %q, %v", key, err)
-	}
-	renewed := false
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: func(_ context.Context, renew bool) (media.Endpoint, error) {
-		renewed = renewed || renew
-		return media.Endpoint{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-cli-0123456789abcdef"}, nil
-	}}}
-	if key, err := keyFor(t, plusServiceAPI)(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
-		t.Fatalf("the program's sign-in: %q, %v, renewed %v", key, err, renewed)
-	}
-	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: func(context.Context, bool) (media.Endpoint, error) {
-		return media.Endpoint{}, media.ErrEveryAPISignedOut
-	}}}
-	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
-		t.Fatalf("signed out: %v", err)
-	}
-	// Kando's own sign-in, with another AI service or a key entered for EveryAPI.
-	a.everyapi.cred = plusTestSignIn("sk-login-0123456789abcdef")
-	for _, tr := range []media.ChatTranslator{{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}, {BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey}} {
-		a.pipeline = media.Tools{Translator: tr}
-		if key, err := keyFor(t, a.everyapi.cfg.APIBase)(ctx, false); key != "sk-login-0123456789abcdef" || err != nil {
-			t.Fatalf("%s with the sign-in: %q, %v", tr.BaseURL, key, err)
-		}
-	}
-	// A sign-in settings.json names but the secure store did not keep is no key, not the AI service's.
-	missing := newEveryapiCred()
-	missing.ready(nil, media.ErrEveryAPILoginMissing)
-	a.everyapi.cred = missing
-	if _, err := keyFor(t, a.everyapi.cfg.APIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPILoginMissing) {
+	missing := newKandoCred()
+	missing.ready(nil, errKandoMissing)
+	a.kando.cred = missing
+	if _, err := a.phoneHostClient().Key(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, errKandoMissing) {
 		t.Fatalf("sign-in missing: %v", err)
+	}
+	cred := kandoTestSignIn(a, f)
+	c := a.phoneHostClient()
+	if c.Base != f.URL {
+		t.Fatalf("asks at %q", c.Base)
+	}
+	access, err := c.Key(ctx, false)
+	if err != nil || access != cred.session.Tokens().Access || f.Requests("/v1/auth/token") != 0 {
+		t.Fatalf("the account's token: %q, %v", access, err)
+	}
+	renewed, err := c.Key(ctx, true)
+	if err != nil || renewed == access || f.Requests("/v1/auth/token") != 1 {
+		t.Fatalf("renewed: %q, %v, %d renewals", renewed, err, f.Requests("/v1/auth/token"))
 	}
 }
 
-// An ask of Kando Plus that fails, as EveryAPI down, keeps 看懂托管 off: the switch stays disabled and turning it on does nothing, though Plus was active at the ask before; Plus answering again enables it.
+// Until Kando Cloud hands out keys to Kando Hosted (phoneHostOffered), 看懂托管 is not offered: the page says so, the switch does not turn on even with Plus, and a relay saved with it on runs in the user's own storage.
+func TestPhoneRelayHostedNotOfferedYet(t *testing.T) {
+	a, _, _ := newTestApp(t, &fakePipeline{})
+	plusTestKnown(a, kandocloud.Plus{Active: true, Hosted: kandocloud.Usage{QuotaBytes: 10 << 30}})
+	if !a.plusUsable() || !a.PhoneSync().Relay.HostedUnavailable {
+		t.Fatalf("relay %+v", a.PhoneSync().Relay)
+	}
+	a.SetPhoneRelayHosted(true)
+	if a.phone.host.on {
+		t.Fatal("看懂托管 turned on while it is not offered")
+	}
+	a.phone.host.on = true
+	if a.phoneHostInUse() {
+		t.Fatal("a relay saved with 看懂托管 on runs there while it is not offered")
+	}
+}
+
+// An ask of Kando Plus that fails, as Kando Cloud down, keeps 看懂托管 off: the switch stays disabled and turning it on does nothing, though Plus was active at the ask before; Plus answering again enables it.
 func TestPhoneRelayHostedStaysOffWhenTheCheckFails(t *testing.T) {
 	a, tt, updates, f := hostedApp(t)
 	f.set(func() { f.plus = true })
@@ -563,14 +546,4 @@ func relayAsk(t *testing.T, a *app, updates <-chan func(), phone *psync.RelayPho
 		}
 	}
 	t.Fatal("no answer through the relay")
-}
-
-// Switching the AI service from the everyapi program's sign-in to Kando's own, which both stand in for the key behind a Credential, is another credential: the hosted relay starts again and asks with the new sign-in.
-func TestPhoneRelayHostedCredentialNamesTheSignIn(t *testing.T) {
-	sign := func(context.Context, bool) (media.Endpoint, error) { return media.Endpoint{}, nil }
-	cli := &app{pipeline: media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: sign, CredentialSource: media.CredentialCLI}}}
-	login := &app{pipeline: media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: sign, CredentialSource: media.CredentialLogin}}}
-	if cli.plusCred() == login.plusCred() {
-		t.Fatal("the program's sign-in and Kando's own read as one credential")
-	}
 }

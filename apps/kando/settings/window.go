@@ -37,8 +37,8 @@ type EveryAPIAccount struct {
 	Code, CodeURL, Name, Balance, Detail         string
 	Problem                                      EveryAPIProblem
 	KeyMode                                      KeyMode
-	// UrgeTopUp makes 充值 the row's primary button: on the 会员 page while the plan's allowance this period is spent and the wallet is low, so what Kando translates next is paid from it.
-	UrgeTopUp bool
+	// Switchable is set on the account of an API Key entered on the AI page or the everyapi program's sign-in while the AI page may offer to sign in in Kando in its place (改为在看懂内登录); SignInHeld while Kando's own sign-in is held beside the key, which the key comes before.
+	Switchable, SignInHeld bool
 }
 
 // KeyMode is what pays for the AI service while it is EveryAPI (EveryAPIAccount.KeyMode).
@@ -234,13 +234,17 @@ type App interface {
 	EveryAPICancelSignIn()
 	EveryAPISignOut()
 	EveryAPITopUp()
-	// PlusAccount is what the 会员 page says of the EveryAPI account and its Kando Plus, and the AI page's line about Kando Plus. PlusPurchase opens EveryAPI's page where the plan offered is bought, PlusManage its page where Kando Plus is managed, each in the browser, after which Kando asks again now and then while the page shows; PlusRetry asks again now; PlusOpenLink opens one of the offer's pages of the law.
+	// PlusAccount is what the 会员 page says of the Kando account and its Kando Plus. PlusSubscribe opens the account site, where Kando Plus is subscribed to, PlusManage its page where Kando Plus is managed, and PlusPay the page where the period that is due is paid, each in the browser, after which Kando asks again now and then while the page shows; PlusRetry asks again now.
 	PlusAccount() PlusAccount
-	PlusPurchase()
+	PlusSubscribe()
 	PlusManage()
+	PlusPay()
 	PlusRetry()
-	PlusOpenLink(link PlusLink)
-	// EveryAPISwitching is whether the 会员 page asks to confirm signing in in Kando in place of the AI service's EveryAPI key or the everyapi program's sign-in. EveryAPISwitchToSignIn asks; AnswerEveryAPISwitch closes the question, and yes signs in, unless Kando holds its sign-in already, then forgets the API Keys saved for EveryAPI once the sign-in is held.
+	// KandoSignIn signs in to the Kando account with Google in the browser, KandoCancelSignIn stops a sign-in under way and KandoSignOut signs out.
+	KandoSignIn()
+	KandoCancelSignIn()
+	KandoSignOut()
+	// EveryAPISwitching is whether the AI page asks to confirm signing in in Kando in place of the AI service's EveryAPI key or the everyapi program's sign-in. EveryAPISwitchToSignIn asks; AnswerEveryAPISwitch closes the question, and yes signs in, unless Kando holds its sign-in already, then forgets the API Keys saved for EveryAPI once the sign-in is held.
 	EveryAPISwitching() bool
 	EveryAPISwitchToSignIn()
 	AnswerEveryAPISwitch(yes bool)
