@@ -11,6 +11,7 @@ const sections: readonly [ContentKey, ContentKey][] = [
   ["privacyCollectTitle", "privacyCollectBody"],
   ["privacyPhoneTitle", "privacyPhoneBody"],
   ["privacyDesktopTitle", "privacyDesktopBody"],
+  ["privacyHostedTitle", "privacyHostedBody"],
   ["privacyFeedbackTitle", "privacyFeedbackBody"],
   ["privacyOthersTitle", "privacyOthersBody"],
   ["privacySiteTitle", "privacySiteBody"],
