@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"kando/apps/kando/everyapi"
 	"kando/apps/kando/feedback"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/relayhost"
@@ -391,15 +390,15 @@ func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 		}
 		return key
 	}
-	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
 		t.Fatalf("no tools: %v", err)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}}
-	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
 		t.Fatalf("another service: %v", err)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey}}
-	if key, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); key != hostedKey || err != nil {
+	if key, err := keyFor(t, plusServiceAPI)(ctx, false); key != hostedKey || err != nil {
 		t.Fatalf("entered key: %q, %v", key, err)
 	}
 	renewed := false
@@ -407,13 +406,13 @@ func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 		renewed = renewed || renew
 		return media.Endpoint{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-cli-0123456789abcdef"}, nil
 	}}}
-	if key, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
+	if key, err := keyFor(t, plusServiceAPI)(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
 		t.Fatalf("the program's sign-in: %q, %v, renewed %v", key, err, renewed)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: func(context.Context, bool) (media.Endpoint, error) {
 		return media.Endpoint{}, media.ErrEveryAPISignedOut
 	}}}
-	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
+	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
 		t.Fatalf("signed out: %v", err)
 	}
 	// Kando's own sign-in, with another AI service or a key entered for EveryAPI.

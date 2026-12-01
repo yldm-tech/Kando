@@ -1551,6 +1551,9 @@ var Parameters = map[string][]string{
 	"MediaSourceCopying":                       {"name", "source"},
 	"MediaSourceCopied":                        {"name"},
 	"MediaSourceCopyFailed":                    {"name", "source", "reason"},
+	"PlusUsingKeyBalance":                      {"balance"},
+	"PlusUsingCLIBalance":                      {"balance"},
+	"PlusUsingEnvBalance":                      {"balance"},
 	"PlusStale":                                {"when"},
 	"PlusRenews":                               {"date"},
 	"PlusExpires":                              {"date"},
@@ -2394,6 +2397,9 @@ type Translation struct {
 	MediaSourceCopying                       func(name string, source string) string
 	MediaSourceCopied                        func(name string) string
 	MediaSourceCopyFailed                    func(name string, source string, reason string) string
+	PlusUsingKeyBalance                      func(balance string) string
+	PlusUsingCLIBalance                      func(balance string) string
+	PlusUsingEnvBalance                      func(balance string) string
 	PlusStale                                func(hc string, when time.Time) string
 	PlusRenews                               func(hc string, date time.Time) string
 	PlusExpires                              func(hc string, date time.Time) string
@@ -4425,6 +4431,13 @@ const (
 	textPlusUsingKey
 	textPlusUsingCLI
 	textPlusUsingEnv
+	textPlusSwitchToSignIn
+	textPlusSwitchTitle
+	textPlusSwitchKeyMessage
+	textPlusSwitchCLIMessage
+	textPlusSwitchSignedInMessage
+	textPlusSwitchCancel
+	textPlusSwitchContinue
 	textPlusKeyUsageNote
 	textPlusUsageNote
 	textPlusAIService
@@ -6472,6 +6485,13 @@ var keyOfText = [numTexts]string{
 	"plusUsingKey",
 	"plusUsingCLI",
 	"plusUsingEnv",
+	"plusSwitchToSignIn",
+	"plusSwitchTitle",
+	"plusSwitchKeyMessage",
+	"plusSwitchCLIMessage",
+	"plusSwitchSignedInMessage",
+	"plusSwitchCancel",
+	"plusSwitchContinue",
 	"plusKeyUsageNote",
 	"plusUsageNote",
 	"plusAIService",
@@ -8517,6 +8537,13 @@ var textsEn = i18n.NewTexts(""+
 	"Using the API Key entered in AI Service"+
 	"Using the sign-in of the everyapi command line"+
 	"Using a key from an environment variable, which Kando can't change"+
+	"Sign In with Kando Instead"+
+	"Sign in to EveryAPI with Kando instead?"+
+	"Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."+
+	"Kando will translate with its own sign-in instead of the everyapi command line's. Signing in uses this computer's one EveryAPI key slot."+
+	"Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."+
+	"Cancel"+
+	"Continue"+
 	"This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
 	"EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
 	"AI service"+
@@ -10559,6 +10586,13 @@ var textsEn = i18n.NewTexts(""+
 		39,
 		46,
 		66,
+		26,
+		39,
+		192,
+		136,
+		147,
+		6,
+		8,
 		134,
 		84,
 		10,
@@ -12604,6 +12638,13 @@ var textsJa = i18n.NewTexts(""+
 	"「AI サービス」で入力した API Key を使用中"+
 	"everyapi コマンドラインのサインインを使用中"+
 	"環境変数のキーを使用中（Kando からは変更できません）"+
+	"Kando でのサインインに切り替える"+
+	"Kando で EveryAPI にサインインしますか？"+
+	"サインインが完了すると、EveryAPI 用に保存した API Key を Kando から削除します。このキーは EveryAPI のダッシュボードで取り消すまで有効です。サインインするとこのコンピュータに 1 つだけの EveryAPI キー枠を使います。"+
+	"everyapi コマンドラインのサインインではなく、Kando 自身のサインインで翻訳します。サインインするとこのコンピュータに 1 つだけの EveryAPI キー枠を使います。"+
+	"EveryAPI 用に保存した API Key を Kando から削除し、サインインしたアカウントで翻訳します。このキーは EveryAPI のダッシュボードで取り消すまで有効です。"+
+	"キャンセル"+
+	"続ける"+
 	"このキーは Kando Plus の AI 利用枠を使いません。EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
 	"EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
 	"AI サービス"+
@@ -14646,6 +14687,13 @@ var textsJa = i18n.NewTexts(""+
 		57,
 		60,
 		75,
+		45,
+		52,
+		294,
+		217,
+		206,
+		15,
+		9,
 		164,
 		100,
 		15,
@@ -16691,6 +16739,13 @@ var textsKo = i18n.NewTexts(""+
 	"‘AI 서비스’에 입력한 API Key 사용 중"+
 	"everyapi 명령줄의 로그인 사용 중"+
 	"환경 변수의 키 사용 중(Kando에서 변경할 수 없음)"+
+	"Kando에서 로그인하도록 전환"+
+	"Kando에서 EveryAPI에 로그인할까요?"+
+	"로그인이 끝나면 EveryAPI용으로 저장한 API Key를 Kando에서 삭제합니다. 이 키는 EveryAPI 대시보드에서 취소할 때까지 계속 유효합니다. 로그인하면 이 컴퓨터에 하나뿐인 EveryAPI 키 자리를 사용합니다."+
+	"everyapi 명령줄의 로그인 대신 Kando 자체 로그인으로 번역합니다. 로그인하면 이 컴퓨터에 하나뿐인 EveryAPI 키 자리를 사용합니다."+
+	"EveryAPI용으로 저장한 API Key를 Kando에서 삭제하고 로그인한 계정으로 번역합니다. 이 키는 EveryAPI 대시보드에서 취소할 때까지 계속 유효합니다."+
+	"취소"+
+	"계속"+
 	"이 키는 Kando Plus AI 사용량을 쓰지 않습니다. EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
 	"EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
 	"AI 서비스"+
@@ -18733,6 +18788,13 @@ var textsKo = i18n.NewTexts(""+
 		50,
 		42,
 		65,
+		37,
+		43,
+		259,
+		170,
+		189,
+		6,
+		6,
 		151,
 		92,
 		12,
@@ -20778,6 +20840,13 @@ var textsZhHans = i18n.NewTexts(""+
 	"使用在「AI 服务」里填写的 API Key"+
 	"使用 everyapi 命令行的登录"+
 	"使用环境变量里的 key，看懂无法更改"+
+	"改为在看懂内登录"+
+	"改为在看懂内登录 EveryAPI？"+
+	"登录成功后，看懂会删除为 EveryAPI 保存的 API Key。这把 key 在 EveryAPI 控制台里仍然有效，可以去那里吊销。登录会占用这台电脑唯一的一个 EveryAPI key 名额。"+
+	"看懂会改用自己的登录翻译，不再用 everyapi 命令行的登录。登录会占用这台电脑唯一的一个 EveryAPI key 名额。"+
+	"看懂会删除为 EveryAPI 保存的 API Key，改用你的登录翻译。这把 key 在 EveryAPI 控制台里仍然有效，可以去那里吊销。"+
+	"取消"+
+	"继续"+
 	"这把 key 不消耗 Kando Plus 的 AI 额度。EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
 	"EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
 	"AI 服务"+
@@ -22820,6 +22889,13 @@ var textsZhHans = i18n.NewTexts(""+
 		44,
 		34,
 		49,
+		24,
+		36,
+		206,
+		144,
+		150,
+		6,
+		6,
 		127,
 		79,
 		9,
@@ -24865,6 +24941,13 @@ var textsZhHant = i18n.NewTexts(""+
 	"使用在「AI 服務」裡填寫的 API Key"+
 	"使用 everyapi 命令列的登入"+
 	"使用環境變數裡的 key，看懂無法更改"+
+	"改為在看懂內登入"+
+	"改為在看懂內登入 EveryAPI？"+
+	"登入成功後，看懂會刪除為 EveryAPI 儲存的 API Key。這把 key 在 EveryAPI 控制台裡仍然有效，可以到那裡撤銷。登入會佔用這台電腦唯一的一個 EveryAPI key 名額。"+
+	"看懂會改用自己的登入翻譯，不再使用 everyapi 命令列的登入。登入會佔用這台電腦唯一的一個 EveryAPI key 名額。"+
+	"看懂會刪除為 EveryAPI 儲存的 API Key，改用你的登入翻譯。這把 key 在 EveryAPI 控制台裡仍然有效，可以到那裡撤銷。"+
+	"取消"+
+	"繼續"+
 	"這把 key 不消耗 Kando Plus 的 AI 額度。EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
 	"EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
 	"AI 服務"+
@@ -26907,6 +26990,13 @@ var textsZhHant = i18n.NewTexts(""+
 		44,
 		34,
 		49,
+		24,
+		36,
+		206,
+		147,
+		150,
+		6,
+		6,
 		127,
 		79,
 		9,
@@ -29457,6 +29547,15 @@ func Supply(lang string, t Translation) {
 	}
 	if t.MediaSourceCopyFailed != nil {
 		s.MediaSourceCopyFailed = t.MediaSourceCopyFailed
+	}
+	if t.PlusUsingKeyBalance != nil {
+		s.PlusUsingKeyBalance = t.PlusUsingKeyBalance
+	}
+	if t.PlusUsingCLIBalance != nil {
+		s.PlusUsingCLIBalance = t.PlusUsingCLIBalance
+	}
+	if t.PlusUsingEnvBalance != nil {
+		s.PlusUsingEnvBalance = t.PlusUsingEnvBalance
 	}
 	if t.PlusStale != nil {
 		s.PlusStale = t.PlusStale
@@ -78843,6 +78942,167 @@ func PlusUsingEnv(cx *core.Scope) string { return For(cx).PlusUsingEnv() }
 
 // PlusUsingEnv is the package's PlusUsingEnv in the language of msgs.
 func (msgs Messages) PlusUsingEnv() string { return msgs.text(textPlusUsingEnv) }
+
+// PlusUsingKeyBalance says "Using the API Key entered in AI Service · Balance {balance}"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page, once EveryAPI said what that key's account has left. AI Service is a settings page.
+func PlusUsingKeyBalance(cx *core.Scope, balance string) string {
+	return For(cx).PlusUsingKeyBalance(balance)
+}
+
+// PlusUsingKeyBalance is the package's PlusUsingKeyBalance in the language of msgs.
+func (msgs Messages) PlusUsingKeyBalance(balance string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusUsingKeyBalance(balance))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusUsingKeyBalance; f != nil {
+			return f(balance)
+		}
+		switch lang {
+		case "", "en":
+			return "Using the API Key entered in AI Service · Balance " + msgs.arg(balance)
+		case "ja":
+			return "「AI サービス」で入力した API Key を使用中 · 残高 " + balance
+		case "ko":
+			return "“AI 서비스”에 입력한 API Key 사용 중 · 잔액 " + balance
+		case "zh-Hans":
+			return "使用在「AI 服务」里填写的 API Key · 余额 " + balance
+		case "zh-Hant":
+			return "使用在「AI 服務」裡填寫的 API Key · 餘額 " + balance
+		}
+	}
+}
+
+// PlusUsingCLIBalance says "Using the sign-in of the everyapi command line · Balance {balance}"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in, once EveryAPI said what that account has left.
+func PlusUsingCLIBalance(cx *core.Scope, balance string) string {
+	return For(cx).PlusUsingCLIBalance(balance)
+}
+
+// PlusUsingCLIBalance is the package's PlusUsingCLIBalance in the language of msgs.
+func (msgs Messages) PlusUsingCLIBalance(balance string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusUsingCLIBalance(balance))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusUsingCLIBalance; f != nil {
+			return f(balance)
+		}
+		switch lang {
+		case "", "en":
+			return "Using the sign-in of the everyapi command line · Balance " + msgs.arg(balance)
+		case "ja":
+			return "everyapi コマンドラインのサインインを使用中 · 残高 " + balance
+		case "ko":
+			return "everyapi 명령줄의 로그인 사용 중 · 잔액 " + balance
+		case "zh-Hans":
+			return "使用 everyapi 命令行的登录 · 余额 " + balance
+		case "zh-Hant":
+			return "使用 everyapi 命令列的登入 · 餘額 " + balance
+		}
+	}
+}
+
+// PlusUsingEnvBalance says "Using a key from an environment variable, which Kando can't change · Balance {balance}"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable, once EveryAPI said what that key's account has left.
+func PlusUsingEnvBalance(cx *core.Scope, balance string) string {
+	return For(cx).PlusUsingEnvBalance(balance)
+}
+
+// PlusUsingEnvBalance is the package's PlusUsingEnvBalance in the language of msgs.
+func (msgs Messages) PlusUsingEnvBalance(balance string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusUsingEnvBalance(balance))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusUsingEnvBalance; f != nil {
+			return f(balance)
+		}
+		switch lang {
+		case "", "en":
+			return "Using a key from an environment variable, which Kando can't change · Balance " + msgs.arg(balance)
+		case "ja":
+			return "環境変数のキーを使用中（Kando からは変更できません） · 残高 " + balance
+		case "ko":
+			return "환경 변수의 키 사용 중(Kando에서 변경할 수 없음) · 잔액 " + balance
+		case "zh-Hans":
+			return "使用环境变量里的 key，看懂无法更改 · 余额 " + balance
+		case "zh-Hant":
+			return "使用環境變數裡的 key，看懂無法更改 · 餘額 " + balance
+		}
+	}
+}
+
+// PlusSwitchToSignIn says "Sign In with Kando Instead"
+// in the language the app shows under cx.
+//
+// Button on the account row in Settings › Membership while the AI service pays with an API Key or the everyapi command line's sign-in: asks to confirm, then signs in to EveryAPI inside Kando, after which the saved API Key is removed.
+func PlusSwitchToSignIn(cx *core.Scope) string { return For(cx).PlusSwitchToSignIn() }
+
+// PlusSwitchToSignIn is the package's PlusSwitchToSignIn in the language of msgs.
+func (msgs Messages) PlusSwitchToSignIn() string { return msgs.text(textPlusSwitchToSignIn) }
+
+// PlusSwitchTitle says "Sign in to EveryAPI with Kando instead?"
+// in the language the app shows under cx.
+//
+// Title of the dialog that confirms Sign In with Kando Instead in Settings › Membership.
+func PlusSwitchTitle(cx *core.Scope) string { return For(cx).PlusSwitchTitle() }
+
+// PlusSwitchTitle is the package's PlusSwitchTitle in the language of msgs.
+func (msgs Messages) PlusSwitchTitle() string { return msgs.text(textPlusSwitchTitle) }
+
+// PlusSwitchKeyMessage says "Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."
+// in the language the app shows under cx.
+//
+// Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with an API Key typed in Kando: the saved key is deleted only after the sign-in succeeds, it stays valid at EveryAPI, and each computer may hold only one key from Kando's sign-in.
+func PlusSwitchKeyMessage(cx *core.Scope) string { return For(cx).PlusSwitchKeyMessage() }
+
+// PlusSwitchKeyMessage is the package's PlusSwitchKeyMessage in the language of msgs.
+func (msgs Messages) PlusSwitchKeyMessage() string { return msgs.text(textPlusSwitchKeyMessage) }
+
+// PlusSwitchCLIMessage says "Kando will translate with its own sign-in instead of the everyapi command line's. Signing in uses this computer's one EveryAPI key slot."
+// in the language the app shows under cx.
+//
+// Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with the everyapi command-line program's sign-in: each computer may hold only one key from Kando's sign-in.
+func PlusSwitchCLIMessage(cx *core.Scope) string { return For(cx).PlusSwitchCLIMessage() }
+
+// PlusSwitchCLIMessage is the package's PlusSwitchCLIMessage in the language of msgs.
+func (msgs Messages) PlusSwitchCLIMessage() string { return msgs.text(textPlusSwitchCLIMessage) }
+
+// PlusSwitchSignedInMessage says "Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."
+// in the language the app shows under cx.
+//
+// Body of the dialog that confirms Sign In with Kando Instead when Kando is already signed in to EveryAPI but an API Key typed in Kando comes first: the saved key is deleted now and stays valid at EveryAPI.
+func PlusSwitchSignedInMessage(cx *core.Scope) string { return For(cx).PlusSwitchSignedInMessage() }
+
+// PlusSwitchSignedInMessage is the package's PlusSwitchSignedInMessage in the language of msgs.
+func (msgs Messages) PlusSwitchSignedInMessage() string {
+	return msgs.text(textPlusSwitchSignedInMessage)
+}
+
+// PlusSwitchCancel says "Cancel"
+// in the language the app shows under cx.
+//
+// Button of the dialog that confirms Sign In with Kando Instead: changes nothing.
+func PlusSwitchCancel(cx *core.Scope) string { return For(cx).PlusSwitchCancel() }
+
+// PlusSwitchCancel is the package's PlusSwitchCancel in the language of msgs.
+func (msgs Messages) PlusSwitchCancel() string { return msgs.text(textPlusSwitchCancel) }
+
+// PlusSwitchContinue says "Continue"
+// in the language the app shows under cx.
+//
+// Button of the dialog that confirms Sign In with Kando Instead: signs in, or, when already signed in, removes the saved API Key.
+func PlusSwitchContinue(cx *core.Scope) string { return For(cx).PlusSwitchContinue() }
+
+// PlusSwitchContinue is the package's PlusSwitchContinue in the language of msgs.
+func (msgs Messages) PlusSwitchContinue() string { return msgs.text(textPlusSwitchContinue) }
 
 // PlusKeyUsageNote says "This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
 // in the language the app shows under cx.
