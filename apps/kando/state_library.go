@@ -16,10 +16,12 @@ import (
 // libraryUI is the state of the library page that is not the shelf itself (the shelf is the nodra session in state.go).
 type libraryUI struct {
 	// posters are the cards' frames by video path, posterMiss the videos that have none and posterBusy those being grabbed; posterDir is where frames of videos outside a folder of their own are kept (library_posters.go).
-	posterDir  string
-	posters    map[string]ns.ImageSource
-	posterMiss map[string]bool
-	posterBusy map[string]bool
+	posterDir string
+	// keptPosterDir is where the frames of videos indexed from a media source are kept instead (posterDirOf): beside library.json rather than in the system's caches, which macOS empties when the disk runs low, as making one again reads the video from its source.
+	keptPosterDir string
+	posters       map[string]ns.ImageSource
+	posterMiss    map[string]bool
+	posterBusy    map[string]bool
 	// posterSlots holds a place for each poster being looked for, so a library of thousands of films added at once runs a few ffmpeg at a time rather than one for each (posterLimit).
 	posterSlots chan struct{}
 	// dropReading is how many folders dropped are being read off the engine's goroutine (dropFiles).

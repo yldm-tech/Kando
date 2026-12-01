@@ -45,7 +45,10 @@ func (a *app) ensurePoster(item films.Film) {
 	if video == "" || a.update == nil || libraryHasImage(a.lib.posters[video]) || a.lib.posterMiss[video] || a.lib.posterBusy[video] {
 		return
 	}
-	dest := posterFor(a.lib.posterDir, video, item.Home)
+	if _, linked := a.linkedOf(video); linked {
+		a.keepLinkedPoster(video, item.Home)
+	}
+	dest := posterFor(a.posterDirOf(video), video, item.Home)
 	if dest == "" {
 		a.markPosterMiss(video)
 		return
@@ -358,6 +361,28 @@ func posterKey(video string) string {
 
 // posterLimit is how many posters are looked for at once.
 const posterLimit = 4
+
+// posterDirOf is the folder the frame of the video at path is kept in, outside a folder of its own: keptPosterDir for a video indexed from a media source, posterDir for any other.
+func (a *app) posterDirOf(path string) string {
+	if _, linked := a.linkedOf(path); linked && a.lib.keptPosterDir != "" {
+		return a.lib.keptPosterDir
+	}
+	return a.lib.posterDir
+}
+
+// keepLinkedPoster moves the frame of the indexed video at path from the posters folder in the caches, where a Kando before keptPosterDir kept it, to keptPosterDir, unless one is there already.
+func (a *app) keepLinkedPoster(path, home string) {
+	if a.lib.keptPosterDir == "" || a.lib.posterDir == "" {
+		return
+	}
+	from, to := posterFor(a.lib.posterDir, path, home), posterFor(a.lib.keptPosterDir, path, home)
+	if from == to || !fileExists(from) || fileExists(to) {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err == nil {
+		_ = os.Rename(from, to)
+	}
+}
 
 // posterDest is where the poster of the video at video is kept: cover.jpg beside a video.<ext> of a film's folder in a library bundle of Kando's own, which Kando laid out, else a file named after the video in posterDir. A video.<ext> anywhere else is the user's, as in a folder kept for another player, whose cover.jpg is the user's own and is never written.
 func posterDest(posterDir, video string) string {

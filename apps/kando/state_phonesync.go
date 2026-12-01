@@ -429,7 +429,8 @@ type phoneShelf struct {
 	added     map[string]shelf.Added
 	names     map[string]string
 	durations map[string]time.Duration
-	posterDir string
+	// posterDir and keptPosterDir are app.lib's: where frames are kept, keptPosterDir for videos indexed from a media source (posterDirOf).
+	posterDir, keptPosterDir string
 	// furthest is how far each video was played, and played when it last played, by path, which say whether a film was watched to its end and when (films.WatchState).
 	furthest map[string]time.Duration
 	played   map[string]time.Time
@@ -457,6 +458,14 @@ type phoneShelf struct {
 
 // Duration, ResumeAt and Furthest are the shelf as films.Progress, for films.WatchState: where a film stopped does not tell whether it was watched to its end.
 func (s phoneShelf) Duration(path string) time.Duration { return s.durations[path] }
+
+// posterDirOf is app.posterDirOf for the shelf as it was read.
+func (s phoneShelf) posterDirOf(path string) string {
+	if _, linked := s.linked[path]; linked && s.keptPosterDir != "" {
+		return s.keptPosterDir
+	}
+	return s.posterDir
+}
 
 func (s phoneShelf) ResumeAt(string) time.Duration { return 0 }
 
@@ -537,7 +546,7 @@ func phoneFilmOf(item films.Film, shelf phoneShelf) phonesync.Film {
 		}
 	}
 	f.SourceKey = phoneSourceKey(item, shelf)
-	if dest := posterFor(shelf.posterDir, item.VideoPath, item.Home); dest != "" && fileExists(dest) {
+	if dest := posterFor(shelf.posterDirOf(item.VideoPath), item.VideoPath, item.Home); dest != "" && fileExists(dest) {
 		f.Poster = dest
 	}
 	f.Watched, f.PlayedAt = films.WatchState(shelf, item) == sidebar.WatchWatched, shelf.played[item.VideoPath]
@@ -596,7 +605,7 @@ func (s phoneSource) listed(ctx context.Context, lib phonesync.Library) ([]films
 		if open {
 			apart = a.cats.book.ApartKeys()
 		}
-		return phoneShelf{apart: apart, apartRead: open, jobs: slices.Clone(a.library.Jobs), added: maps.Clone(a.library.AddedIn(lib.Dir)), names: maps.Clone(a.library.Names), durations: maps.Clone(a.lib.durations), posterDir: a.lib.posterDir,
+		return phoneShelf{apart: apart, apartRead: open, jobs: slices.Clone(a.library.Jobs), added: maps.Clone(a.library.AddedIn(lib.Dir)), names: maps.Clone(a.library.Names), durations: maps.Clone(a.lib.durations), posterDir: a.lib.posterDir, keptPosterDir: a.lib.keptPosterDir,
 			furthest: maps.Clone(a.palette.furthest), played: maps.Clone(a.player.played),
 			stored: maps.Clone(a.library.Stored), targets: a.storedPlayable(), pool: a.stored.pool,
 			linked: maps.Clone(a.library.Linked), sources: a.mediaSourceIDs(), sourceList: slices.Clone(a.sources.list), sourcePool: a.sources.pool, offline: a.privacy.now, localHost: a.sources.localHost, tag: a.prefs.interfaceLanguage}, nil
@@ -652,7 +661,7 @@ func (s phoneSource) Making(ctx context.Context, lib phonesync.Library) ([]phone
 		if at != "" {
 			f.Base = core.FileBase(at, item.Home)
 			f.Transcript, f.Corrections = media.TranscriptOf(f.Base), media.CorrectionsPath(f.Base)
-			if dest := posterFor(shelf.posterDir, at, item.Home); dest != "" && fileExists(dest) {
+			if dest := posterFor(shelf.posterDirOf(at), at, item.Home); dest != "" && fileExists(dest) {
 				f.Poster = dest
 			}
 		}

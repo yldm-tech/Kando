@@ -269,6 +269,9 @@ func (a *app) lockForgetCache(dir string) {
 			continue
 		}
 		_ = os.Remove(filepath.Join(a.lib.posterDir, posterKey(video)+".jpg"))
+		if a.lib.keptPosterDir != "" {
+			_ = os.Remove(filepath.Join(a.lib.keptPosterDir, posterKey(video)+".jpg"))
+		}
 		delete(a.lib.posters, video)
 		delete(a.lib.posterMiss, video)
 	}

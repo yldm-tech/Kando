@@ -165,7 +165,7 @@ func (a *app) OpeningText(cx *ns.Scope) string { return a.playerRemuxText(locale
 
 // PosterFile is the file of the poster the library keeps for the video at path, which the player shows while the picture opens; the image is read off the engine's goroutine when it is shown, and a video without one shows the black stage.
 func (a *app) PosterFile(path string) string {
-	return posterFor(a.lib.posterDir, path, a.playerHomeOf(path))
+	return posterFor(a.posterDirOf(path), path, a.playerHomeOf(path))
 }
 
 // playerHomeOf is the folder in the library of the files of the open film, when its video is at path and kept outside the library (films.Film.Home), "" otherwise.
