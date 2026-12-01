@@ -12,7 +12,7 @@ import (
 	"kando/packages/media"
 )
 
-// What pays for the AI service while it is EveryAPI (settings.KeyMode): Kando's own sign-in, an API Key entered on the AI page, a key from the environment, or the everyapi program's sign-in. The AI page shows a key's or the program's account by its balance alone, which is asked with that credential at EveryAPI's own servers (plusServiceAPI), as Settings › AI 服务 or 会员 opens and again as the AI service changes while one of them shows. The 会员 page offers to sign in in Kando instead (改为在看懂内登录): it asks first, then signs in, and only once the sign-in is held forgets the API Keys saved for EveryAPI, so a sign-in that fails or is stopped changes nothing, and a key typed before never stands in front of the sign-in that took this computer's one key. A key from the environment is never offered to be replaced, as Kando cannot forget it.
+// What pays for the AI service while it is EveryAPI (settings.KeyMode): Kando's own sign-in, an API Key entered on the AI page, a key from the environment, or the everyapi program's sign-in. The AI page shows a key's or the program's account by its balance alone, which is asked with that credential at EveryAPI's own servers (plusServiceAPI), as Settings › AI 服务 or 会员 opens and again as the AI service changes while one of them shows. The 会员 page offers to sign in in Kando instead (改为在看懂内登录): it asks first, then signs in, and only once the sign-in is held forgets the API Keys saved for EveryAPI, so a sign-in that fails or is stopped changes nothing, and a key typed before never stands in front of the sign-in that took this computer's one key. Nothing is offered while the environment names a key, as Kando cannot forget it and it would come back in front of the sign-in.
 
 // everyapiPreset is EveryAPI's preset id (settings.Presets), under which settings.json keeps its key while another AI service is in use (savedLLM.LLMServices).
 const everyapiPreset = "everyapi"
@@ -147,23 +147,47 @@ func (a *app) everyapiKeyLanded(gen int, with everyapiKeyCred, s everyapi.Summar
 	}
 }
 
-// everyapiSwitchToSignIn has the 会员 page ask to confirm signing in in Kando in place of an API Key or the everyapi program's sign-in; a key from the environment, offline mode, or a sign-in under way asks nothing.
-func (a *app) everyapiSwitchToSignIn() {
+// everyapiSwitchable reports whether the 会员 page may offer to sign in in Kando in place of what pays for the AI service: an API Key entered on the AI page or the everyapi program's sign-in, not in offline mode, not while a sign-in is under way, and not while the environment names an EveryAPI key (KANDO_LLM_API_KEY or EVERYAPI_API_KEY), which Kando cannot forget and which would come back in front of the sign-in, now or at the next start (restoreLLM). UI thread only.
+func (a *app) everyapiSwitchable() bool {
 	mode := a.everyapiKeyMode()
-	if (mode != settings.KeyModeKey && mode != settings.KeyModeCLI) || a.privacy.offline || a.everyapi.signingIn {
-		return
-	}
-	a.everyapi.switchAsking = true
+	return (mode == settings.KeyModeKey || mode == settings.KeyModeCLI) && !a.privacy.offline && !a.everyapi.signingIn && !everyapiEnvKeySet()
 }
 
-// everyapiAnswerSwitch closes the question; yes signs in, and the sign-in forgets the API Keys saved for EveryAPI once it is held (everyapiSignedIn). Kando holding its sign-in already forgets them now.
+// everyapiEnvKeySet reports whether the environment names a key the AI service's EveryAPI would use: KANDO_LLM_API_KEY or EVERYAPI_API_KEY.
+func everyapiEnvKeySet() bool {
+	return os.Getenv("KANDO_LLM_API_KEY") != "" || os.Getenv("EVERYAPI_API_KEY") != ""
+}
+
+// everyapiSwitchToSignIn has the 会员 page ask to confirm signing in in Kando in place of an API Key or the everyapi program's sign-in, holding the window's modal flag until it is answered, unless the switch is not offered now (everyapiSwitchable).
+func (a *app) everyapiSwitchToSignIn() {
+	e := &a.everyapi
+	if !a.everyapiSwitchable() {
+		return
+	}
+	e.switchAsking = true
+	if e.switchRelease == nil {
+		e.switchRelease = a.holdModal()
+	}
+}
+
+// everyapiCloseSwitch closes the question and gives back its modal flag.
+func (a *app) everyapiCloseSwitch() {
+	e := &a.everyapi
+	e.switchAsking = false
+	if e.switchRelease != nil {
+		e.switchRelease()
+		e.switchRelease = nil
+	}
+}
+
+// everyapiAnswerSwitch closes the question; yes signs in, while the switch is still offered, and the sign-in forgets the API Keys saved for EveryAPI once it is held (everyapiSignedIn). Kando holding its sign-in already forgets them now.
 func (a *app) everyapiAnswerSwitch(yes bool) {
 	e := &a.everyapi
 	if !e.switchAsking {
 		return
 	}
-	e.switchAsking = false
-	if !yes || a.privacy.offline {
+	a.everyapiCloseSwitch()
+	if !yes || !a.everyapiSwitchable() {
 		return
 	}
 	if e.cred != nil && e.loaded && !e.missing {
@@ -178,7 +202,7 @@ func (a *app) everyapiAnswerSwitch(yes bool) {
 	e.switchPending = e.signingIn
 }
 
-// everyapiForgetKeys forgets the API Keys saved for EveryAPI: the one EveryAPI uses now, and the one settings.json keeps under EveryAPI's id for when it is chosen again. The AI service then pays with Kando's own sign-in, unless the environment names a key, which comes first, as at startup (applyLLM). It neither saves nor tells the areas; the caller does both.
+// everyapiForgetKeys forgets the API Keys saved for EveryAPI: the one EveryAPI uses now, and the one settings.json keeps under EveryAPI's id for when it is chosen again. The AI service then pays with Kando's own sign-in; the switch is never offered while the environment names a key (everyapiSwitchable), so none comes back in front of it. It neither saves nor tells the areas; the caller does both.
 func (a *app) everyapiForgetKeys() {
 	if s, ok := a.prefs.llmServices[everyapiPreset]; ok && s.APIKey != "" {
 		s.APIKey = ""
@@ -190,6 +214,6 @@ func (a *app) everyapiForgetKeys() {
 	}
 	a.llmForgetTest()
 	a.prefs.llmEdited = time.Now()
-	tools.Translator.APIKey = os.Getenv("EVERYAPI_API_KEY")
+	tools.Translator.APIKey = ""
 	a.syncLLM(tools.UseEveryAPICLI())
 }

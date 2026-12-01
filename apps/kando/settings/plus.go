@@ -37,13 +37,14 @@ const (
 	PlusRefund
 )
 
-// PlusAccount is what Settings › 会员 shows: the EveryAPI account Kando Plus is asked with, and Kando Plus as EveryAPI last said. Mode says where the account comes from, EveryAPI is Kando's own sign-in for PlusSignIn, and OtherService is set while the AI service is not EveryAPI, so the allowance is not used. ServiceKey is PlusKey or PlusEnv while Kando's own sign-in is held, and answers for Kando Plus, but the AI service's EveryAPI pays with a key, which comes first (media.Tools.UseEveryAPICLI) and uses no allowance; PlusSignIn otherwise. Asks is set while there is a credential to ask Kando Plus with, and only then the Kando Plus card shows. Key is the AI service's EveryAPI account while a key or the everyapi program's sign-in pays for it, as the AI page shows it, with its balance (EveryAPIAccount.KeyMode). Known is an answer for that credential, Plus what it said; Checking an ask under way, and Failed the last ask failing, at CheckedAt, which leaves a known answer stale. Now is the time the page reads the dates against.
+// PlusAccount is what Settings › 会员 shows: the EveryAPI account Kando Plus is asked with, and Kando Plus as EveryAPI last said. Mode says where the account comes from, EveryAPI is Kando's own sign-in for PlusSignIn, and OtherService is set while the AI service is not EveryAPI, so the allowance is not used. ServiceKey is PlusKey or PlusEnv while Kando's own sign-in is held, and answers for Kando Plus, but the AI service's EveryAPI pays with a key, which comes first (media.Tools.UseEveryAPICLI) and uses no allowance; PlusSignIn otherwise. Asks is set while there is a credential to ask Kando Plus with, and only then the Kando Plus card shows. Key is the AI service's EveryAPI account while a key or the everyapi program's sign-in pays for it, as the AI page shows it, with its balance (EveryAPIAccount.KeyMode). EnvKey is set while the environment names an EveryAPI key (KANDO_LLM_API_KEY or EVERYAPI_API_KEY), which Kando cannot forget, so signing in in Kando instead is not offered. Known is an answer for that credential, Plus what it said; Checking an ask under way, and Failed the last ask failing, at CheckedAt, which leaves a known answer stale. Now is the time the page reads the dates against.
 type PlusAccount struct {
 	Mode         PlusMode
 	EveryAPI     EveryAPIAccount
 	OtherService bool
 	ServiceKey   PlusMode
 	Key          EveryAPIAccount
+	EnvKey       bool
 	Asks         bool
 	Checking     bool
 	Known        bool
@@ -78,10 +79,10 @@ func (x PlusAccount) keyed() bool {
 	return m == PlusKey || m == PlusCLI || m == PlusEnv
 }
 
-// switchable reports whether the page offers to sign in in Kando in place of what pays for the AI service now: an API Key entered on the AI page or the everyapi program's sign-in, never a key from the environment, which Kando cannot forget, and not while a sign-in is under way.
+// switchable reports whether the page offers to sign in in Kando in place of what pays for the AI service now: an API Key entered on the AI page or the everyapi program's sign-in, never while the environment names a key, which Kando cannot forget, and not while a sign-in is under way.
 func (x PlusAccount) switchable() bool {
 	m := x.keyMode()
-	return x.Mode != PlusOffline && (m == PlusKey || m == PlusCLI) && !x.EveryAPI.SigningIn
+	return x.Mode != PlusOffline && (m == PlusKey || m == PlusCLI) && !x.EnvKey && !x.EveryAPI.SigningIn
 }
 
 // offer is the plan the account can buy while it has no Kando Plus, nil when there is none to show.

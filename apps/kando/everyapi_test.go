@@ -680,17 +680,65 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 	page := settingsOpenAt(a, tt, settings.SectionPlus)
 	page.Press("id:settings-plus-switch")
 	refresh(tt, a)
-	if !page.Exists("id:settings-plus-switch-confirm") || !hasText(page, msgs.PlusSwitchKeyMessage()) || a.everyapi.signingIn {
-		t.Fatalf("asking: %q", page.Texts())
+	if !page.Exists("id:settings-plus-switch-confirm") || !hasText(page, msgs.PlusSwitchKeyMessage()) || a.everyapi.signingIn || !a.modalOpen() {
+		t.Fatalf("asking: modal %v, %q", a.modalOpen(), page.Texts())
 	}
 	page.Press("id:settings-plus-switch-cancel")
 	refresh(tt, a)
-	if a.everyapi.switchAsking || a.everyapi.signingIn || pipelineTranslator(a).APIKey != key {
-		t.Fatalf("取消 changed something: asking %v, signing in %v, key %q", a.everyapi.switchAsking, a.everyapi.signingIn, pipelineTranslator(a).APIKey)
+	if a.everyapi.switchAsking || a.everyapi.signingIn || pipelineTranslator(a).APIKey != key || a.modalOpen() {
+		t.Fatalf("取消 changed something: asking %v, signing in %v, key %q, modal %v", a.everyapi.switchAsking, a.everyapi.signingIn, pipelineTranslator(a).APIKey, a.modalOpen())
+	}
+	keptBoth := func(what string) {
+		t.Helper()
+		if a.everyapi.signedIn || a.everyapi.switchPending || pipelineTranslator(a).APIKey != key || a.prefs.llmServices[everyapiPreset].APIKey == "" {
+			t.Fatalf("%s: signed in %v, pending %v, key %q, kept %+v", what, a.everyapi.signedIn, a.everyapi.switchPending, pipelineTranslator(a).APIKey, a.prefs.llmServices)
+		}
 	}
 
-	// A sign-in that fails keeps both keys.
+	// Leaving the page while it asks closes the question and gives back the modal flag; the page opens again without it.
+	page.Press("id:settings-plus-switch")
+	refresh(tt, a)
+	apply(tt, a, func() { a.prefs.open = false })
+	if a.everyapi.switchAsking || a.modalOpen() {
+		t.Fatalf("the page closed while asking: asking %v, modal %v", a.everyapi.switchAsking, a.modalOpen())
+	}
+	page = settingsOpenAt(a, tt, settings.SectionPlus)
+	if page.Exists("id:settings-plus-switch-confirm") || !page.Exists("id:settings-plus-switch") {
+		t.Fatalf("reopened after closing while asking: %q", page.Texts())
+	}
+
+	// A sign-in stopped with the sign-in row's 取消, or by offline mode coming on, keeps both keys and leaves the page on the key.
 	saved := everyapiLogin
+	everyapiLogin = func(ctx context.Context, _ everyapi.Config, _ everyapi.Browser) (everyapi.Tokens, error) {
+		<-ctx.Done()
+		return everyapi.Tokens{}, ctx.Err()
+	}
+	page.Press("id:settings-plus-switch")
+	refresh(tt, a)
+	page.Press("id:settings-plus-switch-ok")
+	refresh(tt, a)
+	if !a.everyapi.signingIn || !a.everyapi.switchPending || !page.Exists("id:settings-everyapi-cancel") {
+		t.Fatalf("signing in: signing in %v, pending %v, %q", a.everyapi.signingIn, a.everyapi.switchPending, page.Texts())
+	}
+	page.Press("id:settings-everyapi-cancel")
+	refresh(tt, a)
+	keptBoth("stopped with 取消")
+	if a.everyapi.signingIn || a.everyapi.switchFailed || !page.Exists("id:settings-plus-switch") || page.Exists("id:settings-everyapi-signin") {
+		t.Fatalf("after 取消: signing in %v, failed %v, %q", a.everyapi.signingIn, a.everyapi.switchFailed, page.Texts())
+	}
+	page.Press("id:settings-plus-switch")
+	refresh(tt, a)
+	page.Press("id:settings-plus-switch-ok")
+	refresh(tt, a)
+	apply(tt, a, func() { a.privacySetOffline(true) })
+	waitUntil(t, tt, a, updates, func() bool { return !a.everyapi.signingIn })
+	keptBoth("stopped by offline mode")
+	if a.everyapi.switchFailed || page.Exists("id:settings-plus-switch") {
+		t.Fatalf("offline: failed %v, %q", a.everyapi.switchFailed, page.Texts())
+	}
+	apply(tt, a, func() { a.privacySetOffline(false) })
+
+	// A sign-in that fails keeps both keys, and the page stays on Kando's own sign-in, saying why, until it closes; it opens again on the key.
 	everyapiLogin = func(context.Context, everyapi.Config, everyapi.Browser) (everyapi.Tokens, error) {
 		return everyapi.Tokens{}, everyapi.ErrDenied
 	}
@@ -699,11 +747,17 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 	page.Press("id:settings-plus-switch-ok")
 	waitUntil(t, tt, a, updates, func() bool { return !a.everyapi.signingIn })
 	everyapiLogin = saved
-	if a.everyapi.signedIn || a.everyapi.switchPending || pipelineTranslator(a).APIKey != key || a.prefs.llmServices[everyapiPreset].APIKey == "" {
-		t.Fatalf("a failed sign-in: signed in %v, pending %v, key %q, kept %+v", a.everyapi.signedIn, a.everyapi.switchPending, pipelineTranslator(a).APIKey, a.prefs.llmServices)
+	keptBoth("a failed sign-in")
+	refresh(tt, a)
+	if !a.everyapi.switchFailed || !page.Exists("id:settings-everyapi-signin") || !page.Exists("id:settings-plus-switch") {
+		t.Fatalf("after a failed sign-in: failed %v, %q", a.everyapi.switchFailed, page.Texts())
+	}
+	apply(tt, a, func() { a.prefs.open = false })
+	page = settingsOpenAt(a, tt, settings.SectionPlus)
+	if a.everyapi.switchFailed || page.Exists("id:settings-everyapi-signin") || !page.Exists("id:settings-plus-switch") || !hasText(page, msgs.PlusUsingKeyBalance("$12.40")) {
+		t.Fatalf("reopened after a failed sign-in: failed %v, %q", a.everyapi.switchFailed, page.Texts())
 	}
 
-	refresh(tt, a)
 	page.Press("id:settings-plus-switch")
 	refresh(tt, a)
 	page.Press("id:settings-plus-switch-ok")
@@ -719,6 +773,53 @@ func TestEveryAPISwitchFromKey(t *testing.T) {
 	}
 	if a.everyapiKeyMode() != settings.KeyModeLogin {
 		t.Fatalf("mode after switching: %v", a.everyapiKeyMode())
+	}
+}
+
+// 改为在看懂内登录 is not offered, and asks nothing, in offline mode, or while the environment names an EveryAPI key other than the one typed, which Kando cannot forget and which would come back in front of the sign-in; offline mode coming on while it asks has 继续 sign nothing in.
+func TestEveryAPISwitchRefused(t *testing.T) {
+	const key = "sk-pasted-0123456789abcdef"
+	f := newFakeEveryAPI(t)
+	a, tt, _ := keyModeApp(t, f, &memoryVault{items: map[string]string{}}, "", key)
+	page := settingsOpenAt(a, tt, settings.SectionPlus)
+	refuses := func(t *testing.T, what string) {
+		t.Helper()
+		refresh(tt, a)
+		if page.Exists("id:settings-plus-switch") {
+			t.Fatalf("%s: offered, %q", what, page.Texts())
+		}
+		a.everyapiSwitchToSignIn()
+		if a.everyapi.switchAsking || a.modalOpen() {
+			t.Fatalf("%s: asked", what)
+		}
+	}
+
+	apply(tt, a, func() { a.privacySetOffline(true) })
+	refuses(t, "offline")
+	apply(tt, a, func() { a.privacySetOffline(false) })
+
+	page.Press("id:settings-plus-switch")
+	refresh(tt, a)
+	apply(tt, a, func() { a.privacySetOffline(true) })
+	page.Press("id:settings-plus-switch-ok")
+	refresh(tt, a)
+	if a.everyapi.signingIn || a.everyapi.switchAsking || a.modalOpen() || pipelineTranslator(a).APIKey != key {
+		t.Fatalf("继续 offline: signing in %v, asking %v, modal %v, key %q", a.everyapi.signingIn, a.everyapi.switchAsking, a.modalOpen(), pipelineTranslator(a).APIKey)
+	}
+	apply(tt, a, func() { a.privacySetOffline(false) })
+
+	for _, env := range []string{"EVERYAPI_API_KEY", "KANDO_LLM_API_KEY"} {
+		t.Run(env, func(t *testing.T) {
+			t.Setenv(env, "sk-environment-0123456789abcdef")
+			if a.everyapiKeyMode() != settings.KeyModeKey {
+				t.Fatalf("mode %v, want the typed key", a.everyapiKeyMode())
+			}
+			refuses(t, env)
+		})
+	}
+	refresh(tt, a)
+	if !page.Exists("id:settings-plus-switch") {
+		t.Fatalf("without the environment's key: %q", page.Texts())
 	}
 }
 

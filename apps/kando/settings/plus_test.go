@@ -254,6 +254,7 @@ func TestPlusPageSwitch(t *testing.T) {
 	for _, x := range []PlusAccount{
 		{Mode: PlusEnv, Asks: true, Now: plusNow},
 		{Mode: PlusOffline, Now: plusNow},
+		{Mode: PlusKey, Asks: true, EnvKey: true, Now: plusNow},
 		{Mode: PlusSignIn, ServiceKey: PlusKey, EveryAPI: EveryAPIAccount{Shown: true, SigningIn: true}, Now: plusNow},
 	} {
 		change(app, a, func() { a.plus = x })

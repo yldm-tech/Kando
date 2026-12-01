@@ -27,7 +27,7 @@ func (a *app) plusKeys(cx *core.Scope) []shortcut {
 	return []shortcut{{Group: groupApp, Label: locales.PlusMenu(cx), Run: func() { a.OpenSettings(settings.SectionPlus) }}}
 }
 
-// plusFollowPage asks for Kando Plus, with whatever credential is held, and for the balance of Kando's own sign-in and of the key or the everyapi program's sign-in that pays for the AI service, as Settings › 会员 opens, once each time it does; the asks run off the engine's goroutine. Leaving the page stops the asks that follow 开通 or 管理. It reports whether that changed what the page reads.
+// plusFollowPage asks for Kando Plus, with whatever credential is held, and for the balance of Kando's own sign-in and of the key or the everyapi program's sign-in that pays for the AI service, as Settings › 会员 opens, once each time it does; the asks run off the engine's goroutine. Leaving the page stops the asks that follow 开通 or 管理, closes the question 改为在看懂内登录 asks and forgets that the sign-in it started failed. It reports whether that changed what the page reads.
 func (a *app) plusFollowPage() bool {
 	p := &a.plus
 	open := a.prefs.open && a.SettingsSection() == settings.SectionPlus
@@ -37,7 +37,11 @@ func (a *app) plusFollowPage() bool {
 	p.shown = open
 	if !open {
 		a.plusStopPoll()
-		return false
+		// The question and a failed sign-in it started are about this visit: the page opens next time on what pays for the AI service then.
+		asked, failed := a.everyapi.switchAsking, a.everyapi.switchFailed
+		a.everyapiCloseSwitch()
+		a.everyapi.switchFailed = false
+		return asked || failed
 	}
 	checking, loading, keyLoading := p.checking, a.everyapi.summaryLoading, a.everyapi.keySum.loading
 	a.plusCheck()
@@ -71,10 +75,10 @@ func (a *app) plusShown() (everyapi.Plus, bool) {
 	return p.plus, true
 }
 
-// plusAccount is what Settings › 会员 shows (settings.PlusAccount): offline mode, which shows nothing EveryAPI said; Kando's own sign-in, held, being signed in to, or the last one having failed, which Kando Plus is asked with whatever the AI service is once it is held; or, without it, the AI service's EveryAPI key, from the AI page or the environment, or the everyapi program's sign-in (everyapiKeyMode). The AI service pays with a key before Kando's own sign-in (media.Tools.UseEveryAPICLI), so a key held beside the sign-in, or beside the sign-in 改为在看懂内登录 started, is ServiceKey, which uses no allowance, and which Kando Plus is asked with until the sign-in is held. Key is that key's account, with its balance. UI thread only.
+// plusAccount is what Settings › 会员 shows (settings.PlusAccount): offline mode, which shows nothing EveryAPI said; Kando's own sign-in, held, being signed in to, or the one 改为在看懂内登录 started having failed, until the next sign-in or the page closes, which Kando Plus is asked with whatever the AI service is once it is held; or, without it, the AI service's EveryAPI key, from the AI page or the environment, or the everyapi program's sign-in (everyapiKeyMode). The AI service pays with a key before Kando's own sign-in (media.Tools.UseEveryAPICLI), so a key held beside the sign-in, or beside the sign-in 改为在看懂内登录 started, is ServiceKey, which uses no allowance, and which Kando Plus is asked with until the sign-in is held. Key is that key's account, with its balance. UI thread only.
 func (a *app) plusAccount() settings.PlusAccount {
 	p, e := &a.plus, &a.everyapi
-	x := settings.PlusAccount{EveryAPI: a.everyapiSignInState(), OtherService: !a.everyapiProvider(), Now: p.now()}
+	x := settings.PlusAccount{EveryAPI: a.everyapiSignInState(), OtherService: !a.everyapiProvider(), EnvKey: everyapiEnvKeySet(), Now: p.now()}
 	if a.privacy.offline {
 		x.Mode = settings.PlusOffline
 		return x
@@ -85,7 +89,7 @@ func (a *app) plusAccount() settings.PlusAccount {
 		x.Key = a.everyapiKeyAccount(mode)
 	}
 	switch {
-	case e.cred != nil || e.signedIn || e.signingIn || e.problem != nil:
+	case e.cred != nil || e.signedIn || e.signingIn || e.switchFailed:
 		held := e.cred != nil && e.loaded && !e.missing
 		x.Mode, x.Asks, x.ServiceKey = settings.PlusSignIn, held || (e.cred == nil && keyed != settings.PlusSignIn), keyed
 	case keyed != settings.PlusSignIn:

@@ -82,9 +82,11 @@ type everyapiUI struct {
 	quotaSeen      map[string]bool
 	// keySum is the balance of the account an API Key or the everyapi program's sign-in pays for the AI service with (state_everyapi_key.go).
 	keySum everyapiKeySummary
-	// switchAsking is the 会员 page asking to confirm signing in in Kando in place of that key or program; switchPending a sign-in it started, which forgets the API Keys saved for EveryAPI once it signs in (state_everyapi_key.go).
+	// switchAsking is the 会员 page asking to confirm signing in in Kando in place of that key or program, holding the window's modal flag until it is answered or the page closes (switchRelease); switchPending a sign-in it started, which forgets the API Keys saved for EveryAPI once it signs in; switchFailed that sign-in having failed, which keeps the 会员 page on Kando's own sign-in, with why, until the next sign-in starts or the page closes (state_everyapi_key.go).
 	switchAsking  bool
+	switchRelease func()
 	switchPending bool
+	switchFailed  bool
 	// topUpFailed is the top-up page's address when the browser did not open it.
 	topUpFailed string
 	// vault, when set, is the store a test keeps the sign-in in.
@@ -461,7 +463,7 @@ func (a *app) everyapiCancelSignIn() {
 	if e.cancelSignIn != nil {
 		e.cancelSignIn()
 	}
-	e.signingIn, e.cancelSignIn, e.device, e.switchPending = false, nil, nil, false
+	e.signingIn, e.cancelSignIn, e.device, e.switchPending, e.switchFailed = false, nil, nil, false, false
 }
 
 // errEveryapiNotOpened is the browser not opening EveryAPI's sign-in page, which falls back to the code.
@@ -478,7 +480,7 @@ func (a *app) everyapiStartSignIn(code bool) {
 	e.attempts.current.Store(int64(gen))
 	attempts := e.attempts
 	ctx, cancel := context.WithTimeout(a.privacyContext(), everyapiSignInWait)
-	e.signingIn, e.cancelSignIn, e.device, e.problem = true, cancel, nil, nil
+	e.signingIn, e.cancelSignIn, e.device, e.problem, e.switchFailed = true, cancel, nil, nil, false
 	cfg, update, language, vault := e.cfg, a.update, a.prefs.interfaceLanguage, a.everyapiStore()
 	cfg.DeviceName = a.everyapiDeviceName()
 	open := a.everyapiOpener(ctx)
@@ -553,6 +555,7 @@ func (a *app) everyapiSignedIn(gen int, tokens everyapi.Tokens, plain bool, err 
 		if !errors.Is(err, context.Canceled) {
 			log.Printf("everyapi: signing in failed: %v", err)
 			e.problem = err
+			e.switchFailed = switched
 		}
 		return
 	}
