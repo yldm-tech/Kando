@@ -65,6 +65,11 @@ func (x PlusAccount) ended() bool {
 	return x.Known && !x.Plus.Active && !x.Plus.GraceUntil.IsZero() && !x.Plus.Grace(x.Now)
 }
 
+// urgeTopUp reports whether 充值 is the account row's primary button: Kando Plus's allowance this period is spent and the wallet, which pays for what is translated until it renews, is low. Only while Kando's own sign-in pays, as a key or another AI service does not draw on the allowance.
+func (x PlusAccount) urgeTopUp() bool {
+	return x.active() && x.Plus.AIAllowance.Exhausted() && x.EveryAPI.SignedIn && x.EveryAPI.Low && x.ServiceKey == PlusSignIn && !x.OtherService
+}
+
 // keyMode is how the AI service's EveryAPI pays when that is not Kando's own sign-in, a key or the everyapi program's sign-in, and PlusSignIn when it is, or offline.
 func (x PlusAccount) keyMode() PlusMode {
 	if x.ServiceKey != PlusSignIn {
@@ -119,7 +124,12 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 		topUp := core.Show{When: func() bool { x := acc().EveryAPI; return !x.SignedIn && x.Problem == EveryAPINeedsTopUp }, Then: func(cx *core.Scope) core.Node {
 			return form.Button{Text: locales.EveryAPITopUp(cx), TestID: "settings-plus-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
 		}}
-		return everyAPIAccountRow(cx, a, func() EveryAPIAccount { return acc().EveryAPI }, topUp)
+		return everyAPIAccountRow(cx, a, func() EveryAPIAccount {
+			x := acc()
+			e := x.EveryAPI
+			e.UrgeTopUp = x.urgeTopUp()
+			return e
+		}, topUp)
 	}}
 	key := core.Show{When: func() bool { return acc().keyed() }, Then: func(cx *core.Scope) core.Node {
 		switchIn := core.Show{When: func() bool { return acc().switchable() }, Then: func(cx *core.Scope) core.Node {

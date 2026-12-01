@@ -37,6 +37,8 @@ type EveryAPIAccount struct {
 	Code, CodeURL, Name, Balance, Detail         string
 	Problem                                      EveryAPIProblem
 	KeyMode                                      KeyMode
+	// UrgeTopUp makes 充值 the row's primary button: on the 会员 page while the plan's allowance this period is spent and the wallet is low, so what Kando translates next is paid from it.
+	UrgeTopUp bool
 }
 
 // KeyMode is what pays for the AI service while it is EveryAPI (EveryAPIAccount.KeyMode).
