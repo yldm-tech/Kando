@@ -10,7 +10,6 @@ import (
 	"kando/apps/kando/live"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/settings"
-	"kando/packages/media"
 
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -28,7 +27,7 @@ func (a *app) plusKeys(cx *core.Scope) []shortcut {
 	return []shortcut{{Group: groupApp, Label: locales.PlusMenu(cx), Run: func() { a.OpenSettings(settings.SectionPlus) }}}
 }
 
-// plusFollowPage asks for Kando Plus, with whatever credential is held, and for the balance of Kando's own sign-in, as Settings › 会员 opens, once each time it does; the asks run off the engine's goroutine. Leaving the page stops the asks that follow 开通 or 管理. It reports whether that changed what the page reads.
+// plusFollowPage asks for Kando Plus, with whatever credential is held, and for the balance of Kando's own sign-in and of the key or the everyapi program's sign-in that pays for the AI service, as Settings › 会员 opens, once each time it does; the asks run off the engine's goroutine. Leaving the page stops the asks that follow 开通 or 管理. It reports whether that changed what the page reads.
 func (a *app) plusFollowPage() bool {
 	p := &a.plus
 	open := a.prefs.open && a.SettingsSection() == settings.SectionPlus
@@ -40,10 +39,11 @@ func (a *app) plusFollowPage() bool {
 		a.plusStopPoll()
 		return false
 	}
-	checking, loading := p.checking, a.everyapi.summaryLoading
+	checking, loading, keyLoading := p.checking, a.everyapi.summaryLoading, a.everyapi.keySum.loading
 	a.plusCheck()
 	a.everyapiRefresh()
-	return p.checking != checking || a.everyapi.summaryLoading != loading
+	a.everyapiRefreshKey()
+	return p.checking != checking || a.everyapi.summaryLoading != loading || a.everyapi.keySum.loading != keyLoading
 }
 
 // plusOpenLinks takes kando://plus, the link EveryAPI's dashboard opens once Kando Plus was bought or managed (everyapi.ReturnLink): Kando comes to the front on Settings › 会员, and Kando Plus is asked about again, here while the page already shows, else by the page opening (plusFollowPage), so one ask is sent. Any other link is left alone.
@@ -71,7 +71,7 @@ func (a *app) plusShown() (everyapi.Plus, bool) {
 	return p.plus, true
 }
 
-// plusAccount is what Settings › 会员 shows (settings.PlusAccount): offline mode, which shows nothing EveryAPI said; Kando's own sign-in, held or not, which Kando Plus is asked with whatever the AI service is; or, without it, the AI service's EveryAPI key, from the AI page or the environment, or the everyapi program's sign-in. The AI service pays with a key before Kando's own sign-in (media.Tools.UseEveryAPICLI), so a key held beside the sign-in is ServiceKey, which uses no allowance. UI thread only.
+// plusAccount is what Settings › 会员 shows (settings.PlusAccount): offline mode, which shows nothing EveryAPI said; Kando's own sign-in, held, being signed in to, or the last one having failed, which Kando Plus is asked with whatever the AI service is once it is held; or, without it, the AI service's EveryAPI key, from the AI page or the environment, or the everyapi program's sign-in (everyapiKeyMode). The AI service pays with a key before Kando's own sign-in (media.Tools.UseEveryAPICLI), so a key held beside the sign-in, or beside the sign-in 改为在看懂内登录 started, is ServiceKey, which uses no allowance, and which Kando Plus is asked with until the sign-in is held. Key is that key's account, with its balance. UI thread only.
 func (a *app) plusAccount() settings.PlusAccount {
 	p, e := &a.plus, &a.everyapi
 	x := settings.PlusAccount{EveryAPI: a.everyapiSignInState(), OtherService: !a.everyapiProvider(), Now: p.now()}
@@ -79,18 +79,17 @@ func (a *app) plusAccount() settings.PlusAccount {
 		x.Mode = settings.PlusOffline
 		return x
 	}
-	tools, _ := a.pipeline.(media.Tools)
-	t := tools.Translator
+	mode := a.everyapiKeyMode()
+	keyed := plusModeOf(mode)
+	if keyed != settings.PlusSignIn {
+		x.Key = a.everyapiKeyAccount(mode)
+	}
 	switch {
-	case e.cred != nil || e.signedIn:
-		x.Mode, x.Asks = settings.PlusSignIn, e.cred != nil && e.loaded && !e.missing
-		if t.BaseURL == media.EveryAPIBaseURL && t.APIKey != "" {
-			x.ServiceKey = plusKeyMode(t.APIKey)
-		}
-	case t.BaseURL == media.EveryAPIBaseURL && t.APIKey != "":
-		x.Mode, x.Asks = plusKeyMode(t.APIKey), true
-	case t.BaseURL == media.EveryAPIBaseURL && t.CredentialSource == media.CredentialCLI:
-		x.Mode, x.Asks = settings.PlusCLI, true
+	case e.cred != nil || e.signedIn || e.signingIn || e.problem != nil:
+		held := e.cred != nil && e.loaded && !e.missing
+		x.Mode, x.Asks, x.ServiceKey = settings.PlusSignIn, held || (e.cred == nil && keyed != settings.PlusSignIn), keyed
+	case keyed != settings.PlusSignIn:
+		x.Mode, x.Asks = keyed, true
 	default:
 		x.Mode = settings.PlusSignIn
 	}
@@ -99,12 +98,17 @@ func (a *app) plusAccount() settings.PlusAccount {
 	return x
 }
 
-// plusKeyMode is where the AI service's EveryAPI key comes from: the environment or the AI page.
-func plusKeyMode(key string) settings.PlusMode {
-	if everyapi.EnvKey(key) {
+// plusModeOf is the 会员 page's name for what pays for the AI service: PlusSignIn for Kando's own sign-in.
+func plusModeOf(mode settings.KeyMode) settings.PlusMode {
+	switch mode {
+	case settings.KeyModeKey:
+		return settings.PlusKey
+	case settings.KeyModeCLI:
+		return settings.PlusCLI
+	case settings.KeyModeEnv:
 		return settings.PlusEnv
 	}
-	return settings.PlusKey
+	return settings.PlusSignIn
 }
 
 // plusPurchase opens the page of EveryAPI's dashboard where the plan offered is bought, and plusManage the one where Kando Plus is managed; Kando then asks again while the page shows (plusAwait).

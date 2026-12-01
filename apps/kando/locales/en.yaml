@@ -10361,6 +10361,42 @@ plusUsingCLI:
 plusUsingEnv:
   message: "Using a key from an environment variable, which Kando can't change"
   description: "Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable."
+plusUsingKeyBalance:
+  message: "Using the API Key entered in AI Service · Balance {balance}"
+  description: "Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page, once EveryAPI said what that key's account has left. AI Service is a settings page."
+  placeholders:
+    balance: { type: "String", example: "$12.40" }
+plusUsingCLIBalance:
+  message: "Using the sign-in of the everyapi command line · Balance {balance}"
+  description: "Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in, once EveryAPI said what that account has left."
+  placeholders:
+    balance: { type: "String", example: "$12.40" }
+plusUsingEnvBalance:
+  message: "Using a key from an environment variable, which Kando can't change · Balance {balance}"
+  description: "Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable, once EveryAPI said what that key's account has left."
+  placeholders:
+    balance: { type: "String", example: "$12.40" }
+plusSwitchToSignIn:
+  message: "Sign In with Kando Instead"
+  description: "Button on the account row in Settings › Membership while the AI service pays with an API Key or the everyapi command line's sign-in: asks to confirm, then signs in to EveryAPI inside Kando, after which the saved API Key is removed."
+plusSwitchTitle:
+  message: "Sign in to EveryAPI with Kando instead?"
+  description: "Title of the dialog that confirms Sign In with Kando Instead in Settings › Membership."
+plusSwitchKeyMessage:
+  message: "Once you've signed in, Kando removes the API Key saved for EveryAPI. The key keeps working until you revoke it on the EveryAPI dashboard. Signing in uses this computer's one EveryAPI key slot."
+  description: "Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with an API Key typed in Kando: the saved key is deleted only after the sign-in succeeds, it stays valid at EveryAPI, and each computer may hold only one key from Kando's sign-in."
+plusSwitchCLIMessage:
+  message: "Kando will translate with its own sign-in instead of the everyapi command line's. Signing in uses this computer's one EveryAPI key slot."
+  description: "Body of the dialog that confirms Sign In with Kando Instead while the AI service pays with the everyapi command-line program's sign-in: each computer may hold only one key from Kando's sign-in."
+plusSwitchSignedInMessage:
+  message: "Kando removes the API Key saved for EveryAPI and translates with your sign-in. The key keeps working until you revoke it on the EveryAPI dashboard."
+  description: "Body of the dialog that confirms Sign In with Kando Instead when Kando is already signed in to EveryAPI but an API Key typed in Kando comes first: the saved key is deleted now and stays valid at EveryAPI."
+plusSwitchCancel:
+  message: "Cancel"
+  description: "Button of the dialog that confirms Sign In with Kando Instead: changes nothing."
+plusSwitchContinue:
+  message: "Continue"
+  description: "Button of the dialog that confirms Sign In with Kando Instead: signs in, or, when already signed in, removes the saved API Key."
 plusKeyUsageNote:
   message: "This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
   description: "Footnote under the account card in Settings › Membership when the AI service pays with an API Key or the everyapi command line rather than Kando's own sign-in: requests with that key are paid from the wallet, not the plan's allowance; then what usage EveryAPI keeps on its servers for the plan."

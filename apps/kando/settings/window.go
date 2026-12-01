@@ -30,13 +30,25 @@ type EveryAPI struct {
 	Wanted bool
 }
 
-// EveryAPIAccount is Kando's own sign-in to EveryAPI as the AI page shows it when the service is EveryAPI without an API Key (Shown), the zero value otherwise. Loading while the sign-in settings.json says Kando holds is read; SignedIn once it is, with the account's Name and Balance, "" until EveryAPI said it, Low when little is left, BalanceFailed when asking failed; NotSaved when a renewed sign-in could not be kept. SigningIn while the browser shows EveryAPI's page, or, with Code, while the code is to be entered at CodeURL. Offline is offline mode, which reaches no service. CLI is whether the everyapi command-line program is on this computer, UsingCLI whether its sign-in translates now, as far as Kando last checked it. Problem is why the last sign-in failed or the sign-in ended, Detail what went wrong for EveryAPIFailed.
+// EveryAPIAccount is the EveryAPI account the AI page shows while the service is EveryAPI (Shown), the zero value otherwise. KeyMode says what pays for the AI service: for KeyModeLogin it is Kando's own sign-in, held or not, and the fields below say all of it; for a key or the everyapi program's sign-in only Name, Balance, Low, BalanceFailed, Loading (the balance being asked) and Offline are set, as the page then shows the balance alone and offers no sign-in. Loading while the sign-in settings.json says Kando holds is read; SignedIn once it is, with the account's Name and Balance, "" until EveryAPI said it, Low when little is left, BalanceFailed when asking failed; NotSaved when a renewed sign-in could not be kept. SigningIn while the browser shows EveryAPI's page, or, with Code, while the code is to be entered at CodeURL. Offline is offline mode, which reaches no service. CLI is whether the everyapi command-line program is on this computer, UsingCLI whether its sign-in translates now, as far as Kando last checked it. Problem is why the last sign-in failed or the sign-in ended, Detail what went wrong for EveryAPIFailed.
 type EveryAPIAccount struct {
 	Shown, Loading, SignedIn, SigningIn, Offline bool
 	NotSaved, CLI, UsingCLI, Low, BalanceFailed  bool
 	Code, CodeURL, Name, Balance, Detail         string
 	Problem                                      EveryAPIProblem
+	KeyMode                                      KeyMode
 }
+
+// KeyMode is what pays for the AI service while it is EveryAPI (EveryAPIAccount.KeyMode).
+type KeyMode uint8
+
+const (
+	// KeyModeLogin is Kando's own EveryAPI sign-in, held or not; KeyModeKey an API Key entered on the AI page; KeyModeCLI the everyapi command-line program's sign-in, while Kando holds none of its own; KeyModeEnv a key from KANDO_LLM_API_KEY or EVERYAPI_API_KEY, which the settings never change.
+	KeyModeLogin KeyMode = iota
+	KeyModeKey
+	KeyModeCLI
+	KeyModeEnv
+)
 
 // EveryAPIProblem is why Kando is not signed in to EveryAPI when something went wrong (EveryAPIAccount.Problem).
 type EveryAPIProblem uint8
@@ -226,6 +238,10 @@ type App interface {
 	PlusManage()
 	PlusRetry()
 	PlusOpenLink(link PlusLink)
+	// EveryAPISwitching is whether the 会员 page asks to confirm signing in in Kando in place of the AI service's EveryAPI key or the everyapi program's sign-in. EveryAPISwitchToSignIn asks; AnswerEveryAPISwitch closes the question, and yes signs in, unless Kando holds its sign-in already, then forgets the API Keys saved for EveryAPI once the sign-in is held.
+	EveryAPISwitching() bool
+	EveryAPISwitchToSignIn()
+	AnswerEveryAPISwitch(yes bool)
 	// LLMBatchSize is how many lines a translation request carries, LLMRetries how many times a failed one is sent again; SetLLMRequests changes both, kept to media's ranges, and saves them.
 	LLMBatchSize() int
 	LLMRetries() int
