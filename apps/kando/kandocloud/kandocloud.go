@@ -1,4 +1,4 @@
-// Package kandocloud is Kando's side of Kando Cloud, Kando's own backend: the Kando account, signed in with OAuth 2.0 authorization code and PKCE through the system browser and a loopback redirect (Login), its tokens and their renewal (Session), and what the account has (FetchMe, FetchPlus). Kando Plus, its AI allowance and Kando Hosted are Kando Cloud's; nothing here names another product's account.
+// Package kandocloud is Kando's side of Kando Cloud, Kando's own backend: the Kando account, signed in with OAuth 2.0 authorization code and PKCE through the system browser and a loopback redirect (Login), its tokens and their renewal (Session), what the account has (FetchMe, FetchPlus), and the checkout where Kando Plus is bought (Checkout). Kando Plus, its AI allowance and Kando Hosted are Kando Cloud's; nothing here names another product's account.
 //
 // The API is at DefaultBase, or at the address KANDO_CLOUD_URL names (ConfigFromEnv), which a test or a server under development sets; every path is /v1/… under it. Errors are {"error": {"code", "message"}}; the message stays out of the errors this package returns, only the code goes in (Error), so a log or a page never shows what the server worded.
 package kandocloud
@@ -97,6 +97,19 @@ func (c Config) AccountSite() string {
 		return ""
 	}
 	return u.Scheme + "://" + u.Host + "/account/"
+}
+
+// OnAccountSite reports whether link is a page of the account site (AccountSite), where a checkout comes back to once it is paid or abandoned.
+func (c Config) OnAccountSite(link string) bool {
+	site, err := url.Parse(c.AccountSite())
+	if err != nil || site.Host == "" {
+		return false
+	}
+	u, err := url.Parse(strings.TrimSpace(link))
+	if err != nil || !strings.EqualFold(u.Scheme, site.Scheme) || !strings.EqualFold(u.Host, site.Host) {
+		return false
+	}
+	return u.Path == strings.TrimSuffix(site.Path, "/") || strings.HasPrefix(u.Path, site.Path)
 }
 
 // PlanSite is the account site with plan, PlanMonthly or PlanLifetime, preselected as what is bought.

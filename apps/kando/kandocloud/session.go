@@ -1,10 +1,12 @@
 package kandocloud
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"sync"
 	"time"
@@ -129,20 +131,32 @@ func (s *Session) End() Tokens {
 	return s.tokens
 }
 
-// get sends GET path with the session's access token, renewed once when Kando Cloud refuses it, and reads the answer into out. A token refused right after it was renewed is ErrSignedOut, as the account behind it is gone.
+// get sends GET path with the session's access token and reads the answer into out (send).
 func (s *Session) get(ctx context.Context, path string, out any) error {
+	return s.send(ctx, http.MethodGet, path, nil, out)
+}
+
+// send sends method path, with body as JSON when it is not nil, with the session's access token, renewed once when Kando Cloud refuses it, and reads the answer into out. A token refused right after it was renewed is ErrSignedOut, as the account behind it is gone.
+func (s *Session) send(ctx context.Context, method, path string, body []byte, out any) error {
 	rejected := ""
 	for range 2 {
 		access, err := s.Access(ctx, rejected)
 		if err != nil {
 			return err
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.cfg.Base+path, nil)
+		var content io.Reader
+		if body != nil {
+			content = bytes.NewReader(body)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, s.cfg.Base+path, content)
 		if err != nil {
 			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+access)
 		req.Header.Set("Accept", "application/json")
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
 		res, err := s.cfg.Client.Do(req)
 		if err != nil {
 			return err

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -301,6 +302,61 @@ func TestAddresses(t *testing.T) {
 	for link, want := range map[string]bool{"kando://plus": true, "KANDO://plus/?from=pay": true, "kando:plus": true, "kando://add?url=x": false, "https://plus": false} {
 		if kandocloud.ReturnLink(link) != want {
 			t.Errorf("ReturnLink(%q) != %v", link, want)
+		}
+	}
+}
+
+// POST /v1/billing/checkout with the session's access token, renewed once when it is refused, and the plan as JSON; it gives the hosted checkout's address. An account that already has the plan is Owned, 429 ErrRateLimited, and the server's words stay out of the errors.
+func TestCheckout(t *testing.T) {
+	f := kandocloudtest.New(t)
+	access, refresh := f.Issue()
+	s := kandocloud.NewSession(kandocloud.Config{Base: f.URL}, kandocloud.Tokens{Access: access, Expires: time.Now().Add(15 * time.Minute), Refresh: refresh}, kandocloud.SessionHooks{})
+	link, err := kandocloud.Checkout(context.Background(), s, kandocloud.PlanMonthly)
+	if err != nil || link != f.CheckoutURL(kandocloud.PlanMonthly) || f.Requests("/v1/auth/token") != 0 {
+		t.Fatalf("monthly: %q, err %v", link, err)
+	}
+	f.ExpireAccess()
+	link, err = kandocloud.Checkout(context.Background(), s, kandocloud.PlanLifetime)
+	if err != nil || link != f.CheckoutURL(kandocloud.PlanLifetime) || f.Requests("/v1/auth/token") != 1 {
+		t.Fatalf("lifetime after the token expired: %q, err %v, %d renewals", link, err, f.Requests("/v1/auth/token"))
+	}
+	if got := f.Checkouts(); !slices.Equal(got, []string{kandocloud.PlanMonthly, kandocloud.PlanLifetime}) {
+		t.Fatalf("checkouts %q", got)
+	}
+	var e *kandocloud.Error
+	if _, err := kandocloud.Checkout(context.Background(), s, "weekly"); !errors.As(err, &e) || e.Status != http.StatusBadRequest || e.Code != "invalid_plan" || kandocloud.Owned(err) {
+		t.Fatalf("an unknown plan: %v", err)
+	}
+	f.Fail("/v1/billing/checkout", http.StatusConflict)
+	if _, err := kandocloud.Checkout(context.Background(), s, kandocloud.PlanMonthly); !kandocloud.Owned(err) || strings.Contains(err.Error(), "fake") {
+		t.Fatalf("409: %v", err)
+	}
+	f.Fail("/v1/billing/checkout", http.StatusTooManyRequests)
+	if _, err := kandocloud.Checkout(context.Background(), s, kandocloud.PlanMonthly); !errors.Is(err, kandocloud.ErrRateLimited) {
+		t.Fatalf("429: %v", err)
+	}
+	if kandocloud.Owned(errors.New("other")) {
+		t.Fatal("any error is Owned")
+	}
+}
+
+// The account site's pages, where a checkout comes back to, and nothing else.
+func TestOnAccountSite(t *testing.T) {
+	cfg := kandocloud.Config{}
+	for link, want := range map[string]bool{
+		"https://kando.yldm.ai/account/":                 true,
+		"https://kando.yldm.ai/account":                  true,
+		"https://KANDO.yldm.ai/account/return/?order=1":  true,
+		"https://kando.yldm.ai/account/?plan=lifetime":   true,
+		"https://kando.yldm.ai/accounts/":                false,
+		"https://kando.yldm.ai/api/v1/me":                false,
+		"http://kando.yldm.ai/account/":                  false,
+		"https://pay.example.com/kando.yldm.ai/account/": false,
+		"kando://plus": false,
+		"":             false,
+	} {
+		if cfg.OnAccountSite(link) != want {
+			t.Errorf("OnAccountSite(%q) != %v", link, want)
 		}
 	}
 }
