@@ -2,11 +2,13 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
-## 1.1.1 - 2026-11-30
+## 1.1.1 - 2026-12-01
 
 ### Fixes
 
 - Keep reading a media source while each read gives bytes (#597)
+- Sign updates with the seed of MYGO_UPDATER_PRIVATE_KEY again (#599)
+- Keep no empty answer as a downloaded film (#601)
 
 ## 1.1.0 - 2026-11-30
 
