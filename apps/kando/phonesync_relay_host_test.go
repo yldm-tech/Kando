@@ -162,12 +162,20 @@ func ownBucket(t *testing.T, a *app) {
 	a.cloud.compatEndpoint = srv.URL
 }
 
-// hostedApp is Phone Sync's test app with EveryAPI as the AI service, its key entered, EveryAPI's API configured as the fake's, and the storage relay's switch on.
+// hostedApp is Phone Sync's test app with EveryAPI as the AI service, its key entered, EveryAPI's own servers (plusServiceAPI) the fake's, and the storage relay's switch on. The API Kando's own sign-in is configured for is another host, which fails the test if the AI service's key reaches it.
 func hostedApp(t *testing.T) (*app, *nsgotest.App, chan func(), *hostedFake) {
 	t.Helper()
 	f := newHostedFake(t)
 	a, tt, updates, _, _ := phoneSyncApp(t)
-	a.everyapi.cfg.APIBase = f.api.URL
+	service := plusServiceAPI
+	plusServiceAPI = f.api.URL
+	t.Cleanup(func() { plusServiceAPI = service })
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("the AI service's key went to the sign-in's API: %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(other.Close)
+	a.everyapi.cfg.APIBase = other.URL
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey, Model: media.EveryAPIModel}}
 	a.phone.relay = true
 	return a, tt, updates, f
@@ -372,16 +380,26 @@ func TestPhoneRelayHostedKeepsSecretsAndPricesOut(t *testing.T) {
 // The key Kando Plus and the hosted relay ask with is the AI service's while it is EveryAPI and Kando holds no sign-in of its own: the key entered, else the everyapi program's sign-in; none for another service. Kando's own sign-in comes first, whatever the AI service.
 func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 	a, _, _ := newTestApp(t, &fakePipeline{})
+	// The sign-in is configured for another API than EveryAPI's own servers: only Kando's own sign-in is asked with there, as that API issued it.
+	a.everyapi.cfg.APIBase = "https://staging.example.invalid"
 	ctx := context.Background()
-	if _, err := a.plusKey()(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+	keyFor := func(t *testing.T, wantAPI string) func(context.Context, bool) (string, error) {
+		t.Helper()
+		api, key := a.plusKey()
+		if api != wantAPI {
+			t.Fatalf("asks at %q, want %q", api, wantAPI)
+		}
+		return key
+	}
+	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
 		t.Fatalf("no tools: %v", err)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}}
-	if _, err := a.plusKey()(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
 		t.Fatalf("another service: %v", err)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey}}
-	if key, err := a.plusKey()(ctx, false); key != hostedKey || err != nil {
+	if key, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); key != hostedKey || err != nil {
 		t.Fatalf("entered key: %q, %v", key, err)
 	}
 	renewed := false
@@ -389,20 +407,20 @@ func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 		renewed = renewed || renew
 		return media.Endpoint{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-cli-0123456789abcdef"}, nil
 	}}}
-	if key, err := a.plusKey()(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
+	if key, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
 		t.Fatalf("the program's sign-in: %q, %v, renewed %v", key, err, renewed)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: func(context.Context, bool) (media.Endpoint, error) {
 		return media.Endpoint{}, media.ErrEveryAPISignedOut
 	}}}
-	if _, err := a.plusKey()(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
+	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
 		t.Fatalf("signed out: %v", err)
 	}
 	// Kando's own sign-in, with another AI service or a key entered for EveryAPI.
 	a.everyapi.cred = plusTestSignIn("sk-login-0123456789abcdef")
 	for _, tr := range []media.ChatTranslator{{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}, {BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey}} {
 		a.pipeline = media.Tools{Translator: tr}
-		if key, err := a.plusKey()(ctx, false); key != "sk-login-0123456789abcdef" || err != nil {
+		if key, err := keyFor(t, a.everyapi.cfg.APIBase)(ctx, false); key != "sk-login-0123456789abcdef" || err != nil {
 			t.Fatalf("%s with the sign-in: %q, %v", tr.BaseURL, key, err)
 		}
 	}
@@ -410,7 +428,7 @@ func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 	missing := newEveryapiCred()
 	missing.ready(nil, media.ErrEveryAPILoginMissing)
 	a.everyapi.cred = missing
-	if _, err := a.plusKey()(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPILoginMissing) {
+	if _, err := keyFor(t, a.everyapi.cfg.APIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPILoginMissing) {
 		t.Fatalf("sign-in missing: %v", err)
 	}
 }

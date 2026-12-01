@@ -14,6 +14,9 @@ import (
 // ErrRateLimited is EveryAPI answering 429 to GET /api/kando/plus: the key asked too often, and the app waits before it asks again.
 var ErrRateLimited = errors.New("everyapi: asked for Kando Plus too often")
 
+// ErrNoKey is FetchPlusWith's key func giving no key: there is no EveryAPI key to ask for Kando Plus with.
+var ErrNoKey = errors.New("everyapi: no key to ask for Kando Plus with")
+
 // Plus is the account's Kando Plus as GET /api/kando/plus says for its key. An account without it is Active false with zeros; Offer and ManageURL are nil and "" until EveryAPI answers them (they may be null, or missing from an older server).
 type Plus struct {
 	Active   bool
@@ -157,6 +160,24 @@ func FetchPlus(ctx context.Context, cfg Config, key string) (Plus, error) {
 		p.ManageURL = strings.TrimSpace(*r.ManageURL)
 	}
 	return p, nil
+}
+
+// FetchPlusWith is FetchPlus with the key key gives, asked anew (renew) once after EveryAPI refused it. A key of "" is ErrNoKey; key's own errors come back as they are.
+func FetchPlusWith(ctx context.Context, cfg Config, key func(ctx context.Context, renew bool) (string, error)) (Plus, error) {
+	for renew := range 2 {
+		k, err := key(ctx, renew == 1)
+		if err != nil {
+			return Plus{}, err
+		}
+		if k == "" {
+			return Plus{}, ErrNoKey
+		}
+		plus, err := FetchPlus(ctx, cfg, k)
+		if !errors.Is(err, ErrSignedOut) {
+			return plus, err
+		}
+	}
+	return Plus{}, ErrSignedOut
 }
 
 // PlansURL is the dashboard's page where Kando Plus is subscribed to.

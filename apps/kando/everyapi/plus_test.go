@@ -95,6 +95,37 @@ func TestFetchPlusErrors(t *testing.T) {
 	}
 }
 
+// FetchPlusWith asks with the key its func gives, and once more with a renewed one after EveryAPI refused it; no key is ErrNoKey, and the func's own error comes back as it is.
+func TestFetchPlusWithRenewsOnce(t *testing.T) {
+	cfg := plusServer(t, http.StatusOK, `{"active":true}`)
+	ctx := context.Background()
+	var asked []bool
+	p, err := FetchPlusWith(ctx, cfg, func(_ context.Context, renew bool) (string, error) {
+		asked = append(asked, renew)
+		if renew {
+			return "sk-plus", nil
+		}
+		return "sk-stale", nil
+	})
+	if err != nil || !p.Active || len(asked) != 2 || asked[0] || !asked[1] {
+		t.Fatalf("renewed: %+v, %v, asked %v", p, err, asked)
+	}
+	asked = nil
+	if _, err := FetchPlusWith(ctx, cfg, func(_ context.Context, renew bool) (string, error) {
+		asked = append(asked, renew)
+		return "sk-other", nil
+	}); !errors.Is(err, ErrSignedOut) || len(asked) != 2 {
+		t.Fatalf("refused twice: %v, asked %v", err, asked)
+	}
+	if _, err := FetchPlusWith(ctx, cfg, func(context.Context, bool) (string, error) { return "", nil }); !errors.Is(err, ErrNoKey) {
+		t.Fatalf("no key: %v", err)
+	}
+	mine := errors.New("no sign-in")
+	if _, err := FetchPlusWith(ctx, cfg, func(context.Context, bool) (string, error) { return "", mine }); err != mine {
+		t.Fatalf("the func's error: %v", err)
+	}
+}
+
 // The allowance and the grace read as the page will say them.
 func TestPlusAllowanceAndGrace(t *testing.T) {
 	if !(Allowance{}).Unlimited() || (Allowance{}).Exhausted() || !(Allowance{Total: 10, Used: 10}).Exhausted() {

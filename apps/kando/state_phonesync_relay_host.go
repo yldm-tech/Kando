@@ -16,7 +16,7 @@ import (
 	"kando/apps/kando/settings"
 )
 
-// 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through EveryAPI's hosted storage rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks EveryAPI with the key Kando Plus asks with (plusKey): Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service; else, while the AI service is EveryAPI, the key entered on the AI 服务 page or the everyapi program's sign-in; at EveryAPI's API as the sign-in is configured (everyapiUI.cfg). Whether the account has Plus is the app's shared answer (state_plus.go): the switch turns on only while plusUsable, so it stays off while the last ask failed. EveryAPI decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
+// 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through EveryAPI's hosted storage rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks EveryAPI with the key Kando Plus asks with (plusKey): Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service; else, while the AI service is EveryAPI, the key entered on the AI 服务 page or the everyapi program's sign-in; Kando's own sign-in at EveryAPI's API as it is configured (everyapiUI.cfg), the AI service's key at EveryAPI's own servers (plusServiceAPI). Whether the account has Plus is the app's shared answer (state_plus.go): the switch turns on only while plusUsable, so it stays off while the last ask failed. EveryAPI decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
 
 // phoneHostPoll is how often the relay polls the hosted bucket (relayhost.Poll). Tests shorten it.
 var phoneHostPoll = relayhost.Poll
@@ -63,9 +63,10 @@ func (a *app) phoneHostInUse() bool { return a.phone.host.on && !a.phone.host.la
 // phoneHostFull reports whether the hosted storage the relay runs in is full, so the films go as subtitles only.
 func (a *app) phoneHostFull() bool { return a.phoneHostInUse() && a.phone.host.state.Full }
 
-// phoneHostClient asks EveryAPI, at its API as the sign-in is configured, with the key Kando Plus asks with now (plusKey). UI thread only.
+// phoneHostClient asks EveryAPI with the key Kando Plus asks with now, at the API that key belongs to (plusKey). UI thread only.
 func (a *app) phoneHostClient() *relayhost.Client {
-	return &relayhost.Client{Base: a.everyapi.cfg.APIBase, Key: a.plusKey()}
+	api, key := a.plusKey()
+	return &relayhost.Client{Base: api, Key: key}
 }
 
 // phoneHostBucket is the hosted bucket of the start numbered gen, which tells the app what EveryAPI says as it renews its key.

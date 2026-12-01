@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -64,7 +65,7 @@ func (f *plusFake) count() int {
 	return f.requests
 }
 
-// plusApp is a test app signed in to EveryAPI at f, with the AI service another provider, and a clock of its own for Kando Plus.
+// plusApp is a test app signed in to EveryAPI at f, with the AI service another provider, and a clock of its own for Kando Plus. EveryAPI's own servers, where the AI service's EveryAPI key is asked with, are f too.
 func plusApp(t *testing.T, f *plusFake) (*app, chan func(), *time.Time) {
 	t.Helper()
 	a, _, updates := newTestApp(t, media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}})
@@ -72,6 +73,9 @@ func plusApp(t *testing.T, f *plusFake) (*app, chan func(), *time.Time) {
 	a.plus.now = func() time.Time { return clock }
 	a.everyapi.cfg = everyapi.Config{APIBase: f.URL}
 	a.everyapi.cred = plusTestSignIn(plusLoginKey)
+	service := plusServiceAPI
+	plusServiceAPI = f.URL
+	t.Cleanup(func() { plusServiceAPI = service })
 	return a, updates, &clock
 }
 
@@ -157,11 +161,11 @@ func TestPlusFailuresAndBackoff(t *testing.T) {
 	}
 }
 
-// An ask asked for while one is under way, as a sign-out landing during it, runs once it lands, and only its answer is kept.
+// An ask asked for while one is under way, as a sign-out landing during it, runs once it lands, and only its answer is kept; but when the one under way got a 429, the one asked for waits out plusBackoff too.
 func TestPlusAsksAgainForTheNewCredential(t *testing.T) {
 	f := newPlusFake(t)
 	f.set(func() { f.active = true })
-	a, updates, _ := plusApp(t, f)
+	a, updates, clock := plusApp(t, f)
 	a.plusCheck()
 	a.everyapi.cred = nil
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-refused-0123456789"}}
@@ -176,5 +180,27 @@ func TestPlusAsksAgainForTheNewCredential(t *testing.T) {
 	plusSettle(t, a, updates)
 	if a.plus.known || a.plusUsable() || a.plus.gen != 1 {
 		t.Fatalf("the refused key: known %v, err %v", a.plus.known, a.plus.err)
+	}
+
+	f.set(func() { f.status = http.StatusTooManyRequests })
+	sent := f.count()
+	a.everyapi.cred = plusTestSignIn(plusLoginKey)
+	a.plusCheck()
+	a.everyapi.cred = nil
+	a.plusCheck()
+	if !a.plus.again {
+		t.Fatal("the ask after the 429 was dropped before it landed")
+	}
+	onEngine(a, <-updates)
+	if a.plus.checking || f.count() != sent+1 || !errors.Is(a.plus.err, everyapi.ErrRateLimited) || a.plus.gen != 2 {
+		t.Fatalf("asked again right after a 429: checking %v, %d requests, err %v", a.plus.checking, f.count()-sent, a.plus.err)
+	}
+	f.set(func() { f.status = 0 })
+	*clock = clock.Add(plusBackoff)
+	a.plusCheck()
+	plusSettle(t, a, updates)
+	// The refused key is asked with twice, the second time renewed.
+	if f.count() != sent+3 || a.plus.known || a.plus.err == nil {
+		t.Fatalf("after the backoff: %d requests, known %v, err %v", f.count()-sent, a.plus.known, a.plus.err)
 	}
 }

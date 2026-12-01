@@ -13,12 +13,15 @@ import (
 
 // Kando Plus as the app knows it, shared by everything that follows it: the hosted relay of 手机同步 (state_phonesync_relay_host.go) and, later, Settings › 会员. EveryAPI is the only record of it: the app keeps the last answer of GET /api/kando/plus in memory, to show and to enable what needs Plus, never on disk, and EveryAPI enforces everything itself. Offline mode asks nothing.
 //
-// It asks with the key plusKey picks: Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service is, and otherwise the AI service's key while that is EveryAPI, the key entered or the everyapi program's sign-in; at EveryAPI's API as the sign-in is configured (everyapiUI.cfg, settings.json's everyAPIBaseURL), EveryAPI's own servers unless that names another. An answer counts only while that credential is still the one held (plusCred), so signing out, or another key, leaves Plus unknown at once, without asking.
+// It asks with the key plusKey picks: Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service is, and otherwise the AI service's key while that is EveryAPI, the key entered or the everyapi program's sign-in. Kando's own sign-in is asked with at EveryAPI's API as the sign-in is configured (everyapiUI.cfg, settings.json's everyAPIBaseURL), which issued it; the AI service's key only at EveryAPI's own servers (plusServiceAPI), whose endpoint the AI service uses, so a key typed for translation never goes to another host settings.json names. An answer counts only while that credential is still the one held (plusCred), so signing out, or another key, leaves Plus unknown at once, without asking.
 //
 // When: with Kando's own sign-in, once the window is ready (or once the sign-in is read from the secure store, which applies the AI service) and each time the AI service's settings were applied (llmChanged: a sign-in, a sign-out, another key). Any credential, the entered key or the everyapi program's too, is asked with when an area asks (plusCheck), as the 手机同步 page opening with the relay on; the automatic asks leave those alone, so a launch neither runs the everyapi program nor sends a key typed for translation anywhere it was not sent before.
 
 // plusCheckFor bounds one ask of Kando Plus.
 const plusCheckFor = 30 * time.Second
+
+// plusServiceAPI is EveryAPI's API the AI service's EveryAPI key is asked with: the AI service is EveryAPI only at EveryAPI's own servers (media.EveryAPIBaseURL), which issued that key, so it goes there whatever API Kando's own sign-in is configured for. Tests point it at a fake EveryAPI.
+var plusServiceAPI = everyapi.DefaultAPIBase
 
 // plusBackoff is how long the app asks nothing more after EveryAPI answered that it asked too often (everyapi.ErrRateLimited).
 const plusBackoff = time.Minute
@@ -81,16 +84,17 @@ func (a *app) plusCred() plusCred {
 	if c.login = a.everyapi.cred; c.login != nil {
 		return c
 	}
+	c.api = plusServiceAPI
 	tools, _ := a.pipeline.(media.Tools)
 	t := tools.Translator
 	c.base, c.key, c.signIn, c.source = t.BaseURL, t.APIKey, t.Credential != nil, t.CredentialSource
 	return c
 }
 
-// plusKey is the EveryAPI key Kando Plus and the hosted relay ask with, asked anew (renew) once after EveryAPI refused it: Kando's own sign-in while Kando holds one, whatever the AI service; else, while the AI service is EveryAPI, its key when one is entered, or the everyapi program's sign-in; else none (relayhost.ErrNoKey). UI thread only, as it reads the pipeline; what it returns is safe on any goroutine.
-func (a *app) plusKey() func(ctx context.Context, renew bool) (string, error) {
+// plusKey is the EveryAPI API and key Kando Plus and the hosted relay ask with, the key asked anew (renew) once after EveryAPI refused it: Kando's own sign-in while Kando holds one, whatever the AI service, at the API it is configured for; else, while the AI service is EveryAPI, its key when one is entered, or the everyapi program's sign-in, at plusServiceAPI; else none (relayhost.ErrNoKey). UI thread only, as it reads the pipeline; what it returns is safe on any goroutine.
+func (a *app) plusKey() (api string, key func(ctx context.Context, renew bool) (string, error)) {
 	if cred := a.everyapi.cred; cred != nil {
-		return func(ctx context.Context, renew bool) (string, error) {
+		return a.everyapi.cfg.APIBase, func(ctx context.Context, renew bool) (string, error) {
 			endpoint, err := cred.login(ctx, nil)
 			if err == nil && renew {
 				endpoint, err = cred.login(ctx, &endpoint)
@@ -104,13 +108,13 @@ func (a *app) plusKey() func(ctx context.Context, renew bool) (string, error) {
 	tools, ok := a.pipeline.(media.Tools)
 	none := func(context.Context, bool) (string, error) { return "", relayhost.ErrNoKey }
 	if !ok || tools.Translator.BaseURL != media.EveryAPIBaseURL {
-		return none
+		return plusServiceAPI, none
 	}
 	if key := tools.Translator.APIKey; key != "" {
-		return func(context.Context, bool) (string, error) { return key, nil }
+		return plusServiceAPI, func(context.Context, bool) (string, error) { return key, nil }
 	}
 	if credential := tools.Translator.Credential; credential != nil {
-		return func(ctx context.Context, renew bool) (string, error) {
+		return plusServiceAPI, func(ctx context.Context, renew bool) (string, error) {
 			endpoint, err := credential(ctx, renew)
 			if err != nil {
 				return "", errors.Join(relayhost.ErrNoKey, err)
@@ -118,7 +122,7 @@ func (a *app) plusKey() func(ctx context.Context, renew bool) (string, error) {
 			return endpoint.APIKey, nil
 		}
 	}
-	return none
+	return plusServiceAPI, none
 }
 
 // plusCheck asks EveryAPI for the account's Kando Plus off the engine's goroutine; the answer lands through update (plusLanded). Offline mode sends nothing, an ask under way has this one run once it lands, and none is sent until plusBackoff passed after a 429.
@@ -135,37 +139,27 @@ func (a *app) plusCheck() {
 		return
 	}
 	p.checking, p.asking = true, a.plusCred()
-	key, cfg, update, net := a.plusKey(), a.everyapi.cfg, a.update, a.privacyContext()
+	cfg, update, net := a.everyapi.cfg, a.update, a.privacyContext()
+	api, key := a.plusKey()
+	cfg.APIBase = api
 	go func() {
 		ctx, cancel := context.WithTimeout(net, plusCheckFor)
 		defer cancel()
-		plus, err := plusFetch(ctx, cfg, key)
+		plus, err := everyapi.FetchPlusWith(ctx, cfg, key)
+		if errors.Is(err, everyapi.ErrNoKey) {
+			err = relayhost.ErrNoKey
+		}
 		update(func() { a.plusLanded(plus, err) })
 	}()
 }
 
-// plusFetch asks with key, renewed once when EveryAPI refuses it.
-func plusFetch(ctx context.Context, cfg everyapi.Config, key func(context.Context, bool) (string, error)) (everyapi.Plus, error) {
-	for renew := range 2 {
-		k, err := key(ctx, renew == 1)
-		if err != nil {
-			return everyapi.Plus{}, err
-		}
-		if k == "" {
-			return everyapi.Plus{}, relayhost.ErrNoKey
-		}
-		plus, err := everyapi.FetchPlus(ctx, cfg, k)
-		if !errors.Is(err, everyapi.ErrSignedOut) {
-			return plus, err
-		}
-	}
-	return everyapi.Plus{}, everyapi.ErrSignedOut
-}
-
-// plusLanded keeps what an ask found, unless another was asked for meanwhile, which may hold another credential: that one runs now and its answer is kept instead. No key, or one EveryAPI refuses, is no account to speak of: the last answer goes. Any other failure keeps it, stale, and a 429 holds the next ask back for plusBackoff.
+// plusLanded keeps what an ask found, unless another was asked for meanwhile, which may hold another credential: that one runs now and its answer is kept instead. No key, or one EveryAPI refuses, is no account to speak of: the last answer goes. Any other failure keeps it, stale. A 429 holds the next ask back for plusBackoff, the one asked for meanwhile too, which then waits for the next occasion to ask; this one's answer is kept, failed, until then.
 func (a *app) plusLanded(plus everyapi.Plus, err error) {
 	p := &a.plus
 	p.checking = false
+	if errors.Is(err, everyapi.ErrRateLimited) {
+		p.retryAt = p.now().Add(plusBackoff)
+	}
 	if p.again {
 		p.again = false
 		a.plusCheck()
@@ -181,9 +175,6 @@ func (a *app) plusLanded(plus everyapi.Plus, err error) {
 	case errors.Is(err, relayhost.ErrNoKey), errors.Is(err, everyapi.ErrSignedOut):
 		p.plus, p.known, p.err, p.with = everyapi.Plus{}, false, err, p.asking
 	default:
-		if errors.Is(err, everyapi.ErrRateLimited) {
-			p.retryAt = p.checkedAt.Add(plusBackoff)
-		}
 		if !errors.Is(err, context.Canceled) {
 			log.Printf("everyapi: asking for Kando Plus failed: %v", err)
 		}
