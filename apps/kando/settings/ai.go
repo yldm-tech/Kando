@@ -69,10 +69,10 @@ func aiService(cx *core.Scope, a App) core.Node {
 	account := core.Show{When: live.Func(a, func() bool { return a.EveryAPIAccount().Shown }), Then: func(cx *core.Scope) core.Node {
 		return core.Group([]core.Node{form.Separator(true), everyAPIAccountRow(cx, a, a.EveryAPIAccount)})
 	}}
-	// Kando Plus's line shows under the account once EveryAPI said whether the account has it, for the credential the AI service's EveryAPI uses.
+	// Kando Plus's line shows under the account once EveryAPI said whether the account has it, while the AI service's EveryAPI pays with Kando's own sign-in: a key or the everyapi program's sign-in uses no allowance, so what is left of it says nothing about the AI service.
 	plus := core.Show{When: live.Func(a, func() bool {
 		x := a.PlusAccount()
-		return a.LLMProvider() == "everyapi" && x.Mode != PlusOffline && x.Asks && x.Known
+		return a.LLMProvider() == "everyapi" && x.Mode != PlusOffline && x.Asks && x.Known && !x.keyed()
 	}), Then: func(cx *core.Scope) core.Node {
 		return core.Group([]core.Node{form.Separator(true), plusSummaryRow(cx, a)})
 	}}

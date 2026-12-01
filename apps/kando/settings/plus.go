@@ -37,11 +37,12 @@ const (
 	PlusRefund
 )
 
-// PlusAccount is what Settings › 会员 shows: the EveryAPI account Kando Plus is asked with, and Kando Plus as EveryAPI last said. Mode says where the account comes from, EveryAPI is Kando's own sign-in for PlusSignIn, and OtherService is set while the AI service is not EveryAPI, so the allowance is not used. Asks is set while there is a credential to ask Kando Plus with, and only then the Kando Plus card shows. Known is an answer for that credential, Plus what it said; Checking an ask under way, and Failed the last ask failing, at CheckedAt, which leaves a known answer stale. Now is the time the page reads the dates against.
+// PlusAccount is what Settings › 会员 shows: the EveryAPI account Kando Plus is asked with, and Kando Plus as EveryAPI last said. Mode says where the account comes from, EveryAPI is Kando's own sign-in for PlusSignIn, and OtherService is set while the AI service is not EveryAPI, so the allowance is not used. ServiceKey is PlusKey or PlusEnv while Kando's own sign-in is held, and answers for Kando Plus, but the AI service's EveryAPI pays with a key, which comes first (media.Tools.UseEveryAPICLI) and uses no allowance; PlusSignIn otherwise. Asks is set while there is a credential to ask Kando Plus with, and only then the Kando Plus card shows. Known is an answer for that credential, Plus what it said; Checking an ask under way, and Failed the last ask failing, at CheckedAt, which leaves a known answer stale. Now is the time the page reads the dates against.
 type PlusAccount struct {
 	Mode         PlusMode
 	EveryAPI     EveryAPIAccount
 	OtherService bool
+	ServiceKey   PlusMode
 	Asks         bool
 	Checking     bool
 	Known        bool
@@ -60,6 +61,20 @@ func (x PlusAccount) grace() bool { return x.Known && x.Plus.Grace(x.Now) }
 // ended reports whether Kando Plus ended and the grace after it ran out.
 func (x PlusAccount) ended() bool {
 	return x.Known && !x.Plus.Active && !x.Plus.GraceUntil.IsZero() && !x.Plus.Grace(x.Now)
+}
+
+// keyMode is how the AI service's EveryAPI pays when that is not Kando's own sign-in, a key or the everyapi program's sign-in, and PlusSignIn when it is, or offline.
+func (x PlusAccount) keyMode() PlusMode {
+	if x.ServiceKey != PlusSignIn {
+		return x.ServiceKey
+	}
+	return x.Mode
+}
+
+// keyed reports whether the AI service's EveryAPI pays with a key or the everyapi program's sign-in, which use no Kando Plus allowance.
+func (x PlusAccount) keyed() bool {
+	m := x.keyMode()
+	return m == PlusKey || m == PlusCLI || m == PlusEnv
 }
 
 // offer is the plan the account can buy while it has no Kando Plus, nil when there is none to show.
@@ -85,7 +100,7 @@ func (p plus) Render(cx *core.Scope) core.Node {
 	return form.Page(plusAccountCard(cx, a, acc), form.Note(plusAccountNote(cx, acc), 0), status, compare)
 }
 
-// plusAccountCard is the EveryAPI account: offline, a link to 隐私; with Kando's own sign-in or none, the AI page's account row, with 充值 while EveryAPI asks for a top-up before Kando may sign in; with a key or the everyapi program, where the key comes from. While the AI service is not EveryAPI a row says so, with a link to AI 服务.
+// plusAccountCard is the EveryAPI account: offline, a link to 隐私; with Kando's own sign-in or none, the AI page's account row, with 充值 while EveryAPI asks for a top-up before Kando may sign in; with a key or the everyapi program, where the key comes from, which also shows under Kando's own sign-in while the AI service pays with a key. While the AI service is not EveryAPI a row says so, with a link to AI 服务.
 func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	mode := func() PlusMode { return acc().Mode }
 	offline := core.Show{When: func() bool { return mode() == PlusOffline }, Then: func(cx *core.Scope) core.Node {
@@ -98,9 +113,9 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 		}}
 		return everyAPIAccountRow(cx, a, func() EveryAPIAccount { return acc().EveryAPI }, topUp)
 	}}
-	key := core.Show{When: func() bool { m := mode(); return m == PlusKey || m == PlusCLI || m == PlusEnv }, Then: func(cx *core.Scope) core.Node {
-		return form.Row{Title: locales.EveryAPIAccount(cx), TestID: "settings-plus-key", SubtitleFunc: func() string {
-			switch mode() {
+	key := core.Show{When: func() bool { return acc().keyed() }, Then: func(cx *core.Scope) core.Node {
+		row := form.Row{Title: locales.EveryAPIAccount(cx), TestID: "settings-plus-key", SubtitleFunc: func() string {
+			switch acc().keyMode() {
 			case PlusCLI:
 				return locales.PlusUsingCLI(cx)
 			case PlusEnv:
@@ -108,6 +123,10 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 			}
 			return locales.PlusUsingKey(cx)
 		}}
+		// Under Kando's own sign-in, the row is the AI service's, which pays with the key.
+		return core.Show{When: func() bool { return mode() == PlusSignIn }, Then: func(cx *core.Scope) core.Node {
+			return core.Group([]core.Node{form.Separator(true), form.Row{Title: locales.PlusAIService(cx), TestID: "settings-plus-key", SubtitleFunc: row.SubtitleFunc}})
+		}, Else: func(*core.Scope) core.Node { return row }}
 	}}
 	other := core.Show{When: func() bool { x := acc(); return x.Mode != PlusOffline && x.OtherService }, Then: func(cx *core.Scope) core.Node {
 		return core.Group([]core.Node{form.Separator(true), form.Row{Title: locales.PlusAIService(cx), Subtitle: locales.PlusOtherService(cx), TestID: "settings-plus-other-service",
@@ -119,14 +138,15 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	return card
 }
 
-// plusAccountNote is the footnote under the account: that a key or the everyapi program's sign-in uses no Kando Plus allowance, and what EveryAPI records of what the account uses.
+// plusAccountNote is the footnote under the account: that a key or the everyapi program's sign-in, when the AI service pays with one, uses no Kando Plus allowance, and what EveryAPI records of what the account uses.
 func plusAccountNote(cx *core.Scope, acc func() PlusAccount) func() string {
 	return func() string {
-		switch acc().Mode {
-		case PlusOffline:
+		x := acc()
+		switch {
+		case x.Mode == PlusOffline:
 			return ""
-		case PlusKey, PlusCLI, PlusEnv:
-			return locales.PlusKeyNoAllowance(cx) + " " + locales.PlusUsageNote(cx)
+		case x.keyed():
+			return locales.PlusKeyUsageNote(cx)
 		}
 		return locales.PlusUsageNote(cx)
 	}
@@ -295,7 +315,7 @@ func plusCompare(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 			if o.LegalSeller == "" {
 				return locales.PlusRenewal(cx, o.BillingPeriod)
 			}
-			return locales.PlusSoldBy(cx, o.LegalSeller) + " · " + locales.PlusRenewal(cx, o.BillingPeriod)
+			return locales.PlusSoldByRenewal(cx, o.LegalSeller, o.BillingPeriod)
 		},
 		Trailing: []core.Node{
 			link(locales.PlusTerms(cx), PlusTerms, func(o everyapi.Offer) string { return o.TermsURL }, "settings-plus-terms"),
@@ -314,7 +334,7 @@ func plusCompare(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	return core.Group([]core.Node{form.Label(locales.PlusCompare(cx), 12), card, form.Note(func() string { return locales.PlusFreeNote(cx) }, 0)})
 }
 
-// plusSummaryRow is the AI page's line about Kando Plus, under the EveryAPI account, once EveryAPI said whether the account has it: active with what is left of this period's allowance, or not subscribed; 详情 opens 会员.
+// plusSummaryRow is the AI page's line about Kando Plus, under the EveryAPI account, once EveryAPI said whether the account has it and while the AI service pays with Kando's own sign-in, which uses the allowance: active with what is left of this period's allowance, or not subscribed; 详情 opens 会员.
 func plusSummaryRow(cx *core.Scope, a App) core.Node {
 	acc := live.Func(a, a.PlusAccount)
 	line := func() string {

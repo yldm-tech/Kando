@@ -1564,7 +1564,7 @@ var Parameters = map[string][]string{
 	"PlusRelayUsed":                            {"used", "total"},
 	"PlusPerPeriod":                            {"amount", "period"},
 	"PlusPriceTaxIncluded":                     {"price"},
-	"PlusSoldBy":                               {"seller"},
+	"PlusSoldByRenewal":                        {"seller", "period"},
 	"PlusRenewal":                              {"period"},
 	"PlusAISummaryLeft":                        {"amount"},
 }
@@ -2407,7 +2407,7 @@ type Translation struct {
 	PlusRelayUsed                            func(used string, total string) string
 	PlusPerPeriod                            func(amount string, period string) string
 	PlusPriceTaxIncluded                     func(price string) string
-	PlusSoldBy                               func(seller string) string
+	PlusSoldByRenewal                        func(seller string, period string) string
 	PlusRenewal                              func(period string) string
 	PlusAISummaryLeft                        func(amount string) string
 }
@@ -4425,7 +4425,7 @@ const (
 	textPlusUsingKey
 	textPlusUsingCLI
 	textPlusUsingEnv
-	textPlusKeyNoAllowance
+	textPlusKeyUsageNote
 	textPlusUsageNote
 	textPlusAIService
 	textPlusOtherService
@@ -6472,7 +6472,7 @@ var keyOfText = [numTexts]string{
 	"plusUsingKey",
 	"plusUsingCLI",
 	"plusUsingEnv",
-	"plusKeyNoAllowance",
+	"plusKeyUsageNote",
 	"plusUsageNote",
 	"plusAIService",
 	"plusOtherService",
@@ -8517,7 +8517,7 @@ var textsEn = i18n.NewTexts(""+
 	"Using the API Key entered in AI Service"+
 	"Using the sign-in of the everyapi command line"+
 	"Using a key from an environment variable, which Kando can't change"+
-	"This key doesn't use the Kando Plus AI allowance."+
+	"This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
 	"EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
 	"AI service"+
 	"Not EveryAPI, so the Kando Plus AI allowance isn't used"+
@@ -10559,7 +10559,7 @@ var textsEn = i18n.NewTexts(""+
 		39,
 		46,
 		66,
-		49,
+		134,
 		84,
 		10,
 		55,
@@ -12604,7 +12604,7 @@ var textsJa = i18n.NewTexts(""+
 	"「AI サービス」で入力した API Key を使用中"+
 	"everyapi コマンドラインのサインインを使用中"+
 	"環境変数のキーを使用中（Kando からは変更できません）"+
-	"このキーは Kando Plus の AI 利用枠を使いません。"+
+	"このキーは Kando Plus の AI 利用枠を使いません。EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
 	"EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
 	"AI サービス"+
 	"EveryAPI ではないため、Kando Plus の AI 利用枠は使われません"+
@@ -14646,7 +14646,7 @@ var textsJa = i18n.NewTexts(""+
 		57,
 		60,
 		75,
-		64,
+		164,
 		100,
 		15,
 		78,
@@ -16691,7 +16691,7 @@ var textsKo = i18n.NewTexts(""+
 	"‘AI 서비스’에 입력한 API Key 사용 중"+
 	"everyapi 명령줄의 로그인 사용 중"+
 	"환경 변수의 키 사용 중(Kando에서 변경할 수 없음)"+
-	"이 키는 Kando Plus AI 사용량을 쓰지 않습니다."+
+	"이 키는 Kando Plus AI 사용량을 쓰지 않습니다. EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
 	"EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
 	"AI 서비스"+
 	"EveryAPI가 아니므로 Kando Plus AI 사용량을 쓰지 않습니다"+
@@ -18733,7 +18733,7 @@ var textsKo = i18n.NewTexts(""+
 		50,
 		42,
 		65,
-		58,
+		151,
 		92,
 		12,
 		71,
@@ -20778,7 +20778,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"使用在「AI 服务」里填写的 API Key"+
 	"使用 everyapi 命令行的登录"+
 	"使用环境变量里的 key，看懂无法更改"+
-	"这把 key 不消耗 Kando Plus 的 AI 额度。"+
+	"这把 key 不消耗 Kando Plus 的 AI 额度。EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
 	"EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
 	"AI 服务"+
 	"不是 EveryAPI，所以不消耗 Kando Plus 的 AI 额度"+
@@ -22820,7 +22820,7 @@ var textsZhHans = i18n.NewTexts(""+
 		44,
 		34,
 		49,
-		48,
+		127,
 		79,
 		9,
 		58,
@@ -24865,7 +24865,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"使用在「AI 服務」裡填寫的 API Key"+
 	"使用 everyapi 命令列的登入"+
 	"使用環境變數裡的 key，看懂無法更改"+
-	"這把 key 不消耗 Kando Plus 的 AI 額度。"+
+	"這把 key 不消耗 Kando Plus 的 AI 額度。EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
 	"EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
 	"AI 服務"+
 	"不是 EveryAPI，所以不消耗 Kando Plus 的 AI 額度"+
@@ -26907,7 +26907,7 @@ var textsZhHant = i18n.NewTexts(""+
 		44,
 		34,
 		49,
-		48,
+		127,
 		79,
 		9,
 		58,
@@ -29497,8 +29497,8 @@ func Supply(lang string, t Translation) {
 	if t.PlusPriceTaxIncluded != nil {
 		s.PlusPriceTaxIncluded = t.PlusPriceTaxIncluded
 	}
-	if t.PlusSoldBy != nil {
-		s.PlusSoldBy = t.PlusSoldBy
+	if t.PlusSoldByRenewal != nil {
+		s.PlusSoldByRenewal = t.PlusSoldByRenewal
 	}
 	if t.PlusRenewal != nil {
 		s.PlusRenewal = t.PlusRenewal
@@ -78844,14 +78844,14 @@ func PlusUsingEnv(cx *core.Scope) string { return For(cx).PlusUsingEnv() }
 // PlusUsingEnv is the package's PlusUsingEnv in the language of msgs.
 func (msgs Messages) PlusUsingEnv() string { return msgs.text(textPlusUsingEnv) }
 
-// PlusKeyNoAllowance says "This key doesn't use the Kando Plus AI allowance."
+// PlusKeyUsageNote says "This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
 // in the language the app shows under cx.
 //
-// Footnote under the account card in Settings › Membership when Kando uses an API Key or the everyapi command line rather than its own sign-in: requests with that key are paid from the wallet, not the plan's allowance.
-func PlusKeyNoAllowance(cx *core.Scope) string { return For(cx).PlusKeyNoAllowance() }
+// Footnote under the account card in Settings › Membership when the AI service pays with an API Key or the everyapi command line rather than Kando's own sign-in: requests with that key are paid from the wallet, not the plan's allowance; then what usage EveryAPI keeps on its servers for the plan.
+func PlusKeyUsageNote(cx *core.Scope) string { return For(cx).PlusKeyUsageNote() }
 
-// PlusKeyNoAllowance is the package's PlusKeyNoAllowance in the language of msgs.
-func (msgs Messages) PlusKeyNoAllowance() string { return msgs.text(textPlusKeyNoAllowance) }
+// PlusKeyUsageNote is the package's PlusKeyUsageNote in the language of msgs.
+func (msgs Messages) PlusKeyUsageNote() string { return msgs.text(textPlusKeyUsageNote) }
 
 // PlusUsageNote says "EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
 // in the language the app shows under cx.
@@ -79572,32 +79572,89 @@ func PlusLegal(cx *core.Scope) string { return For(cx).PlusLegal() }
 // PlusLegal is the package's PlusLegal in the language of msgs.
 func (msgs Messages) PlusLegal() string { return msgs.text(textPlusLegal) }
 
-// PlusSoldBy says "Sold by {seller}"
+// PlusSoldByRenewal says "{period, select, year {Sold by {seller} · Renews every year until canceled} other {Sold by {seller} · Renews every month until canceled}}"
 // in the language the app shows under cx.
 //
-// Part of the subtitle of the Seller and terms row: the legal seller of the plan.
-func PlusSoldBy(cx *core.Scope, seller string) string { return For(cx).PlusSoldBy(seller) }
+// Subtitle of the Seller and terms row when EveryAPI names the seller: the legal seller of the plan and how often it renews.
+func PlusSoldByRenewal(cx *core.Scope, seller string, period string) string {
+	return For(cx).PlusSoldByRenewal(seller, period)
+}
 
-// PlusSoldBy is the package's PlusSoldBy in the language of msgs.
-func (msgs Messages) PlusSoldBy(seller string) string {
+// PlusSoldByRenewal is the package's PlusSoldByRenewal in the language of msgs.
+func (msgs Messages) PlusSoldByRenewal(seller string, period string) string {
 	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusSoldBy(seller))
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusSoldByRenewal(seller, period))
 	}
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlusSoldBy; f != nil {
-			return f(seller)
+		if f := supplied[lang].PlusSoldByRenewal; f != nil {
+			return f(seller, period)
 		}
 		switch lang {
 		case "", "en":
-			return "Sold by " + msgs.arg(seller)
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("Sold by ")
+				b.WriteString(msgs.arg(seller))
+				b.WriteString(" · Renews every year until canceled")
+			default:
+				b.WriteString("Sold by ")
+				b.WriteString(msgs.arg(seller))
+				b.WriteString(" · Renews every month until canceled")
+			}
+			return b.String()
 		case "ja":
-			return "販売者：" + seller
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("販売者：")
+				b.WriteString(seller)
+				b.WriteString(" · 解約するまで毎年自動更新")
+			default:
+				b.WriteString("販売者：")
+				b.WriteString(seller)
+				b.WriteString(" · 解約するまで毎月自動更新")
+			}
+			return b.String()
 		case "ko":
-			return "판매자: " + seller
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("판매자: ")
+				b.WriteString(seller)
+				b.WriteString(" · 해지할 때까지 매년 자동 갱신")
+			default:
+				b.WriteString("판매자: ")
+				b.WriteString(seller)
+				b.WriteString(" · 해지할 때까지 매월 자동 갱신")
+			}
+			return b.String()
 		case "zh-Hans":
-			return "销售方：" + seller
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("销售方：")
+				b.WriteString(seller)
+				b.WriteString(" · 每年自动续订，直到取消")
+			default:
+				b.WriteString("销售方：")
+				b.WriteString(seller)
+				b.WriteString(" · 每月自动续订，直到取消")
+			}
+			return b.String()
 		case "zh-Hant":
-			return "銷售方：" + seller
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("銷售方：")
+				b.WriteString(seller)
+				b.WriteString(" · 每年自動續訂，直到取消")
+			default:
+				b.WriteString("銷售方：")
+				b.WriteString(seller)
+				b.WriteString(" · 每月自動續訂，直到取消")
+			}
+			return b.String()
 		}
 	}
 }

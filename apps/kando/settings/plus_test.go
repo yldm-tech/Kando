@@ -55,7 +55,7 @@ func TestPlusPageAccount(t *testing.T) {
 		t.Fatalf("slots full: %q", app.Texts())
 	}
 	change(app, a, func() { a.plus = PlusAccount{Mode: PlusKey, Asks: true, Known: true, Now: plusNow} })
-	if !app.Exists(whole(msgs.PlusUsingKey())) || !app.Exists(whole(msgs.PlusKeyNoAllowance()+" "+msgs.PlusUsageNote())) || !app.Exists("id:settings-plus-status") {
+	if !app.Exists(whole(msgs.PlusUsingKey())) || !app.Exists(whole(msgs.PlusKeyUsageNote())) || !app.Exists("id:settings-plus-status") {
 		t.Fatalf("a key: %q", app.Texts())
 	}
 	change(app, a, func() { a.plus.Mode = PlusCLI })
@@ -65,6 +65,11 @@ func TestPlusPageAccount(t *testing.T) {
 	change(app, a, func() { a.plus.Mode = PlusEnv })
 	if !app.Exists(whole(msgs.PlusUsingEnv())) {
 		t.Fatalf("a key from the environment: %q", app.Texts())
+	}
+	// Kando's own sign-in answers for Kando Plus, but the AI service pays with a key, which comes first: the key's row shows under the account, with the note.
+	change(app, a, func() { a.plus = plusSignedIn(everyapi.Plus{}); a.plus.ServiceKey = PlusEnv })
+	if !app.Exists(whole(msgs.EveryAPIAccountLine("Mika", "$12.40"))) || !app.Exists(whole(msgs.PlusUsingEnv())) || !app.Exists(whole(msgs.PlusKeyUsageNote())) || !app.Exists("id:settings-plus-status") {
+		t.Fatalf("a sign-in and a key: %q", app.Texts())
 	}
 	change(app, a, func() { a.plus = plusSignedIn(everyapi.Plus{}); a.plus.OtherService = true })
 	if !app.Exists(whole(msgs.PlusOtherService())) || !app.Exists(whole(msgs.EveryAPIAccountLine("Mika", "$12.40"))) || !app.Exists("id:settings-plus-status") {
@@ -84,7 +89,7 @@ func TestPlusPageStates(t *testing.T) {
 	app := start(t, a)
 	msgs := testlocale.Messages()
 	for _, text := range []string{msgs.PlusFree(), msgs.PlusPurchasePrice("$4.99", "month"), msgs.PlusPerPeriod("$5.00", "month"), "10.0 GB",
-		msgs.PlusPriceTaxIncluded(msgs.PlusPerPeriod("$4.99", "month")), msgs.PlusSoldBy("Example Seller") + " · " + msgs.PlusRenewal("month"), msgs.PlusFreeNote()} {
+		msgs.PlusPriceTaxIncluded(msgs.PlusPerPeriod("$4.99", "month")), msgs.PlusSoldByRenewal("Example Seller", "month"), msgs.PlusFreeNote()} {
 		if !app.Exists(whole(text)) {
 			t.Fatalf("free with an offer: no %q in %q", text, app.Texts())
 		}
@@ -168,7 +173,7 @@ func TestPlusPageStates(t *testing.T) {
 	}
 }
 
-// The AI page's line about Kando Plus: active with what is left, not subscribed, and none until EveryAPI said; 详情 opens 会员.
+// The AI page's line about Kando Plus: active with what is left, not subscribed, none until EveryAPI said and none while the AI service pays with a key; 详情 opens 会员.
 func TestPlusAISummary(t *testing.T) {
 	a := newFakeApp()
 	a.section = SectionAI
@@ -188,7 +193,16 @@ func TestPlusAISummary(t *testing.T) {
 	if app.Exists("id:settings-llm-plus") {
 		t.Fatalf("unknown: %q", app.Texts())
 	}
-	change(app, a, func() { a.plus.Known = true })
+	// A key, beside the sign-in or in its place, uses no allowance, so the line says nothing about the AI service.
+	change(app, a, func() { a.plus.Known, a.plus.ServiceKey = true, PlusKey })
+	if app.Exists("id:settings-llm-plus") {
+		t.Fatalf("a key beside the sign-in: %q", app.Texts())
+	}
+	change(app, a, func() { a.plus.Mode, a.plus.ServiceKey = PlusKey, PlusSignIn })
+	if app.Exists("id:settings-llm-plus") {
+		t.Fatalf("a key: %q", app.Texts())
+	}
+	change(app, a, func() { a.plus.Mode = PlusSignIn })
 	app.Press("id:settings-llm-plus-open")
 	if a.section != SectionPlus {
 		t.Fatalf("详情 opened %q", a.section)

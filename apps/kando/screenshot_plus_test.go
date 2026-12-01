@@ -9,7 +9,7 @@ import (
 	"kando/packages/media"
 )
 
-// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of EveryAPI; signed in without Kando Plus, with the plan EveryAPI offers; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; and the AI 服务 page's line about it. Nothing asks EveryAPI: the answer is made up, and the page counts as open already, so opening it asks nothing.
+// TestScreenshotsPlus renders Settings › 会员 (screenshot_settings_test.go's shootSettings): signed out of EveryAPI; signed in without Kando Plus, with the plan EveryAPI offers; with Kando Plus renewing, part of its AI allowance used; with the allowance used up; with Kando Plus active but an API Key for the AI service, which pays with it; and the AI 服务 page's line about it, which the key hides. Nothing asks EveryAPI: the answer is made up, and the page counts as open already, so opening it asks nothing.
 func TestScreenshotsPlus(t *testing.T) {
 	f := newScreenshotFixture(t)
 	shown, models, turbo := settingsShotFolders(t, f)
@@ -17,7 +17,9 @@ func TestScreenshotsPlus(t *testing.T) {
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-free", shown, models, turbo, func(a *app) { shotPlus(a, everyapi.Plus{Offer: shotPlusOffer()}) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-active", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)) })
 	shootSettings(t, f, settings.SectionPlus, "settings-plus-exhausted", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(2_600_000)) })
+	shootSettings(t, f, settings.SectionPlus, "settings-plus-key", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)); shotPlusKey(a) })
 	shootSettings(t, f, settings.SectionAI, "settings-ai-plus", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)) })
+	shootSettings(t, f, settings.SectionAI, "settings-ai-plus-key", shown, models, turbo, func(a *app) { shotPlus(a, shotPlusActive(600_000)); shotPlusKey(a) })
 }
 
 // shotPlusNow is the day the scenes of 会员 read their dates against.
@@ -42,6 +44,16 @@ func shotPlus(a *app, plus everyapi.Plus) {
 	p.plus, p.known, p.err, p.with = plus, true, nil, a.plusCred()
 	p.checkedAt, p.answeredAt = shotPlusNow, shotPlusNow
 	p.shown = true
+}
+
+// shotPlusKey gives EveryAPI, the AI service, a made-up API Key beside Kando's own sign-in, which the AI service pays with first.
+func shotPlusKey(a *app) {
+	tools, ok := a.pipeline.(media.Tools)
+	if !ok {
+		return
+	}
+	tools.Translator.APIKey = "sk-example-0123456789abcdef"
+	a.syncLLM(tools.UseEveryAPICLI())
 }
 
 // shotPlusActive is Kando Plus renewing in 20 days, with $5 of AI allowance this period of which used is spent, in quota units, and 1.2 GB of its 10 GB hosted storage used.

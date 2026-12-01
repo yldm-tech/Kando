@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"net/url"
-	"os"
 	"time"
 
 	"kando/apps/kando/desktop"
@@ -47,14 +46,18 @@ func (a *app) plusFollowPage() bool {
 	return p.checking != checking || a.everyapi.summaryLoading != loading
 }
 
-// plusOpenLinks takes kando://plus, the link EveryAPI's dashboard opens once Kando Plus was bought or managed (everyapi.ReturnLink): Settings › 会员 opens, and Kando Plus is asked about again. Any other link is left alone.
+// plusOpenLinks takes kando://plus, the link EveryAPI's dashboard opens once Kando Plus was bought or managed (everyapi.ReturnLink): Kando comes to the front on Settings › 会员, and Kando Plus is asked about again, here while the page already shows, else by the page opening (plusFollowPage), so one ask is sent. Any other link is left alone.
 func (a *app) plusOpenLinks(links []string) {
 	for _, link := range links {
 		if !everyapi.ReturnLink(link) {
 			continue
 		}
+		shown := a.plus.shown
 		a.OpenSettings(settings.SectionPlus)
-		a.plusCheck()
+		if shown {
+			a.plusCheck()
+		}
+		a.remoteRaise()
 		return
 	}
 }
@@ -68,12 +71,7 @@ func (a *app) plusShown() (everyapi.Plus, bool) {
 	return p.plus, true
 }
 
-// plusEnvKey reports whether key, the AI service's EveryAPI key, came from the environment rather than from the AI page: KANDO_LLM_API_KEY or EVERYAPI_API_KEY, which the settings never change.
-func plusEnvKey(key string) bool {
-	return key != "" && (key == os.Getenv("KANDO_LLM_API_KEY") || key == os.Getenv("EVERYAPI_API_KEY"))
-}
-
-// plusAccount is what Settings › 会员 shows (settings.PlusAccount): offline mode, which shows nothing EveryAPI said; Kando's own sign-in, held or not, which Kando Plus is asked with whatever the AI service is; or, without it, the AI service's EveryAPI key, from the AI page or the environment, or the everyapi program's sign-in. UI thread only.
+// plusAccount is what Settings › 会员 shows (settings.PlusAccount): offline mode, which shows nothing EveryAPI said; Kando's own sign-in, held or not, which Kando Plus is asked with whatever the AI service is; or, without it, the AI service's EveryAPI key, from the AI page or the environment, or the everyapi program's sign-in. The AI service pays with a key before Kando's own sign-in (media.Tools.UseEveryAPICLI), so a key held beside the sign-in is ServiceKey, which uses no allowance. UI thread only.
 func (a *app) plusAccount() settings.PlusAccount {
 	p, e := &a.plus, &a.everyapi
 	x := settings.PlusAccount{EveryAPI: a.everyapiSignInState(), OtherService: !a.everyapiProvider(), Now: p.now()}
@@ -86,11 +84,11 @@ func (a *app) plusAccount() settings.PlusAccount {
 	switch {
 	case e.cred != nil || e.signedIn:
 		x.Mode, x.Asks = settings.PlusSignIn, e.cred != nil && e.loaded && !e.missing
-	case t.BaseURL == media.EveryAPIBaseURL && t.APIKey != "":
-		x.Mode, x.Asks = settings.PlusKey, true
-		if plusEnvKey(t.APIKey) {
-			x.Mode = settings.PlusEnv
+		if t.BaseURL == media.EveryAPIBaseURL && t.APIKey != "" {
+			x.ServiceKey = plusKeyMode(t.APIKey)
 		}
+	case t.BaseURL == media.EveryAPIBaseURL && t.APIKey != "":
+		x.Mode, x.Asks = plusKeyMode(t.APIKey), true
 	case t.BaseURL == media.EveryAPIBaseURL && t.CredentialSource == media.CredentialCLI:
 		x.Mode, x.Asks = settings.PlusCLI, true
 	default:
@@ -99,6 +97,14 @@ func (a *app) plusAccount() settings.PlusAccount {
 	x.Checking, x.Failed, x.CheckedAt = p.checking, p.err != nil, p.answeredAt
 	x.Plus, x.Known = a.plusShown()
 	return x
+}
+
+// plusKeyMode is where the AI service's EveryAPI key comes from: the environment or the AI page.
+func plusKeyMode(key string) settings.PlusMode {
+	if everyapi.EnvKey(key) {
+		return settings.PlusEnv
+	}
+	return settings.PlusKey
 }
 
 // plusPurchase opens the page of EveryAPI's dashboard where the plan offered is bought, and plusManage the one where Kando Plus is managed; Kando then asks again while the page shows (plusAwait).
@@ -150,20 +156,35 @@ func (a *app) plusOpen(link string, await bool) {
 // plusRetry asks for Kando Plus again now, unless EveryAPI asked to wait (plusBackoff).
 func (a *app) plusRetry() { a.plusCheck() }
 
-// plusAwait has Settings › 会员 ask again every plusPollEvery, for plusPollFor, while it shows.
+// plusAwait has Settings › 会员 ask again every plusPollEvery, for plusPollFor, while it shows, until the answer changes from the one shown now.
 func (a *app) plusAwait() {
 	p := &a.plus
 	a.plusStopPoll()
-	p.awaitUntil = p.now().Add(plusPollFor)
+	p.awaitFrom, p.awaitUntil = p.now(), p.now().Add(plusPollFor)
+	plus, _ := a.plusShown()
+	p.awaitMark = plusMarkOf(plus)
 	p.pollStop = a.cx.AfterFunc(plusPollEvery, live.Do(a, a.plusPoll))
 }
 
-// plusPoll is one of the asks plusAwait has made: it asks, and has the next one made, while the page shows, plusPollFor has not passed and EveryAPI did not answer the last ask that Kando asks too often, which ends them.
+// plusMark is what of Kando Plus buying or managing it changes, which ends the asks plusAwait made once an answer differs.
+type plusMark struct {
+	active              bool
+	renewsAt, expiresAt time.Time
+	manageURL           string
+}
+
+func plusMarkOf(plus everyapi.Plus) plusMark {
+	return plusMark{plus.Active, plus.RenewsAt, plus.ExpiresAt, plus.ManageURL}
+}
+
+// plusPoll is one of the asks plusAwait has made: it asks, and has the next one made, while the page shows, plusPollFor has not passed, the answer is still the one shown when they began and EveryAPI did not answer an ask since then that Kando asks too often; any of those ends them.
 func (a *app) plusPoll() {
 	p := &a.plus
 	p.pollStop = nil
 	now := p.now()
-	if !p.shown || !now.Before(p.awaitUntil) || now.Before(p.retryAt) || errors.Is(p.err, everyapi.ErrRateLimited) || a.cx == nil {
+	limited := errors.Is(p.err, everyapi.ErrRateLimited) && !p.checkedAt.Before(p.awaitFrom)
+	changed := a.plusFresh() && plusMarkOf(p.plus) != p.awaitMark
+	if !p.shown || !now.Before(p.awaitUntil) || now.Before(p.retryAt) || limited || changed || a.cx == nil {
 		p.awaitUntil = time.Time{}
 		return
 	}

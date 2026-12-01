@@ -10361,9 +10361,9 @@ plusUsingCLI:
 plusUsingEnv:
   message: "Using a key from an environment variable, which Kando can't change"
   description: "Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable."
-plusKeyNoAllowance:
-  message: "This key doesn't use the Kando Plus AI allowance."
-  description: "Footnote under the account card in Settings › Membership when Kando uses an API Key or the everyapi command line rather than its own sign-in: requests with that key are paid from the wallet, not the plan's allowance."
+plusKeyUsageNote:
+  message: "This key doesn't use the Kando Plus AI allowance. EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
+  description: "Footnote under the account card in Settings › Membership when the AI service pays with an API Key or the everyapi command line rather than Kando's own sign-in: requests with that key are paid from the wallet, not the plan's allowance; then what usage EveryAPI keeps on its servers for the plan."
 plusUsageNote:
   message: "EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
   description: "Footnote under the account card in Settings › Membership: what usage EveryAPI keeps on its servers for the plan."
@@ -10505,11 +10505,12 @@ plusPriceTaxIncluded:
 plusLegal:
   message: "Seller and terms"
   description: "Row title in the What Kando Plus Adds card: who sells the plan and how it renews, with links to the terms, the commercial disclosure and the refund policy."
-plusSoldBy:
-  message: "Sold by {seller}"
-  description: "Part of the subtitle of the Seller and terms row: the legal seller of the plan."
+plusSoldByRenewal:
+  message: "{period, select, year {Sold by {seller} · Renews every year until canceled} other {Sold by {seller} · Renews every month until canceled}}"
+  description: "Subtitle of the Seller and terms row when EveryAPI names the seller: the legal seller of the plan and how often it renews."
   placeholders:
     seller: { type: "String", example: "YLDM Inc." }
+    period: { type: "String", example: "month" }
 plusRenewal:
   message: "{period, select, year {Renews every year until canceled} other {Renews every month until canceled}}"
   description: "Part of the subtitle of the Seller and terms row: how often the plan renews."

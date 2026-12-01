@@ -27,7 +27,7 @@ func plusTestSignIn(key string) *everyapiCred {
 	return cred
 }
 
-// plusFake is GET /api/kando/plus for plusLoginKey: active the account's Kando Plus, status what it fails with, 0 for none, and body, when set, the whole answer in place of the one active makes. requests counts what reached it.
+// plusFake is GET /api/kando/plus for plusLoginKey: active the account's Kando Plus, status what it fails with, 0 for none, and body, when set, the whole answer in place of the one active makes. requests counts the asks for Kando Plus that reached it, not the account summary's.
 type plusFake struct {
 	*httptest.Server
 	mu       gosync.Mutex
@@ -42,10 +42,12 @@ func newPlusFake(t *testing.T) *plusFake {
 	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		if r.URL.Path != "/api/kando/plus" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		f.requests++
 		switch {
-		case r.URL.Path != "/api/kando/plus":
-			w.WriteHeader(http.StatusNotFound)
 		case r.Header.Get("Authorization") != "Bearer "+plusLoginKey:
 			w.WriteHeader(http.StatusUnauthorized)
 		case f.status != 0:
@@ -276,7 +278,7 @@ func TestPlusPageAsksAsItOpens(t *testing.T) {
 	}
 }
 
-// Where the account comes from: Kando's own sign-in whatever the AI service, which then says the allowance goes unused; a key from the environment; the everyapi program's sign-in.
+// Where the account comes from: Kando's own sign-in whatever the AI service, which then says the allowance goes unused, and beside it the AI service's key, which the AI service pays with first; a key from the environment; the everyapi program's sign-in.
 func TestPlusAccountModes(t *testing.T) {
 	f := newPlusFake(t)
 	a, _, _, _ := plusPageApp(t, f)
@@ -284,7 +286,15 @@ func TestPlusAccountModes(t *testing.T) {
 	if x := a.PlusAccount(); x.Mode != settings.PlusSignIn || !x.Asks || !x.OtherService || !x.EveryAPI.SignedIn {
 		t.Fatalf("signed in with another AI service: %+v", x)
 	}
+	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-typed-0123456789"}}
+	if x := a.PlusAccount(); x.Mode != settings.PlusSignIn || !x.Asks || x.ServiceKey != settings.PlusKey || x.OtherService {
+		t.Fatalf("signed in with a key for the AI service: %+v", x)
+	}
 	a.everyapi.cred, a.everyapi.signedIn = nil, false
+	if x := a.PlusAccount(); x.Mode != settings.PlusKey || x.ServiceKey != settings.PlusSignIn {
+		t.Fatalf("the key alone: %+v", x)
+	}
+	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}}
 	if x := a.PlusAccount(); x.Mode != settings.PlusSignIn || x.Asks {
 		t.Fatalf("signed out: %+v", x)
 	}
@@ -319,9 +329,10 @@ func TestPlusPurchaseAndComingBack(t *testing.T) {
 	if !slices.Contains(tt.OpenedURLs, "https://example.com/terms") {
 		t.Fatalf("opened %q", tt.OpenedURLs)
 	}
+	// The scheduled ask fires on the window's clock.
 	sent := f.count()
 	*clock = clock.Add(plusPollEvery)
-	a.plusPoll()
+	tt.Advance(plusPollEvery)
 	plusSettle(t, a, updates)
 	if f.count() != sent+1 || a.plus.pollStop == nil {
 		t.Fatalf("the poll: %d requests", f.count()-sent)
@@ -343,6 +354,30 @@ func TestPlusPurchaseAndComingBack(t *testing.T) {
 	if a.plus.checking || f.count() != sent || a.plus.pollStop != nil {
 		t.Fatalf("after a 429: %d requests", f.count()-sent)
 	}
+	// A 429 from before 开通 was pressed again leaves the new asks alone.
+	f.set(func() { f.status = 0 })
+	*clock = clock.Add(plusBackoff)
+	tt.Press("id:settings-plus-purchase")
+	*clock = clock.Add(plusPollEvery)
+	sent = f.count()
+	a.plusPoll()
+	plusSettle(t, a, updates)
+	if f.count() != sent+1 || a.plus.pollStop == nil {
+		t.Fatalf("after an earlier 429: %d requests", f.count()-sent)
+	}
+	// An answer that changed from the one shown when 开通 was pressed ends the asks.
+	f.set(func() {
+		f.body = `{"active":true,"plan_name":"Kando Plus","relay":{"quota_bytes":10737418240,"used_bytes":0},"offer":null,"manage_url":"https://example.com/manage"}`
+	})
+	*clock = clock.Add(plusPollEvery)
+	a.plusPoll()
+	plusSettle(t, a, updates)
+	*clock = clock.Add(plusPollEvery)
+	sent = f.count()
+	a.plusPoll()
+	if a.plus.checking || f.count() != sent || a.plus.pollStop != nil {
+		t.Fatalf("after the answer changed: %d requests", f.count()-sent)
+	}
 	// Bought: the dashboard comes back with kando://plus, from another section.
 	f.set(func() {
 		f.status = 0
@@ -351,10 +386,15 @@ func TestPlusPurchaseAndComingBack(t *testing.T) {
 	*clock = clock.Add(plusBackoff)
 	a.OpenSettings(settings.SectionGeneral)
 	refresh(tt, a)
+	sent = f.count()
 	a.areasOpenLinks([]string{"kando://add?url=https://example.com/v", "kando://plus"})
 	wantSettings(t, a, settings.SectionPlus)
+	refresh(tt, a)
 	plusSettle(t, a, updates)
 	refresh(tt, a)
+	if f.count() != sent+1 {
+		t.Fatalf("kando://plus sent %d requests", f.count()-sent)
+	}
 	if !a.plusUsable() || !tt.Exists("id:settings-plus-allowance") || tt.Exists("id:settings-plus-purchase") {
 		t.Fatalf("back with Plus: usable %v, texts %q", a.plusUsable(), tt.Texts())
 	}

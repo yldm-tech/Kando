@@ -44,9 +44,11 @@ type plusState struct {
 	now     func() time.Time
 	// answeredAt is when the last answer that did not fail landed, which the 会员 page shows once a later ask failed.
 	answeredAt time.Time
-	// shown is Settings › 会员 showing at the last afterChange, so it asks as the page opens. awaitUntil is how long, after 开通 or 管理 sent the user to EveryAPI's dashboard, the page asks again every plusPollEvery while it shows, in case the dashboard's way back (kando://plus) does not reach Kando; pollStop stops the next of those asks.
+	// shown is Settings › 会员 showing at the last afterChange, so it asks as the page opens. awaitUntil is how long, after 开通 or 管理 sent the user to EveryAPI's dashboard, the page asks again every plusPollEvery while it shows, in case the dashboard's way back (kando://plus) does not reach Kando; awaitFrom is when those asks began, awaitMark the answer shown then, which they stop once it changes, and pollStop stops the next of them.
 	shown      bool
+	awaitFrom  time.Time
 	awaitUntil time.Time
+	awaitMark  plusMark
 	pollStop   func() bool
 }
 
