@@ -10346,9 +10346,6 @@ plusName:
 plusMenu:
   message: "Membership…"
   description: "App menu item that opens Settings › Membership, where the EveryAPI account and Kando Plus are shown."
-plusSectionAccount:
-  message: "EveryAPI Account"
-  description: "Label above the first card of Settings › Membership: the EveryAPI account the membership belongs to."
 plusOffline:
   message: "Offline mode is on, so Kando doesn't connect to EveryAPI."
   description: "Subtitle of the account row in Settings › Membership while offline mode is on: nothing is asked of EveryAPI and nothing it said before is shown."

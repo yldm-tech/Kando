@@ -82,7 +82,7 @@ func (p plus) Render(cx *core.Scope) core.Node {
 	acc := live.Func(a, a.PlusAccount)
 	status := core.Show{When: func() bool { x := acc(); return x.Mode != PlusOffline && x.Asks }, Then: func(cx *core.Scope) core.Node { return plusStatus(cx, a, acc) }}
 	compare := core.Show{When: func() bool { x := acc(); return x.Mode != PlusOffline && x.offer() != nil }, Then: func(cx *core.Scope) core.Node { return plusCompare(cx, a, acc) }}
-	return form.Page(form.Label(locales.PlusSectionAccount(cx), 6), plusAccountCard(cx, a, acc), form.Note(plusAccountNote(cx, acc), 0), status, compare)
+	return form.Page(plusAccountCard(cx, a, acc), form.Note(plusAccountNote(cx, acc), 0), status, compare)
 }
 
 // plusAccountCard is the EveryAPI account: offline, a link to 隐私; with Kando's own sign-in or none, the AI page's account row, with 充值 while EveryAPI asks for a top-up before Kando may sign in; with a key or the everyapi program, where the key comes from. While the AI service is not EveryAPI a row says so, with a link to AI 服务.
@@ -113,7 +113,10 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 		return core.Group([]core.Node{form.Separator(true), form.Row{Title: locales.PlusAIService(cx), Subtitle: locales.PlusOtherService(cx), TestID: "settings-plus-other-service",
 			Trailing: []core.Node{form.Button{Text: locales.PlusOpenAI(cx), TestID: "settings-plus-open-ai", OnPress: live.Do(a, func() { a.SetSettingsSection(SectionAI) })}}}})
 	}}
-	return form.Card(offline, signIn, key, other)
+	// The page opens with the card, whose rows name the account, 6 points lower than one that opens with a section label, as the AI page does.
+	card := form.Card(offline, signIn, key, other)
+	card.Style.Margin = core.Edges{Top: 6}
+	return card
 }
 
 // plusAccountNote is the footnote under the account: that a key or the everyapi program's sign-in uses no Kando Plus allowance, and what EveryAPI records of what the account uses.
@@ -195,7 +198,9 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 		allowance,
 		relay,
 	)
-	return core.Group([]core.Node{form.Label(locales.PlusName(cx), 12), card, stale})
+	// Its first row is titled Kando Plus, so the card goes without a label above it.
+	card.Style.Margin = core.Edges{Top: 12}
+	return core.Group([]core.Node{card, stale})
 }
 
 // plusAllowanceRow is this period's AI allowance: how much of it is used, of which part rolled over from the last period, with a bar; that it is used up, in the accent, until it resets, as AI is paid from the wallet until then; or that there is no limit.

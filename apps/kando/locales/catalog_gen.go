@@ -4420,7 +4420,6 @@ const (
 	textSettingsKeywordsPlus
 	textPlusName
 	textPlusMenu
-	textPlusSectionAccount
 	textPlusOffline
 	textPlusOpenPrivacy
 	textPlusUsingKey
@@ -6468,7 +6467,6 @@ var keyOfText = [numTexts]string{
 	"settingsKeywordsPlus",
 	"plusName",
 	"plusMenu",
-	"plusSectionAccount",
 	"plusOffline",
 	"plusOpenPrivacy",
 	"plusUsingKey",
@@ -8514,7 +8512,6 @@ var textsEn = i18n.NewTexts(""+
 	"Kando Plus plan subscription EveryAPI account balance top up AI allowance hosted storage relay price"+
 	"Kando Plus"+
 	"Membership…"+
-	"EveryAPI Account"+
 	"Offline mode is on, so Kando doesn't connect to EveryAPI."+
 	"Privacy…"+
 	"Using the API Key entered in AI Service"+
@@ -10557,7 +10554,6 @@ var textsEn = i18n.NewTexts(""+
 		100,
 		10,
 		13,
-		16,
 		57,
 		10,
 		39,
@@ -12603,7 +12599,6 @@ var textsJa = i18n.NewTexts(""+
 	"Kando Plus プラン 登録 EveryAPI アカウント 残高 チャージ AI 利用枠 ホスト ストレージ 中継 価格"+
 	"Kando Plus"+
 	"メンバーシップ…"+
-	"EveryAPI アカウント"+
 	"オフラインモードがオンのため、Kando は EveryAPI に接続しません。"+
 	"プライバシー…"+
 	"「AI サービス」で入力した API Key を使用中"+
@@ -14645,7 +14640,6 @@ var textsJa = i18n.NewTexts(""+
 		21,
 		125,
 		10,
-		24,
 		24,
 		88,
 		21,
@@ -16692,7 +16686,6 @@ var textsKo = i18n.NewTexts(""+
 	"Kando Plus 요금제 가입 EveryAPI 계정 잔액 충전 AI 사용량 호스팅 저장 공간 중계 가격"+
 	"Kando Plus"+
 	"멤버십…"+
-	"EveryAPI 계정"+
 	"오프라인 모드가 켜져 있어 Kando가 EveryAPI에 연결하지 않습니다."+
 	"개인정보 보호…"+
 	"‘AI 서비스’에 입력한 API Key 사용 중"+
@@ -18735,7 +18728,6 @@ var textsKo = i18n.NewTexts(""+
 		108,
 		10,
 		12,
-		15,
 		84,
 		22,
 		50,
@@ -20781,7 +20773,6 @@ var textsZhHans = i18n.NewTexts(""+
 	"Kando Plus 套餐 开通 EveryAPI 账号 余额 充值 AI 额度 托管 存储 中继 价格"+
 	"Kando Plus"+
 	"会员…"+
-	"EveryAPI 账号"+
 	"离线模式已开启，看懂不连接 EveryAPI。"+
 	"隐私…"+
 	"使用在「AI 服务」里填写的 API Key"+
@@ -22824,7 +22815,6 @@ var textsZhHans = i18n.NewTexts(""+
 		92,
 		10,
 		9,
-		15,
 		51,
 		9,
 		44,
@@ -24870,7 +24860,6 @@ var textsZhHant = i18n.NewTexts(""+
 	"Kando Plus 方案 開通 EveryAPI 帳號 餘額 儲值 AI 額度 託管 儲存 中繼 價格"+
 	"Kando Plus"+
 	"會員…"+
-	"EveryAPI 帳號"+
 	"離線模式已開啟，看懂不連線 EveryAPI。"+
 	"隱私…"+
 	"使用在「AI 服務」裡填寫的 API Key"+
@@ -26913,7 +26902,6 @@ var textsZhHant = i18n.NewTexts(""+
 		92,
 		10,
 		9,
-		15,
 		51,
 		9,
 		44,
@@ -66673,7 +66661,7 @@ func (msgs Messages) SettingsPhoneRelayHostedNeedsPlus() string {
 // SettingsPhoneRelayHostedSubscribe says "Subscribe…"
 // in the language the app shows under cx.
 //
-// Button in the Kando Hosted row that opens EveryAPI's subscription page in the browser, shown while the account has no Kando Plus.
+// Button in the Kando Hosted row that opens Settings › Membership, where Kando Plus is bought, shown while the account has no Kando Plus.
 func SettingsPhoneRelayHostedSubscribe(cx *core.Scope) string {
 	return For(cx).SettingsPhoneRelayHostedSubscribe()
 }
@@ -78810,15 +78798,6 @@ func PlusMenu(cx *core.Scope) string { return For(cx).PlusMenu() }
 
 // PlusMenu is the package's PlusMenu in the language of msgs.
 func (msgs Messages) PlusMenu() string { return msgs.text(textPlusMenu) }
-
-// PlusSectionAccount says "EveryAPI Account"
-// in the language the app shows under cx.
-//
-// Label above the first card of Settings › Membership: the EveryAPI account the membership belongs to.
-func PlusSectionAccount(cx *core.Scope) string { return For(cx).PlusSectionAccount() }
-
-// PlusSectionAccount is the package's PlusSectionAccount in the language of msgs.
-func (msgs Messages) PlusSectionAccount() string { return msgs.text(textPlusSectionAccount) }
 
 // PlusOffline says "Offline mode is on, so Kando doesn't connect to EveryAPI."
 // in the language the app shows under cx.
