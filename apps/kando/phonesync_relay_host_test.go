@@ -9,16 +9,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"slices"
 	"strings"
 	gosync "sync"
 	"testing"
 	"time"
 
-	"kando/apps/kando/everyapi"
 	"kando/apps/kando/feedback"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/relayhost"
+	"kando/apps/kando/settings"
 	"kando/packages/media"
 	psync "kando/packages/sync"
 
@@ -181,7 +180,7 @@ func hostedApp(t *testing.T) (*app, *nsgotest.App, chan func(), *hostedFake) {
 	return a, tt, updates, f
 }
 
-// Without Kando Plus, 看懂托管 cannot be turned on and 订阅… opens EveryAPI's page; once the account has Plus, the switch has the relay go through the hosted storage, whose use the row says, and a phone that joins gets links to the account's folder signed with the session token.
+// Without Kando Plus, 看懂托管 cannot be turned on and 订阅… opens Settings › 会员; once the account has Plus, the switch has the relay go through the hosted storage, whose use the row says, and a phone that joins gets links to the account's folder signed with the session token.
 func TestPhoneRelayHostedNeedsPlus(t *testing.T) {
 	a, tt, updates, f := hostedApp(t)
 	phoneSyncOn(t, a, tt, updates)
@@ -195,10 +194,10 @@ func TestPhoneRelayHostedNeedsPlus(t *testing.T) {
 	}
 	f.set(func() { f.plus = true })
 	tt.Press("settings-phone-relay-hosted-subscribe")
-	if !slices.Contains(tt.OpenedURLs, everyapi.PlansURL(a.everyapi.cfg)) {
-		t.Fatalf("opened %q", tt.OpenedURLs)
-	}
-	// Back from subscribing, the page checks again.
+	refresh(tt, a)
+	wantSettings(t, a, settings.SectionPlus)
+	// Back on 手机同步 from 会员, the page checks again.
+	a.OpenSettings(settings.SectionPhone)
 	refresh(tt, a)
 	waitUntil(t, tt, a, updates, func() bool { return a.plusUsable() })
 	if tt.Exists("id:settings-phone-relay-hosted-subscribe") || !tt.Enabled("id:settings-phone-relay-hosted") {
@@ -391,15 +390,15 @@ func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 		}
 		return key
 	}
-	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
 		t.Fatalf("no tools: %v", err)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}}
-	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
+	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) {
 		t.Fatalf("another service: %v", err)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, APIKey: hostedKey}}
-	if key, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); key != hostedKey || err != nil {
+	if key, err := keyFor(t, plusServiceAPI)(ctx, false); key != hostedKey || err != nil {
 		t.Fatalf("entered key: %q, %v", key, err)
 	}
 	renewed := false
@@ -407,13 +406,13 @@ func TestPhoneRelayHostedAsksWithTheAIServicesKey(t *testing.T) {
 		renewed = renewed || renew
 		return media.Endpoint{BaseURL: media.EveryAPIBaseURL, APIKey: "sk-cli-0123456789abcdef"}, nil
 	}}}
-	if key, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
+	if key, err := keyFor(t, plusServiceAPI)(ctx, true); key != "sk-cli-0123456789abcdef" || err != nil || !renewed {
 		t.Fatalf("the program's sign-in: %q, %v, renewed %v", key, err, renewed)
 	}
 	a.pipeline = media.Tools{Translator: media.ChatTranslator{BaseURL: media.EveryAPIBaseURL, Credential: func(context.Context, bool) (media.Endpoint, error) {
 		return media.Endpoint{}, media.ErrEveryAPISignedOut
 	}}}
-	if _, err := keyFor(t, everyapi.DefaultAPIBase)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
+	if _, err := keyFor(t, plusServiceAPI)(ctx, false); !errors.Is(err, relayhost.ErrNoKey) || !errors.Is(err, media.ErrEveryAPISignedOut) {
 		t.Fatalf("signed out: %v", err)
 	}
 	// Kando's own sign-in, with another AI service or a key entered for EveryAPI.

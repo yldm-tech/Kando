@@ -63,6 +63,8 @@ type fakeApp struct {
 	modelsErr               string
 	everyAPI                EveryAPI
 	account                 EveryAPIAccount
+	plus                    PlusAccount
+	switching               bool
 	language                string
 	context                 bool
 	contextLines, batchSize int
@@ -288,27 +290,38 @@ func (f *fakeApp) EveryAPIUseCode()                 { f.call("everyapi code") }
 func (f *fakeApp) EveryAPICancelSignIn()            { f.call("everyapi cancel") }
 func (f *fakeApp) EveryAPISignOut()                 { f.call("everyapi sign out") }
 func (f *fakeApp) EveryAPITopUp()                   { f.call("everyapi top up") }
-func (f *fakeApp) GetEveryAPI()                     { f.call("get everyapi") }
-func (f *fakeApp) Language() *string                { return &f.language }
-func (f *fakeApp) TranslateContext() *bool          { return &f.context }
-func (f *fakeApp) TranslatePrompt() *string         { return &f.prompt }
-func (f *fakeApp) InterfaceLanguage() string        { return f.interfaceLang }
-func (f *fakeApp) SetInterfaceLanguage(tag string)  { f.call("language " + tag); f.interfaceLang = tag }
-func (f *fakeApp) Cue() *subtitle.Look              { return &f.cue }
-func (f *fakeApp) SubMode() string                  { return f.subMode }
-func (f *fakeApp) SetSubMode(mode string)           { f.subMode = mode }
-func (f *fakeApp) SubOrder() string                 { return f.subOrder }
-func (f *fakeApp) SetSubOrder(order string)         { f.subOrder = order }
-func (f *fakeApp) Untranslated() string             { return f.untranslated }
-func (f *fakeApp) SetUntranslated(mode string)      { f.untranslated = mode }
-func (f *fakeApp) YieldSubs() bool                  { return f.yield }
-func (f *fakeApp) SetYieldSubs(on bool)             { f.yield = on }
-func (f *fakeApp) ShortcutQuery() *string           { return &f.shortcutQuery }
-func (f *fakeApp) Offline() bool                    { return f.offline }
-func (f *fakeApp) SetOffline(on bool)               { f.call("offline " + strconv.FormatBool(on)); f.offline = on }
-func (f *fakeApp) AILocal() bool                    { return f.aiLocal }
-func (f *fakeApp) ClearCache()                      { f.call("clear cache"); f.cacheClear = CacheClear{Busy: true} }
-func (f *fakeApp) CacheClear() CacheClear           { return f.cacheClear }
+func (f *fakeApp) PlusAccount() PlusAccount         { return f.plus }
+func (f *fakeApp) PlusPurchase()                    { f.call("plus purchase") }
+func (f *fakeApp) PlusManage()                      { f.call("plus manage") }
+func (f *fakeApp) PlusRetry()                       { f.call("plus retry") }
+func (f *fakeApp) PlusOpenLink(link PlusLink)       { f.call(fmt.Sprintf("plus link %d", link)) }
+func (f *fakeApp) EveryAPISwitching() bool          { return f.switching }
+func (f *fakeApp) EveryAPISwitchToSignIn()          { f.call("everyapi switch"); f.switching = true }
+func (f *fakeApp) AnswerEveryAPISwitch(yes bool) {
+	f.call(fmt.Sprintf("everyapi switch %v", yes))
+	f.switching = false
+}
+func (f *fakeApp) GetEveryAPI()                    { f.call("get everyapi") }
+func (f *fakeApp) Language() *string               { return &f.language }
+func (f *fakeApp) TranslateContext() *bool         { return &f.context }
+func (f *fakeApp) TranslatePrompt() *string        { return &f.prompt }
+func (f *fakeApp) InterfaceLanguage() string       { return f.interfaceLang }
+func (f *fakeApp) SetInterfaceLanguage(tag string) { f.call("language " + tag); f.interfaceLang = tag }
+func (f *fakeApp) Cue() *subtitle.Look             { return &f.cue }
+func (f *fakeApp) SubMode() string                 { return f.subMode }
+func (f *fakeApp) SetSubMode(mode string)          { f.subMode = mode }
+func (f *fakeApp) SubOrder() string                { return f.subOrder }
+func (f *fakeApp) SetSubOrder(order string)        { f.subOrder = order }
+func (f *fakeApp) Untranslated() string            { return f.untranslated }
+func (f *fakeApp) SetUntranslated(mode string)     { f.untranslated = mode }
+func (f *fakeApp) YieldSubs() bool                 { return f.yield }
+func (f *fakeApp) SetYieldSubs(on bool)            { f.yield = on }
+func (f *fakeApp) ShortcutQuery() *string          { return &f.shortcutQuery }
+func (f *fakeApp) Offline() bool                   { return f.offline }
+func (f *fakeApp) SetOffline(on bool)              { f.call("offline " + strconv.FormatBool(on)); f.offline = on }
+func (f *fakeApp) AILocal() bool                   { return f.aiLocal }
+func (f *fakeApp) ClearCache()                     { f.call("clear cache"); f.cacheClear = CacheClear{Busy: true} }
+func (f *fakeApp) CacheClear() CacheClear          { return f.cacheClear }
 func (f *fakeApp) Shortcuts(cx *core.Scope) []Shortcut {
 	return []Shortcut{{Group: "看懂", Label: "设置…", Key: "mod+,"}, {Group: "显示", Label: "全屏", Key: "f"}, {Group: "显示", Label: "返回资料库", Key: "escape"}}
 }

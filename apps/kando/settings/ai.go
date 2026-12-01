@@ -66,8 +66,19 @@ func aiService(cx *core.Scope, a App) core.Node {
 	getKey := core.Show{When: keyPage, Then: func(cx *core.Scope) core.Node {
 		return form.Button{Text: locales.SettingsAIGetKey(cx), TestID: "settings-llm-get-key", OnPress: live.Do(a, a.OpenKeyPage)}
 	}}
-	account := core.Show{When: live.Func(a, func() bool { return a.EveryAPIAccount().Shown }), Then: func(cx *core.Scope) core.Node {
-		return core.Group([]core.Node{form.Separator(true), everyAPIAccountRow(cx, a)})
+	// The account row signs in and out while Kando's own sign-in pays for EveryAPI, or would; while a key or the everyapi program's sign-in pays, it shows that account's balance alone, as signing in in Kando instead is offered on the 会员 page.
+	account := core.Show{When: live.Func(a, func() bool { x := a.EveryAPIAccount(); return x.Shown && x.KeyMode == KeyModeLogin }), Then: func(cx *core.Scope) core.Node {
+		return core.Group([]core.Node{form.Separator(true), everyAPIAccountRow(cx, a, a.EveryAPIAccount)})
+	}}
+	keyAccount := core.Show{When: live.Func(a, func() bool { x := a.EveryAPIAccount(); return x.Shown && x.KeyMode != KeyModeLogin }), Then: func(cx *core.Scope) core.Node {
+		return core.Group([]core.Node{form.Separator(true), everyAPIKeyRow(cx, a)})
+	}}
+	// Kando Plus's line shows under the account once EveryAPI said whether the account has it, while the AI service's EveryAPI pays with Kando's own sign-in: a key or the everyapi program's sign-in uses no allowance, so what is left of it says nothing about the AI service.
+	plus := core.Show{When: live.Func(a, func() bool {
+		x := a.PlusAccount()
+		return a.LLMProvider() == "everyapi" && x.Mode != PlusOffline && x.Asks && x.Known && !x.keyed()
+	}), Then: func(cx *core.Scope) core.Node {
+		return core.Group([]core.Node{form.Separator(true), plusSummaryRow(cx, a)})
 	}}
 	// The everyapi program's row shows while Kando is not signed in itself and the program has something to say: once it is on this computer, or once the user chose it (EveryAPI.Wanted); until then the account row offers it as the other way to sign in.
 	everyAPI := core.Show{When: live.Func(a, func() bool {
@@ -93,6 +104,8 @@ func aiService(cx *core.Scope, a App) core.Node {
 		form.Separator(true),
 		form.Row{Title: "API Key", NoGroup: true, Trailing: []core.Node{keyField, getKey}},
 		account,
+		keyAccount,
+		plus,
 		everyAPI,
 		form.Separator(true),
 		form.Row{Title: locales.SettingsAIModel(cx), NoGroup: true, SubtitleFunc: modelsFailure(a), Trailing: []core.Node{modelSelect(cx, a)}},
@@ -128,9 +141,9 @@ func keyPlaceholder(cx *core.Scope, a App) func() string {
 	})
 }
 
-// everyAPIAccountRow is Kando's own EveryAPI sign-in: signed out, 登录, with the everyapi command-line program offered as the other way when it is not on this computer; while signing in, what to do in the browser or where to enter the code, with 改用验证码 and 取消; signed in, the account's name and balance, with 充值 and 退出. The line under the title says why a sign-in failed, or that the sign-in ended.
-func everyAPIAccountRow(cx *core.Scope, a App) core.Node {
-	acc := live.Func(a, a.EveryAPIAccount)
+// everyAPIAccountRow is Kando's own EveryAPI sign-in as get gives it, the AI page's or the 会员 page's, with extra after its buttons: signed out, 登录, with the everyapi command-line program offered as the other way when it is not on this computer; while signing in, what to do in the browser or where to enter the code, with 改用验证码 and 取消; signed in, the account's name and balance, with 充值 and 退出. The line under the title says why a sign-in failed, or that the sign-in ended.
+func everyAPIAccountRow(cx *core.Scope, a App, get func() EveryAPIAccount, extra ...core.Node) core.Node {
+	acc := live.Func(a, get)
 	note := func() string {
 		x := acc()
 		switch {
@@ -178,12 +191,41 @@ func everyAPIAccountRow(cx *core.Scope, a App) core.Node {
 	}}
 	signedIn := func() bool { return acc().SignedIn }
 	topUp := core.Show{When: signedIn, Then: func(cx *core.Scope) core.Node {
-		return form.Button{Text: locales.EveryAPITopUp(cx), TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+		return core.Show{When: func() bool { return acc().UrgeTopUp }, Then: func(cx *core.Scope) core.Node {
+			return ui.Button{Text: locales.EveryAPITopUp(cx), Size: ui.SizeSmall, TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+		}, Else: func(cx *core.Scope) core.Node {
+			return form.Button{Text: locales.EveryAPITopUp(cx), TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+		}}
 	}}
 	signOut := core.Show{When: signedIn, Then: func(cx *core.Scope) core.Node {
 		return form.Button{Text: locales.EveryAPISignOut(cx), TestID: "settings-everyapi-signout", OnPress: live.Do(a, a.EveryAPISignOut)}
 	}}
-	return form.Row{Title: locales.EveryAPIAccount(cx), SubtitleFunc: note, TestID: "settings-everyapi-account", Trailing: []core.Node{useCLI, signIn, useCode, cancel, topUp, signOut}}
+	return form.Row{Title: locales.EveryAPIAccount(cx), SubtitleFunc: note, TestID: "settings-everyapi-account", Trailing: append([]core.Node{useCLI, signIn, useCode, cancel, topUp, signOut}, extra...)}
+}
+
+// everyAPIKeyRow is the EveryAPI account an API Key, a key from the environment or the everyapi program's sign-in pays for the AI service with: its name and balance once EveryAPI said them, with 充值, and nothing to sign in or out with.
+func everyAPIKeyRow(cx *core.Scope, a App) core.Node {
+	acc := live.Func(a, a.EveryAPIAccount)
+	note := func() string {
+		x := acc()
+		switch {
+		case x.Offline:
+			return locales.EveryAPIOffline(cx)
+		case x.Balance != "" && x.Low:
+			return locales.EveryAPIAccountLow(cx, x.Name, x.Balance)
+		case x.Balance != "":
+			return locales.EveryAPIAccountLine(cx, x.Name, x.Balance)
+		case x.BalanceFailed:
+			return locales.EveryAPIBalanceFailed(cx, x.Name)
+		case x.KeyMode == KeyModeCLI:
+			return locales.EveryAPIUsingCLI(cx)
+		}
+		return locales.EveryAPIAccountChecking(cx, x.Name)
+	}
+	topUp := core.Show{When: func() bool { return acc().Balance != "" }, Then: func(cx *core.Scope) core.Node {
+		return form.Button{Text: locales.EveryAPITopUp(cx), TestID: "settings-everyapi-topup", OnPress: live.Do(a, a.EveryAPITopUp)}
+	}}
+	return form.Row{Title: locales.EveryAPIAccount(cx), SubtitleFunc: note, TestID: "settings-everyapi-key", Trailing: []core.Node{topUp}}
 }
 
 // everyAPIProblem says why the last sign-in failed or the sign-in ended, "" when nothing went wrong.

@@ -146,3 +146,34 @@ func TestPlusAllowanceAndGrace(t *testing.T) {
 		t.Fatalf("plans %q", got)
 	}
 }
+
+// ReturnLink takes kando://plus, the way back from EveryAPI's dashboard, with or without a query, and no other link of Kando's scheme.
+func TestReturnLink(t *testing.T) {
+	for link, want := range map[string]bool{
+		"kando://plus":                  true,
+		"kando://plus/":                 true,
+		"KANDO://Plus?status=purchased": true,
+		"kando:plus":                    true,
+		"kando://add?url=https://x.y/":  false,
+		"kando://plus-extra":            false,
+		"https://plus":                  false,
+		"":                              false,
+	} {
+		if got := ReturnLink(link); got != want {
+			t.Errorf("ReturnLink(%q) = %v, want %v", link, got, want)
+		}
+	}
+}
+
+// EnvKey tells a key from KANDO_LLM_API_KEY or EVERYAPI_API_KEY from one typed on the AI page; no key is none.
+func TestEnvKey(t *testing.T) {
+	t.Setenv("KANDO_LLM_API_KEY", "")
+	t.Setenv("EVERYAPI_API_KEY", "sk-env-0123456789")
+	if !EnvKey("sk-env-0123456789") || EnvKey("sk-typed-0123456789") || EnvKey("") {
+		t.Fatal("EVERYAPI_API_KEY")
+	}
+	t.Setenv("KANDO_LLM_API_KEY", "sk-llm-0123456789")
+	if !EnvKey("sk-llm-0123456789") {
+		t.Fatal("KANDO_LLM_API_KEY")
+	}
+}
