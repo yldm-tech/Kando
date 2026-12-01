@@ -139,7 +139,7 @@ func relayCard(cx *core.Scope, a App) core.Node {
 	return form.Card(toggle, hosted, own, status, subtitles)
 }
 
-// hostedRow is 看懂托管: the relay through Kando Plus's hosted storage in place of the one of 账号与上传. Without Plus its switch cannot be turned on, and 订阅… opens the 会员 page; with it, the row says how much of the storage is used.
+// hostedRow is 看懂托管: the relay through Kando Plus's hosted storage in place of the one of 账号与上传. Without Plus its switch cannot be turned on, and 订阅… opens EveryAPI's page to subscribe; with it, the row says how much of the storage is used.
 func hostedRow(cx *core.Scope, a App) core.Node {
 	relay := func() PhoneRelay { return a.PhoneSync().Relay }
 	subtitle := live.Func(a, func() string {

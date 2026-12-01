@@ -4,7 +4,7 @@ package settings
 //
 // ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 //
-// The category tiles (iconGeneral to iconAccount, iconPrivacy among them) are the prototype's settings sidebar tiles: its colors, and its glyphs on a 22-point grid. iconPhone is the design's 手机 tile, in its indigo. iconPlugins, which the prototype does not have, is a puzzle piece in the same style, in orange, iconMediaSources, which it does not have either, a server of two drives in teal, and iconPlus, which it does not have either, a star in gold.
+// The category tiles (iconGeneral to iconAccount, iconPrivacy among them) are the prototype's settings sidebar tiles: its colors, and its glyphs on a 22-point grid. iconPhone is the design's 手机 tile, in its indigo. iconPlugins, which the prototype does not have, is a puzzle piece in the same style, in orange, and iconMediaSources, which it does not have either, a server of two drives in teal.
 
 import "github.com/nsgo-dev/nsgo/core"
 
@@ -34,6 +34,5 @@ var (
 	iconAccount      = tile("#34C759", "1.5", `<circle cx="11" cy="11" r="8.5"/><circle cx="11" cy="9" r="3"/><path d="M5.5 17.3c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/>`)
 	iconPhone        = tile("#5E5CE6", "1.5", `<rect x="6" y="2" width="10" height="18" rx="2.5"/><path d="M9.5 16.5h3"/>`)
 	iconMediaSources = tile("#00A3A3", "1.5", `<rect x="3" y="3.5" width="16" height="6" rx="1.8"/><rect x="3" y="12.5" width="16" height="6" rx="1.8"/><path d="M6.5 6.5h.01M6.5 15.5h.01M10 6.5h5M10 15.5h5"/>`)
-	iconPlus         = tile("#E0A100", "1.5", `<path d="M11 2.8l2.5 5.1 5.6.8-4.05 3.95.95 5.6L11 15.6l-5 2.65.95-5.6L2.9 8.7l5.6-.8z"/>`)
 	iconPlugins      = tile("#FF9500", "1.5", `<path d="M4 7.5h3.2a1.8 1.8 0 1 1 3.6 0H14v3.3a1.8 1.8 0 1 1 0 3.6V18H4z"/>`)
 )

@@ -71,8 +71,6 @@ func TestMain(m *testing.M) {
 	testlocale.Pin(locales.Default)
 	desktop.Headless()
 	showItemInFolder = func(_ *ns.Scope, _ string, done func(error)) { done(nil) }
-	// The AI service's EveryAPI key is asked with at EveryAPI's own servers (plusServiceAPI) as Settings › AI 服务 or 会员 opens; the tests never reach them, and those that ask point it at a fake.
-	plusServiceAPI = "http://127.0.0.1:1"
 	// The fake tools' folder goes once the tests have run, headless and on a platform alike.
 	nsgotest.MainFunc(func() int {
 		defer fakeToolsCleanup()

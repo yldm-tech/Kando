@@ -81,13 +81,6 @@ type everyapiUI struct {
 	summaryGen     int
 	pageOpen       bool
 	quotaSeen      map[string]bool
-	// keySum is the balance of the account an API Key or the everyapi program's sign-in pays for the AI service with (state_everyapi_key.go).
-	keySum everyapiKeySummary
-	// switchAsking is the 会员 page asking to confirm signing in in Kando in place of that key or program, holding the window's modal flag until it is answered or the page closes (switchRelease); switchPending a sign-in it started, which forgets the API Keys saved for EveryAPI once it signs in; switchFailed that sign-in having failed, which keeps the 会员 page on Kando's own sign-in, with why, until the next sign-in starts or the page closes (state_everyapi_key.go).
-	switchAsking  bool
-	switchRelease func()
-	switchPending bool
-	switchFailed  bool
 	// topUpFailed is the top-up page's address when the browser did not open it.
 	topUpFailed string
 	// vault, when set, is the store a test keeps the sign-in in.
@@ -161,7 +154,7 @@ func (s *savedEveryAPI) clean() {
 	}
 }
 
-// everyapiHooks: the sign-in is taken back at startup from settings.json alone, which makes requests wait for it, and read from the secure store once the window is ready; the area runs before the queue's, whose ready starts the jobs left waiting, which then wait for it rather than fail. Opening Settings › AI 服务 asks EveryAPI what the account has, and so does a job that failed because the account is out of credit; nothing else does. The account of an API Key or the everyapi program's sign-in is asked as Settings › AI 服务 or 会员 opens, and again as the AI service changes while one of them shows (everyapiKeyFollow).
+// everyapiHooks: the sign-in is taken back at startup from settings.json alone, which makes requests wait for it, and read from the secure store once the window is ready; the area runs before the queue's, whose ready starts the jobs left waiting, which then wait for it rather than fail. Opening Settings › AI 服务 asks EveryAPI what the account has, and so does a job that failed because the account is out of credit; nothing else does.
 func (a *app) everyapiHooks() areaHooks {
 	return areaHooks{
 		save:         a.saveEveryAPI,
@@ -169,7 +162,6 @@ func (a *app) everyapiHooks() areaHooks {
 		ready:        a.everyapiLoad,
 		shelfChanged: a.everyapiAfterQuota,
 		afterChange:  a.everyapiFollowPage,
-		llmChanged:   a.everyapiKeyFollow,
 	}
 }
 
@@ -464,7 +456,7 @@ func (a *app) everyapiCancelSignIn() {
 	if e.cancelSignIn != nil {
 		e.cancelSignIn()
 	}
-	e.signingIn, e.cancelSignIn, e.device, e.switchPending, e.switchFailed = false, nil, nil, false, false
+	e.signingIn, e.cancelSignIn, e.device = false, nil, nil
 }
 
 // errEveryapiNotOpened is the browser not opening EveryAPI's sign-in page, which falls back to the code.
@@ -481,7 +473,7 @@ func (a *app) everyapiStartSignIn(code bool) {
 	e.attempts.current.Store(int64(gen))
 	attempts := e.attempts
 	ctx, cancel := context.WithTimeout(a.privacyContext(), everyapiSignInWait)
-	e.signingIn, e.cancelSignIn, e.device, e.problem, e.switchFailed = true, cancel, nil, nil, false
+	e.signingIn, e.cancelSignIn, e.device, e.problem = true, cancel, nil, nil
 	cfg, update, language, vault := e.cfg, a.update, a.prefs.interfaceLanguage, a.everyapiStore()
 	cfg.DeviceName = a.everyapiDeviceName()
 	open := a.everyapiOpener(ctx)
@@ -550,13 +542,10 @@ func (a *app) everyapiSignedIn(gen int, tokens everyapi.Tokens, plain bool, err 
 		return
 	}
 	e.signingIn, e.cancelSignIn, e.device = false, nil, nil
-	switched := e.switchPending
-	e.switchPending = false
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
 			log.Printf("everyapi: signing in failed: %v", err)
 			e.problem = err
-			e.switchFailed = switched
 		}
 		return
 	}
@@ -580,9 +569,6 @@ func (a *app) everyapiSignedIn(gen int, tokens everyapi.Tokens, plain bool, err 
 	if r := &a.side.ready; r.signInSource == media.CredentialLogin {
 		r.gen++
 		r.asking, r.signInDone, r.signInErr = false, false, nil
-	}
-	if switched {
-		a.everyapiForgetKeys()
 	}
 	if err := a.saveSettings(); err != nil {
 		a.saveErr = a.messages().SettingsAISaveFailed(err.Error())
@@ -712,13 +698,11 @@ func (a *app) everyapiFollowPage() bool {
 		return false
 	}
 	e.pageOpen = open
-	if !open {
+	if !open || e.summaryLoading {
 		return false
 	}
-	loading, keyLoading := e.summaryLoading, e.keySum.loading
 	a.everyapiRefresh()
-	a.everyapiRefreshKey()
-	return e.summaryLoading != loading || e.keySum.loading != keyLoading
+	return e.summaryLoading
 }
 
 // everyapiAfterQuota asks again what the account has once a job failed, or a film was left untranslated, because EveryAPI answered that the account is out of credit, once for each job.
@@ -807,21 +791,13 @@ func (a *app) everyapiPlanRemedy(job core.Job) (films.Remedy, bool) {
 	}}, true
 }
 
-// everyapiAccount is what Settings › AI 服务 says of the EveryAPI account while the AI service is EveryAPI (settings.EveryAPIAccount): Kando's own sign-in, held or not, or the account of the key or the everyapi program's sign-in that pays instead (everyapiKeyAccount).
+// everyapiAccount is what Settings › AI 服务 says of the sign-in (settings.EveryAPIAccount).
 func (a *app) everyapiAccount() settings.EveryAPIAccount {
-	if !a.everyapiProvider() {
+	e := &a.everyapi
+	tools, ok := a.pipeline.(media.Tools)
+	if !ok || tools.Translator.BaseURL != media.EveryAPIBaseURL || tools.Translator.APIKey != "" {
 		return settings.EveryAPIAccount{}
 	}
-	if mode := a.everyapiKeyMode(); mode != settings.KeyModeLogin {
-		return a.everyapiKeyAccount(mode)
-	}
-	return a.everyapiSignInState()
-}
-
-// everyapiSignInState is Kando's own sign-in as a page shows it whatever the AI service is: the AI page while the service is EveryAPI without a key (everyapiAccount), and Settings › 会员 always.
-func (a *app) everyapiSignInState() settings.EveryAPIAccount {
-	e := &a.everyapi
-	tools, _ := a.pipeline.(media.Tools)
 	acc := settings.EveryAPIAccount{
 		Shown:     true,
 		Loading:   e.signedIn && !e.loaded,

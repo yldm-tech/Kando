@@ -31,7 +31,7 @@ func TestAppMenuChecksForUpdates(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"关于看懂", "-", "设置…", "-", "检查更新…", "会员…", "-"}
+	want := []string{"关于看懂", "-", "设置…", "-", "检查更新…", "-"}
 	if len(labels) < len(want) || !slices.Equal(labels[:len(want)], want) {
 		t.Fatalf("app menu %q, want it to start %q", labels, want)
 	}

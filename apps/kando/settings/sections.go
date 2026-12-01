@@ -14,7 +14,6 @@ const (
 	SectionGeneral   = sectionid.General
 	SectionSpeech    = sectionid.Speech
 	SectionAI        = sectionid.AI
-	SectionPlus      = sectionid.Plus
 	SectionTranslate = sectionid.Translate
 	SectionLook      = sectionid.Look
 	SectionPrivacy   = sectionid.Privacy
@@ -37,7 +36,6 @@ var sections = []section{
 	{SectionGeneral, locales.SettingsSectionGeneral, locales.SettingsKeywordsGeneral, iconGeneral},
 	{SectionSpeech, locales.SettingsSectionSpeech, locales.SettingsKeywordsSpeech, iconSpeech},
 	{SectionAI, locales.SettingsSectionAI, locales.SettingsKeywordsAI, iconAI},
-	{SectionPlus, locales.SettingsSectionPlus, locales.SettingsKeywordsPlus, iconPlus},
 	{SectionTranslate, locales.SettingsSectionTranslate, locales.SettingsKeywordsTranslate, iconTranslate},
 	{SectionLook, locales.SettingsSectionLook, locales.SettingsKeywordsLook, iconLook},
 	{SectionPrivacy, locales.SettingsSectionPrivacy, locales.SettingsKeywordsPrivacy, iconPrivacy},
