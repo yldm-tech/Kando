@@ -16,10 +16,10 @@ import (
 
 // 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through Kando Hosted, Kando Cloud's storage, rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks Kando Cloud for keys to that storage with the Kando account's sign-in (state_kandoaccount.go). Whether the account has Plus is the app's shared answer (state_plus.go): the switch turns on only while plusUsable, so it stays off while the last ask failed. Kando Cloud decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
 //
-// Kando Cloud does not hand out keys to Kando Hosted yet (POST /v1/hosted/credentials is still to be built), so 看懂托管 is not offered (phoneHostOffered): its switch says so and does not turn on, and a relay saved with it on runs in the bucket of 账号与上传 until it is.
+// Kando Cloud hands out keys to Kando Hosted (POST /v1/hosted/credentials, yldm-tech/kando-cloud#11), so 看懂托管 is offered (phoneHostOffered). Turned off, its switch says it is not available and does not turn on, and a relay saved with it on runs in the bucket of 账号与上传.
 
-// phoneHostOffered is whether Kando Cloud hands out keys to Kando Hosted, so 看懂托管 may be turned on. It does not yet; the tests of 看懂托管 turn it on against a fake Kando Cloud that does.
-var phoneHostOffered = false
+// phoneHostOffered is whether Kando Cloud hands out keys to Kando Hosted, so 看懂托管 may be turned on. Tests of the state where it is not offered turn it off.
+var phoneHostOffered = true
 
 // phoneHostPoll is how often the relay polls the hosted bucket (relayhost.Poll). Tests shorten it.
 var phoneHostPoll = relayhost.Poll

@@ -398,8 +398,11 @@ func TestPhoneRelayHostedAsksWithTheKandoAccount(t *testing.T) {
 	}
 }
 
-// Until Kando Cloud hands out keys to Kando Hosted (phoneHostOffered), 看懂托管 is not offered: the page says so, the switch does not turn on even with Plus, and a relay saved with it on runs in the user's own storage.
-func TestPhoneRelayHostedNotOfferedYet(t *testing.T) {
+// While Kando Cloud does not hand out keys to Kando Hosted (phoneHostOffered off), 看懂托管 is not offered: the page says so, the switch does not turn on even with Plus, and a relay saved with it on runs in the user's own storage.
+func TestPhoneRelayHostedNotOffered(t *testing.T) {
+	offered := phoneHostOffered
+	phoneHostOffered = false
+	t.Cleanup(func() { phoneHostOffered = offered })
 	a, _, _ := newTestApp(t, &fakePipeline{})
 	plusTestKnown(a, kandocloud.Plus{Active: true, Hosted: kandocloud.Usage{QuotaBytes: 10 << 30}})
 	if !a.plusUsable() || !a.PhoneSync().Relay.HostedUnavailable {
