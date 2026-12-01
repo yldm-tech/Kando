@@ -72,6 +72,7 @@ type app struct {
 	saved     savedUI       // state_saved.go
 	signin    signinUI      // state_signin.go
 	everyapi  everyapiUI    // state_everyapi.go
+	plus      plusState     // state_plus.go
 	phone     phoneUI       // state_phonesync.go
 	lock      lockUI        // state_lock.go
 	tray      trayUI        // state_tray.go
@@ -127,6 +128,7 @@ func newApp(pipeline media.Pipeline, update func(fn func())) *app {
 		saved:     newSavedUI(),
 		signin:    signinUI{},
 		everyapi:  newEveryapiUI(),
+		plus:      newPlusState(),
 		phone:     newPhoneUI(),
 		lock:      newLockUI(),
 		tray:      newTrayUI(),
