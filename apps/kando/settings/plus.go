@@ -10,6 +10,7 @@ import (
 	"kando/apps/kando/settings/form"
 	"kando/apps/kando/theme"
 
+	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 )
@@ -40,15 +41,30 @@ type KandoAccount struct {
 	Problem                                         KandoProblem
 }
 
-// PlusAccount is what Settings › 会员 shows: the Kando account, and its Kando Plus as Kando Cloud last said. Known is an answer for the account held now, Plus what it said; Checking an ask under way, and Failed the last ask failing, at CheckedAt, which leaves a known answer stale. Now is the time the page reads the dates against.
+// PlusBuyProblem is why the last ask for a checkout of Kando Plus failed (PlusAccount.BuyProblem).
+type PlusBuyProblem uint8
+
+const (
+	PlusBuyNoProblem PlusBuyProblem = iota
+	// PlusBuyOwned is the account already having the plan it asked to buy.
+	PlusBuyOwned
+	// PlusBuyRateLimited is Kando Cloud answering that Kando asked too often.
+	PlusBuyRateLimited
+	// PlusBuyFailed is any other failure.
+	PlusBuyFailed
+)
+
+// PlusAccount is what Settings › 会员 shows: the Kando account, and its Kando Plus as Kando Cloud last said. Known is an answer for the account held now, Plus what it said; Checking an ask under way, and Failed the last ask failing, at CheckedAt, which leaves a known answer stale. Now is the time the page reads the dates against. Buying is the plan whose checkout Kando Cloud is being asked for (kandocloud.PlanMonthly or PlanLifetime), "" while none is, and BuyProblem why the last such ask failed.
 type PlusAccount struct {
-	Account   KandoAccount
-	Checking  bool
-	Known     bool
-	Failed    bool
-	CheckedAt time.Time
-	Plus      kandocloud.Plus
-	Now       time.Time
+	Account    KandoAccount
+	Checking   bool
+	Known      bool
+	Failed     bool
+	CheckedAt  time.Time
+	Plus       kandocloud.Plus
+	Now        time.Time
+	Buying     string
+	BuyProblem PlusBuyProblem
 }
 
 // asks reports whether there is an account whose Kando Plus the page shows.
@@ -98,7 +114,7 @@ func (x PlusAccount) monthlyForAI() *kandocloud.Offer {
 // plusMoney writes an amount of US dollars as the page shows it.
 func plusMoney(usd float64) string { return fmt.Sprintf("$%.2f", usd) }
 
-// plus is the 会员 page: the Kando account, Kando Plus as Kando Cloud last said, and, while the account has no Kando Plus and Kando Cloud offers it, what it adds and what it costs, monthly and lifetime side by side when both are on sale. What is free stays as visible as what is bought. Subscribing and managing happen on the account site, in the browser.
+// plus is the 会员 page: the Kando account, Kando Plus as Kando Cloud last said, and, while the account has no Kando Plus and Kando Cloud offers it, what it adds and what it costs, monthly and lifetime side by side when both are on sale. What is free stays as visible as what is bought. Subscribing, buying lifetime and paying happen in a sheet over the page (plusCheckoutSheet), managing on the account site, in the browser.
 type plus struct{ s screen }
 
 // Render implements core.Node.
@@ -113,7 +129,7 @@ func (p plus) Render(cx *core.Scope) core.Node {
 		}
 		return locales.PlusUsageNote(cx)
 	}
-	return form.Page(plusAccountCard(cx, a, acc), form.Note(note, 0), status, compare)
+	return form.Page(plusAccountCard(cx, a, acc), form.Note(note, 0), status, compare, plusCheckoutSheet{a})
 }
 
 // plusAccountCard is the Kando account: offline, a link to 隐私; signed out, 使用 Google 登录; signing in, 取消; signed in, who, with 退出登录.
@@ -209,7 +225,7 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 		return locales.PlusFree(cx)
 	}
 	subscribe := core.Show{When: func() bool { return acc().offer() != nil }, Then: func(cx *core.Scope) core.Node {
-		return ui.Button{Size: ui.SizeSmall, TestID: "settings-plus-subscribe", OnPress: live.Do(a, a.PlusSubscribe), TextFunc: func() string {
+		return ui.Button{Size: ui.SizeSmall, TestID: "settings-plus-subscribe", OnPress: live.Do(a, a.PlusSubscribe), Busy: plusBuying(acc, kandocloud.PlanMonthly), TextFunc: func() string {
 			x := acc()
 			o := x.offer()
 			switch {
@@ -227,7 +243,8 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 		}}
 	}}
 	lifetime := core.Show{When: func() bool { return acc().lifetimeOffer() != nil }, Then: func(cx *core.Scope) core.Node {
-		return form.Button{TestID: "settings-plus-lifetime", OnPress: live.Do(a, a.PlusBuyLifetime), TextFunc: func() string {
+		// A secondary button, as form.Button draws one, with the spinner while its checkout is asked for.
+		return ui.Button{Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "settings-plus-lifetime", OnPress: live.Do(a, a.PlusBuyLifetime), Busy: plusBuying(acc, kandocloud.PlanLifetime), TextFunc: func() string {
 			if o := acc().lifetimeOffer(); o != nil && o.PriceDisplay() != "" {
 				return locales.PlusBuyLifetimePrice(cx, o.PriceDisplay())
 			}
@@ -264,6 +281,17 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	stale := core.Show{When: func() bool { x := acc(); return x.Known && x.Failed && !x.CheckedAt.IsZero() }, Then: func(cx *core.Scope) core.Node {
 		return form.Note(func() string { return locales.PlusStale(cx, acc().CheckedAt) }, 0)
 	}}
+	buyFailed := core.Show{When: func() bool { return acc().BuyProblem != PlusBuyNoProblem }, Then: func(cx *core.Scope) core.Node {
+		return form.Note(func() string {
+			switch acc().BuyProblem {
+			case PlusBuyOwned:
+				return locales.PlusBuyOwned(cx)
+			case PlusBuyRateLimited:
+				return locales.PlusBuyRateLimited(cx)
+			}
+			return locales.PlusBuyFailed(cx)
+		}, 0)
+	}}
 	card := form.Card(
 		form.Row{Title: locales.PlusName(cx), SubtitleFunc: statusLine, TestID: "settings-plus-status", Trailing: []core.Node{retry, manage, pay, lifetime, subscribe}},
 		allowance,
@@ -272,7 +300,7 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	)
 	// Its first row is titled Kando Plus, so the card goes without a label above it.
 	card.Style.Margin = core.Edges{Top: 12}
-	return core.Group([]core.Node{card, closed, stale})
+	return core.Group([]core.Node{card, buyFailed, closed, stale})
 }
 
 // plusAllowanceRow is this period's AI allowance: how much of it is used and when it resets, with a bar; or that it is used up, in the warning color, until it resets.
@@ -321,7 +349,7 @@ func plusMonthlyForAIRow(cx *core.Scope, a App, acc func() PlusAccount) core.Nod
 		o := offer()
 		return locales.PlusMonthlyAI(cx, plusMoney(o.AllowanceUSD), o.Period())
 	}
-	subscribe := ui.Button{Size: ui.SizeSmall, TestID: "settings-plus-subscribe", OnPress: live.Do(a, a.PlusSubscribe), TextFunc: func() string {
+	subscribe := ui.Button{Size: ui.SizeSmall, TestID: "settings-plus-subscribe", OnPress: live.Do(a, a.PlusSubscribe), Busy: plusBuying(acc, kandocloud.PlanMonthly), TextFunc: func() string {
 		if o := offer(); o.PriceDisplay() != "" && o.Period() != "" {
 			return locales.PlusSubscribePrice(cx, o.PriceDisplay(), o.Period())
 		}
@@ -416,4 +444,52 @@ func plusCompare(cx *core.Scope, acc func() PlusAccount) core.Node {
 		form.Row{Title: locales.PlusComparePrice(cx), TestID: "settings-plus-compare-price", Trailing: values(price, lifetimePrice, "settings-plus-compare-price-value")},
 	)
 	return core.Group([]core.Node{form.Label(locales.PlusCompare(cx), 12), card, form.Note(func() string { return locales.PlusFreeNote(cx) }, 0)})
+}
+
+// plusBuying is whether the checkout of plan is being asked for, which the button that buys it shows with a spinner.
+func plusBuying(acc func() PlusAccount, plan string) func() bool {
+	return func() bool { return acc().Buying == plan }
+}
+
+// plusCheckoutSheet is the payment page, the checkout Kando Cloud started or the payment that is due, in a web view in a sheet over the 会员 page while it is open (App.PlusCheckout). It closes by itself once the page comes back to the account site, and with 关闭 or Escape, not with a press beside it, which would lose a payment half typed in. 在浏览器中打开 goes on in the browser, which the sheet also says to do when the page does not load.
+type plusCheckoutSheet struct{ a App }
+
+// Render implements core.Node.
+func (s plusCheckoutSheet) Render(cx *core.Scope) core.Node {
+	a := s.a
+	open := live.Func(a, func() bool { link, _ := a.PlusCheckout(); return link != "" })
+	return core.Show{When: open, Then: func(cx *core.Scope) core.Node {
+		link, _ := a.PlusCheckout()
+		failed := live.Func(a, func() bool { _, failed := a.PlusCheckout(); return failed })
+		closeSheet := live.Do(a, a.PlusCheckoutClose)
+		web := core.WebView{
+			TestID:                  "settings-plus-checkout-page",
+			LabelFunc:               func() string { return locales.PlusCheckoutPage(cx) },
+			Source:                  core.WebSrc(link),
+			OnNavigationStateChange: live.On(a, a.PlusCheckoutNavigated),
+			OnOpenWindow:            live.On(a, a.PlusCheckoutOpenWindow),
+			OnError:                 live.On(a, a.PlusCheckoutFailed),
+			Style:                   core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), CornerRadius: 8, Overflow: core.Hidden, Background: core.RGB(0xFFFFFF)},
+		}
+		problem := core.Show{When: failed, Then: func(cx *core.Scope) core.Node {
+			return form.Note(func() string { return locales.PlusCheckoutLoadFailed(cx) }, 0)
+		}}
+		return ui.Dialog{
+			TestID:                 "settings-plus-checkout",
+			NoCloseOnBackdropPress: true,
+			Open:                   func() bool { return true },
+			TitleFunc:              func() string { return locales.PlusName(cx) },
+			OnOpenChange: func(open bool, _ base.Reason) {
+				if !open {
+					closeSheet()
+				}
+			},
+			Style:    core.Style{Width: core.Pt(560), Height: core.Pt(600), MaxWidth: core.Pct(100), MaxHeight: core.Pct(100)},
+			Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Gap: 8}, Children: []core.Node{problem, web}}},
+			Footer: []core.Node{
+				ui.Button{TextFunc: func() string { return locales.PlusCheckoutInBrowser(cx) }, Variant: ui.ButtonSecondary, TestID: "settings-plus-checkout-browser", OnPress: live.Do(a, a.PlusCheckoutInBrowser)},
+				ui.Button{TextFunc: func() string { return locales.PlusCheckoutClose(cx) }, TestID: "settings-plus-checkout-close", OnPress: closeSheet},
+			},
+		}
+	}}
 }

@@ -25,6 +25,10 @@ import (
 // fakeApp is the settings the window reads, kept as plain fields as the app keeps them, with the calls the window made.
 type fakeApp struct {
 	live.Rev
+	// plusCheckout is the payment page the checkout sheet shows, "" while it is closed; plusCheckoutFailed its page not loading; plusNavigated where its web view went.
+	plusCheckout            string
+	plusCheckoutFailed      bool
+	plusNavigated           []string
 	section, query, saveErr string
 	dir                     string
 	libraries               []string
@@ -296,11 +300,21 @@ func (f *fakeApp) PlusBuyLifetime()                 { f.call("plus buy lifetime"
 func (f *fakeApp) PlusManage()                      { f.call("plus manage") }
 func (f *fakeApp) PlusPay()                         { f.call("plus pay") }
 func (f *fakeApp) PlusRetry()                       { f.call("plus retry") }
-func (f *fakeApp) KandoSignIn()                     { f.call("kando sign in") }
-func (f *fakeApp) KandoCancelSignIn()               { f.call("kando cancel") }
-func (f *fakeApp) KandoSignOut()                    { f.call("kando sign out") }
-func (f *fakeApp) EveryAPISwitching() bool          { return f.switching }
-func (f *fakeApp) EveryAPISwitchToSignIn()          { f.call("everyapi switch"); f.switching = true }
+func (f *fakeApp) PlusCheckout() (string, bool)     { return f.plusCheckout, f.plusCheckoutFailed }
+func (f *fakeApp) PlusCheckoutNavigated(nav core.WebNavigation) {
+	f.plusNavigated = append(f.plusNavigated, nav.URL)
+}
+func (f *fakeApp) PlusCheckoutOpenWindow(req core.WebWindowRequest) {
+	f.call("plus checkout window " + req.URL)
+}
+func (f *fakeApp) PlusCheckoutFailed(error) { f.call("plus checkout failed") }
+func (f *fakeApp) PlusCheckoutClose()       { f.call("plus checkout close") }
+func (f *fakeApp) PlusCheckoutInBrowser()   { f.call("plus checkout browser") }
+func (f *fakeApp) KandoSignIn()             { f.call("kando sign in") }
+func (f *fakeApp) KandoCancelSignIn()       { f.call("kando cancel") }
+func (f *fakeApp) KandoSignOut()            { f.call("kando sign out") }
+func (f *fakeApp) EveryAPISwitching() bool  { return f.switching }
+func (f *fakeApp) EveryAPISwitchToSignIn()  { f.call("everyapi switch"); f.switching = true }
 func (f *fakeApp) AnswerEveryAPISwitch(yes bool) {
 	f.call(fmt.Sprintf("everyapi switch %v", yes))
 	f.switching = false

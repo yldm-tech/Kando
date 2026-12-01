@@ -7,6 +7,8 @@ import (
 
 	"kando/apps/kando/kandocloud"
 	"kando/apps/kando/locales/testlocale"
+
+	"github.com/nsgo-dev/nsgo/core"
 )
 
 // plusNow is the time the 会员 page tests read the dates against.
@@ -318,5 +320,64 @@ func TestAIPageKeyAccount(t *testing.T) {
 	change(app, a, func() { a.account = EveryAPIAccount{Shown: true} })
 	if !app.Exists("id:settings-everyapi-signin") || app.Exists("id:settings-everyapi-key") {
 		t.Fatalf("Kando's own sign-in: %q", app.Texts())
+	}
+}
+
+// While its checkout is asked for, the button that buys a plan waits; a failed ask says why under the card. The checkout sheet shows the payment page in a web view, whose navigations reach the app, says when the page did not load, and closes with 关闭 or Escape, not with a press beside it; 在浏览器中打开 goes on in the browser.
+func TestPlusCheckoutSheet(t *testing.T) {
+	a := newFakeApp()
+	a.section = SectionPlus
+	a.plus = plusSignedIn(kandocloud.Plus{Offer: plusOffer(), LifetimeOffer: plusLifetimeOffer()})
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	if app.Exists("id:settings-plus-checkout") {
+		t.Fatalf("the sheet shows before anything was bought: %q", app.Texts())
+	}
+	change(app, a, func() { a.plus.Buying = kandocloud.PlanLifetime })
+	app.Press("id:settings-plus-lifetime")
+	if slices.Contains(a.calls, "plus buy lifetime") {
+		t.Fatal("买断 bought again while its checkout was asked for")
+	}
+	app.Press("id:settings-plus-subscribe")
+	if !slices.Contains(a.calls, "plus subscribe") {
+		t.Fatal("订阅 waited for the lifetime checkout")
+	}
+	for problem, text := range map[PlusBuyProblem]string{PlusBuyFailed: msgs.PlusBuyFailed(), PlusBuyRateLimited: msgs.PlusBuyRateLimited(), PlusBuyOwned: msgs.PlusBuyOwned()} {
+		change(app, a, func() { a.plus.Buying, a.plus.BuyProblem = "", problem })
+		if !app.Exists(whole(text)) {
+			t.Errorf("problem %d: %q", problem, app.Texts())
+		}
+	}
+	change(app, a, func() { a.plus.BuyProblem = PlusBuyNoProblem })
+	if app.Exists(whole(msgs.PlusBuyFailed())) {
+		t.Fatalf("a problem stayed: %q", app.Texts())
+	}
+
+	const link = "https://pay.example.com/c/1"
+	change(app, a, func() { a.plusCheckout = link })
+	if !app.Exists("id:settings-plus-checkout") || app.FindMounted("id:settings-plus-checkout-page").Web.Source.Src != link || app.Exists(whole(msgs.PlusCheckoutLoadFailed())) {
+		t.Fatalf("the sheet: %q", app.Texts())
+	}
+	app.Navigate("id:settings-plus-checkout-page", core.WebNavigation{URL: link + "/3ds"})
+	if !slices.Contains(a.plusNavigated, link+"/3ds") {
+		t.Fatalf("navigated %q", a.plusNavigated)
+	}
+	change(app, a, func() { a.plusCheckoutFailed = true })
+	if !app.Exists(whole(msgs.PlusCheckoutLoadFailed())) {
+		t.Fatalf("failed: %q", app.Texts())
+	}
+	app.Press("id:settings-plus-checkout-browser")
+	app.Press("id:settings-plus-checkout-close")
+	if !slices.Contains(a.calls, "plus checkout browser") || !slices.Contains(a.calls, "plus checkout close") {
+		t.Fatalf("calls %q", a.calls)
+	}
+	a.calls = nil
+	app.Key("escape")
+	if !slices.Contains(a.calls, "plus checkout close") {
+		t.Fatalf("Escape: calls %q", a.calls)
+	}
+	change(app, a, func() { a.plusCheckout = "" })
+	if app.Exists("id:settings-plus-checkout") {
+		t.Fatalf("closed: %q", app.Texts())
 	}
 }

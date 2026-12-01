@@ -234,13 +234,20 @@ type App interface {
 	EveryAPICancelSignIn()
 	EveryAPISignOut()
 	EveryAPITopUp()
-	// PlusAccount is what the 会员 page says of the Kando account and its Kando Plus. PlusSubscribe opens the account site, where Kando Plus is subscribed to, PlusBuyLifetime the same site with Kando Plus lifetime chosen, PlusManage its page where Kando Plus is managed, and PlusPay the page where the period that is due is paid, each in the browser, after which Kando asks again now and then while the page shows; PlusRetry asks again now.
+	// PlusAccount is what the 会员 page says of the Kando account and its Kando Plus. PlusSubscribe buys the monthly plan and PlusBuyLifetime Kando Plus lifetime, in the checkout sheet (PlusCheckout), or on the account site in the browser where the platform has no web view; PlusPay opens the page where the period that is due is paid, in the sheet too, and PlusManage the account site's page where Kando Plus is managed, in the browser; after each Kando asks again now and then while the page shows; PlusRetry asks again now.
 	PlusAccount() PlusAccount
 	PlusSubscribe()
 	PlusBuyLifetime()
 	PlusManage()
 	PlusPay()
 	PlusRetry()
+	// PlusCheckout is the payment page the checkout sheet shows over the 会员 page, "" while it is closed, and whether it failed to load. PlusSubscribe, PlusBuyLifetime and PlusPay open it where the platform has a web view. The sheet's web view reports where it goes to PlusCheckoutNavigated, which closes the sheet once the page comes back to the account site, the windows its page asks for to PlusCheckoutOpenWindow and its failures to PlusCheckoutFailed; PlusCheckoutClose closes it and PlusCheckoutInBrowser goes on in the browser.
+	PlusCheckout() (link string, failed bool)
+	PlusCheckoutNavigated(core.WebNavigation)
+	PlusCheckoutOpenWindow(core.WebWindowRequest)
+	PlusCheckoutFailed(error)
+	PlusCheckoutClose()
+	PlusCheckoutInBrowser()
 	// KandoSignIn signs in to the Kando account with Google in the browser, KandoCancelSignIn stops a sign-in under way and KandoSignOut signs out.
 	KandoSignIn()
 	KandoCancelSignIn()

@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"time"
 
-	"kando/apps/kando/desktop"
 	"kando/apps/kando/kandocloud"
 	"kando/apps/kando/live"
 	"kando/apps/kando/locales"
@@ -15,7 +14,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 )
 
-// Settings › 会员 (settings/plus.go): the Kando account (state_kandoaccount.go), which the page signs in and out, and Kando Plus as Kando Cloud last said (state_plus.go). Subscribing, buying lifetime, paying and managing happen on the account site, in the browser, which comes back with kando://plus (plusOpenLinks); until then, and for at most plusPollFor, the page asks again every plusPollEvery while it shows. Offline mode asks nothing and shows nothing Kando Cloud said.
+// Settings › 会员 (settings/plus.go): the Kando account (state_kandoaccount.go), which the page signs in and out, and Kando Plus as Kando Cloud last said (state_plus.go). Subscribing, buying lifetime and paying happen in a sheet over the page (state_plus_checkout.go), or on the account site in the browser where the platform has no web view; managing happens on the account site, which comes back with kando://plus (plusOpenLinks); until then, and for at most plusPollFor, the page asks again every plusPollEvery while it shows. Offline mode asks nothing and shows nothing Kando Cloud said.
 
 // plusPollEvery and plusPollFor are how often, and for how long, Settings › 会员 asks again after 订阅, 买断, 付款 or 管理 sent the user to the account site.
 const (
@@ -28,7 +27,7 @@ func (a *app) plusKeys(cx *core.Scope) []shortcut {
 	return []shortcut{{Group: groupApp, Label: locales.PlusMenu(cx), Run: func() { a.OpenSettings(settings.SectionPlus) }}}
 }
 
-// plusFollowPage asks for Kando Plus as Settings › 会员 opens, once each time it does, off the engine's goroutine. Leaving the page stops the asks that follow 订阅, 付款 or 管理. It reports whether that changed what the page reads.
+// plusFollowPage asks for Kando Plus as Settings › 会员 opens, once each time it does, off the engine's goroutine. Leaving the page stops the asks that follow 订阅, 付款 or 管理, and closes the checkout sheet. It reports whether that changed what the page reads.
 func (a *app) plusFollowPage() bool {
 	p := &a.plus
 	open := a.prefs.open && a.SettingsSection() == settings.SectionPlus
@@ -38,6 +37,7 @@ func (a *app) plusFollowPage() bool {
 	p.shown = open
 	if !open {
 		a.plusStopPoll()
+		a.plusCheckoutDrop()
 		return false
 	}
 	checking := p.checking
@@ -79,20 +79,21 @@ func (a *app) plusAccount() settings.PlusAccount {
 	}
 	x.Checking, x.Failed, x.CheckedAt = p.checking, p.err != nil, p.answeredAt
 	x.Plus, x.Known = a.plusShown()
+	x.Buying, x.BuyProblem = a.plus.buying, a.plusBuyProblem()
 	return x
 }
 
-// plusSubscribe opens the account site with the monthly plan chosen, while it is offered: to an account without Kando Plus, or to a lifetime member for its AI allowance; Kando then asks again while the page shows (plusAwait).
+// plusSubscribe buys the monthly plan while it is offered: to an account without Kando Plus, or to a lifetime member for its AI allowance (plusBuy).
 func (a *app) plusSubscribe() {
 	if plus, ok := a.plusShown(); ok && !plus.MonthlyActive && plus.Offer != nil {
-		a.plusOpen(a.kando.cfg.PlanSite(kandocloud.PlanMonthly))
+		a.plusBuy(kandocloud.PlanMonthly)
 	}
 }
 
-// plusBuyLifetime opens the account site with Kando Plus lifetime chosen, while it is offered; Kando then asks again while the page shows (plusAwait).
+// plusBuyLifetime buys Kando Plus lifetime while it is offered (plusBuy).
 func (a *app) plusBuyLifetime() {
 	if plus, ok := a.plusShown(); ok && !plus.Lifetime && plus.LifetimeOffer != nil {
-		a.plusOpen(a.kando.cfg.PlanSite(kandocloud.PlanLifetime))
+		a.plusBuy(kandocloud.PlanLifetime)
 	}
 }
 
@@ -109,9 +110,14 @@ func (a *app) plusManage() {
 	a.plusOpen(link)
 }
 
-// plusPay opens the page where the period that is due is paid, as Kando Cloud named it.
+// plusPay opens the page where the period that is due is paid, as Kando Cloud named it: in the checkout sheet (state_plus_checkout.go), or in the browser where the platform has no web view.
 func (a *app) plusPay() {
-	if plus, ok := a.plusShown(); ok && plusLinkOK(plus.PayURL) {
+	plus, ok := a.plusShown()
+	switch {
+	case !ok || !plusLinkOK(plus.PayURL) || a.plus.checkout != "":
+	case a.plusInApp():
+		a.plusCheckoutOpen(plus.PayURL)
+	default:
 		a.plusOpen(plus.PayURL)
 	}
 }
@@ -122,16 +128,12 @@ func plusLinkOK(link string) bool {
 	return err == nil && u.Host != "" && (u.Scheme == "https" || (u.Scheme == "http" && media.LocalEndpoint(link)))
 }
 
-// plusOpen opens link in the browser, saying where it is when no app opened it, and has Kando ask again while the page shows (plusAwait).
+// plusOpen opens link in the browser, saying where it is when no app opened it (plusOpenExternal), and has Kando ask again while the page shows (plusAwait).
 func (a *app) plusOpen(link string) {
 	if !plusLinkOK(link) || a.cx == nil {
 		return
 	}
-	desktop.OpenURL(a.cx, link, live.On(a, func(opened bool) {
-		if !opened {
-			a.warn(a.messages().PlusOpenFailed(link), "")
-		}
-	}))
+	a.plusOpenExternal(link)
 	a.plusAwait()
 }
 

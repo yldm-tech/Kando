@@ -15,6 +15,7 @@ import (
 	"kando/apps/kando/settings"
 	"kando/packages/media"
 
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
@@ -510,4 +511,112 @@ func TestPlusMenu(t *testing.T) {
 	}
 	onEngine(a, it.OnSelect)
 	wantSettings(t, a, settings.SectionPlus)
+}
+
+// plusInKando has the test app's platform show web views, so Kando Plus is paid for in the checkout sheet.
+func plusInKando(tt *nsgotest.App) {
+	env := testEnvironment()
+	env.HasWebView = true
+	tt.SetEnvironment(env)
+}
+
+// Where the platform has a web view, 买断 and 订阅 ask Kando Cloud for the checkout with the sign-in Kando holds and show it in a sheet over the page, without the browser and without signing in again on the account site; the button waits meanwhile. The sheet stays on the payment pages, sends a link the user clicked to the browser, and closes once the checkout comes back to the account site, or with 关闭, after which the page asks again. A failed ask says why; one saying the account already has the plan asks for Kando Plus again. A platform that turns out to have no web view goes on in the browser, 付款 opens in the sheet too, and leaving the page closes it.
+func TestPlusCheckoutInKando(t *testing.T) {
+	a, tt, updates, f, clock := plusApp(t)
+	f.SetPlus(plusAnswerBoth)
+	kandoTestSignIn(a, f)
+	tt = settingsOpenAt(a, tt, settings.SectionPlus)
+	plusSettle(t, a, updates)
+	plusInKando(tt)
+	refresh(tt, a)
+	msgs := testlocale.Messages()
+	opened := len(tt.OpenedURLs)
+	bought := func() {
+		t.Helper()
+		waitUntil(t, tt, a, updates, func() bool { return a.plus.buying == "" && !a.plus.checking })
+	}
+
+	tt.Press("id:settings-plus-lifetime")
+	if a.plus.buying != kandocloud.PlanLifetime {
+		t.Fatalf("buying %q", a.plus.buying)
+	}
+	bought()
+	lifetime := f.CheckoutURL(kandocloud.PlanLifetime)
+	if a.plus.checkout != lifetime || !tt.Exists("id:settings-plus-checkout") || tt.FindMounted("id:settings-plus-checkout-page").Web.Source.Src != lifetime || !a.modalOpen() {
+		t.Fatalf("the sheet: checkout %q, texts %q", a.plus.checkout, tt.Texts())
+	}
+	if len(tt.OpenedURLs) != opened || !slices.Equal(f.Checkouts(), []string{kandocloud.PlanLifetime}) {
+		t.Fatalf("opened %q, checkouts %q", tt.OpenedURLs[opened:], f.Checkouts())
+	}
+	tt.Navigate("id:settings-plus-checkout-page", core.WebNavigation{URL: lifetime + "/card"})
+	onEngine(a, func() {
+		a.plusCheckoutOpenWindow(core.WebWindowRequest{URL: "https://pay.example.com/popup"})
+		a.plusCheckoutOpenWindow(core.WebWindowRequest{URL: "https://pay.example.com/terms", UserInitiated: true})
+	})
+	refresh(tt, a)
+	if a.plus.checkout != lifetime || slices.Contains(tt.OpenedURLs, "https://pay.example.com/popup") || !slices.Contains(tt.OpenedURLs, "https://pay.example.com/terms") {
+		t.Fatalf("on the payment pages: checkout %q, opened %q", a.plus.checkout, tt.OpenedURLs[opened:])
+	}
+	// Paid: the checkout comes back to the account site.
+	tt.Navigate("id:settings-plus-checkout-page", core.WebNavigation{URL: a.kando.cfg.AccountSite() + "return/?order=1"})
+	refresh(tt, a)
+	if a.plus.checkout != "" || tt.Exists("id:settings-plus-checkout") || a.modalOpen() || a.plus.pollStop == nil {
+		t.Fatalf("back on the account site: checkout %q, modal %v, poll %v", a.plus.checkout, a.modalOpen(), a.plus.pollStop != nil)
+	}
+
+	for _, c := range []struct {
+		status int
+		text   string
+	}{
+		{http.StatusInternalServerError, msgs.PlusBuyFailed()},
+		{http.StatusTooManyRequests, msgs.PlusBuyRateLimited()},
+		{http.StatusConflict, msgs.PlusBuyOwned()},
+	} {
+		f.Fail("/v1/billing/checkout", c.status)
+		asked := f.Requests("/v1/me/plus")
+		tt.Press("id:settings-plus-subscribe")
+		bought()
+		if a.plus.checkout != "" || !hasText(tt, c.text) {
+			t.Errorf("%d: checkout %q, texts %q", c.status, a.plus.checkout, tt.Texts())
+		}
+		if again := f.Requests("/v1/me/plus") - asked; (c.status == http.StatusConflict) != (again == 1) {
+			t.Errorf("%d: asked for Kando Plus %d times", c.status, again)
+		}
+	}
+	f.Fail("/v1/billing/checkout", 0)
+	*clock = clock.Add(plusBackoff)
+	tt.Press("id:settings-plus-subscribe")
+	bought()
+	monthly := f.CheckoutURL(kandocloud.PlanMonthly)
+	if a.plus.checkout != monthly || hasText(tt, msgs.PlusBuyOwned()) {
+		t.Fatalf("monthly: checkout %q, texts %q", a.plus.checkout, tt.Texts())
+	}
+	tt.Press("id:settings-plus-checkout-close")
+	refresh(tt, a)
+	if a.plus.checkout != "" || a.modalOpen() || a.plus.pollStop == nil || len(tt.OpenedURLs) != opened+1 {
+		t.Fatalf("关闭: checkout %q, modal %v, opened %q", a.plus.checkout, a.modalOpen(), tt.OpenedURLs[opened:])
+	}
+
+	// No web view after all: the checkout goes on in the browser.
+	tt.Press("id:settings-plus-subscribe")
+	bought()
+	onEngine(a, func() { a.plusCheckoutFailed(&core.WebError{Message: "no web view", Err: errors.ErrUnsupported}) })
+	refresh(tt, a)
+	if a.plus.checkout != "" || a.modalOpen() || !slices.Contains(tt.OpenedURLs[opened:], monthly) {
+		t.Fatalf("unsupported: checkout %q, opened %q", a.plus.checkout, tt.OpenedURLs[opened:])
+	}
+
+	// 付款 opens in the sheet; leaving the page closes it.
+	plusTestKnown(a, kandocloud.Plus{Active: true, PayURL: "https://pay.example.com/i/7", ManageURL: "https://kando.yldm.ai/account/manage/"})
+	refresh(tt, a)
+	tt.Press("id:settings-plus-pay")
+	refresh(tt, a)
+	if a.plus.checkout != "https://pay.example.com/i/7" || !tt.Exists("id:settings-plus-checkout") || slices.Contains(tt.OpenedURLs, "https://pay.example.com/i/7") {
+		t.Fatalf("付款: checkout %q, opened %q", a.plus.checkout, tt.OpenedURLs[opened:])
+	}
+	a.OpenSettings(settings.SectionGeneral)
+	refresh(tt, a)
+	if a.plus.checkout != "" || a.modalOpen() {
+		t.Fatalf("left the page: checkout %q, modal %v", a.plus.checkout, a.modalOpen())
+	}
 }
