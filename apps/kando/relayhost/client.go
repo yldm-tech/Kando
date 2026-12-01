@@ -1,6 +1,6 @@
 // Package relayhost is 看懂托管 (Kando Plus's hosted phone relay) on the desktop's side: it asks EveryAPI for a short-lived key to a folder of EveryAPI's own bucket, renews it before it lapses, and hands Phone Sync's storage relay a bucket (Bucket) that works in that folder with that key, as the user's own bucket of 账号与上传 does. The phone needs nothing of it: it reads the presigned links its state.json carries, whoever's bucket they point at.
 //
-// The service. POST {Base}/api/kando/relay/credentials, with the EveryAPI key of the user as a bearer token, answers the key (Credentials); GET {Base}/api/kando/plus answers whether Kando Plus is active (Plus). EveryAPI enforces everything: whether the user has Plus, the 7-day grace after it ends, the storage quota. This package only follows what it says.
+// The service. POST {Base}/api/kando/relay/credentials, with the EveryAPI key of the user as a bearer token, answers the key (Credentials). Whether the account has Kando Plus at all is the everyapi package's (everyapi.FetchPlus), which the app shares with every part that follows Plus. EveryAPI enforces everything: whether the user has Plus, the 7-day grace after it ends, the storage quota. This package only follows what it says.
 package relayhost
 
 import (
@@ -19,15 +19,12 @@ import (
 // DefaultBase is EveryAPI's API, where the hosted relay's endpoints are.
 const DefaultBase = "https://api.everyapi.ai"
 
-// PlansURL is the page of EveryAPI's dashboard where Kando Plus is subscribed to.
-const PlansURL = "https://app.everyapi.ai/subscriptions"
-
 // Poll is how often the desktop lists the phones' inboxes while the relay runs in the hosted bucket, in place of the user's own bucket's sync.RelayPoll (20 seconds). Every listing is a class A operation EveryAPI pays for, by the desktop and not by the phone: at 20 seconds a desktop left on all month lists about 130,000 times, at 60 seconds about 43,000, a third. A phone's call then waits at most a minute for its answer through the relay, which is already the path of a phone away from its computer; the state.json a phone follows is still written as the jobs change.
 const Poll = 60 * time.Second
 
 // The errors EveryAPI answers with, which the 手机同步 page words differently. Their texts name no key.
 var (
-	// ErrNoKey is the error when Kando has no EveryAPI key to ask with: the AI service is not EveryAPI, or EveryAPI has no key and nobody signed in.
+	// ErrNoKey is the error when Kando has no EveryAPI key to ask with: nobody signed in to EveryAPI in Kando, and the AI service is not EveryAPI, or it is without a key and nobody signed in to the everyapi program either.
 	ErrNoKey = errors.New("no EveryAPI key to ask for the hosted relay with")
 	// ErrUnauthorized is EveryAPI refusing the key (401).
 	ErrUnauthorized = errors.New("EveryAPI does not take the key")
@@ -69,21 +66,6 @@ type Credentials struct {
 // Full reports whether the account's storage is full: what it uses reached its quota.
 func (c Credentials) Full() bool { return c.QuotaBytes > 0 && c.UsedBytes >= c.QuotaBytes }
 
-// Plus is the account's Kando Plus as EveryAPI tells it.
-type Plus struct {
-	Active    bool     `json:"active"`
-	PlanName  string   `json:"plan_name"`
-	RenewsAt  unixTime `json:"renews_at"`
-	ExpiresAt unixTime `json:"expires_at"`
-	Relay     Usage    `json:"relay"`
-}
-
-// Usage is the hosted relay's storage: its quota and what it uses, in bytes.
-type Usage struct {
-	QuotaBytes int64 `json:"quota_bytes"`
-	UsedBytes  int64 `json:"used_bytes"`
-}
-
 // Credentials asks EveryAPI for a new key to the hosted bucket.
 func (c *Client) Credentials(ctx context.Context) (Credentials, error) {
 	var out Credentials
@@ -105,13 +87,6 @@ func (c Credentials) valid() bool {
 	}
 	p := c.Prefix
 	return !c.ExpiresAt.IsZero() && strings.Trim(p, "/") != "" && strings.HasSuffix(p, "/") && !strings.Contains(p, "..")
-}
-
-// Plus asks EveryAPI whether the account has Kando Plus, and how much of the hosted relay's storage it uses.
-func (c *Client) Plus(ctx context.Context) (Plus, error) {
-	var out Plus
-	err := c.do(ctx, http.MethodGet, "/api/kando/plus", &out)
-	return out, err
 }
 
 // do sends method to path with the key, renewed once when EveryAPI refuses it, and reads the answer into out.

@@ -9,23 +9,17 @@ import (
 
 	"kando/apps/kando/cloud"
 	"kando/apps/kando/desktop"
+	"kando/apps/kando/everyapi"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/phonesync"
 	"kando/apps/kando/relayhost"
 	"kando/apps/kando/settings"
-	"kando/packages/media"
 )
 
-// 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through EveryAPI's hosted storage rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks EveryAPI with the key the AI service holds while that is EveryAPI: the key entered on the AI 服务 page or the everyapi program's sign-in (phoneHostKey); EveryAPI's in-app sign-in will give its key the same way once the translator holds it. EveryAPI decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
+// 看懂托管 (relayhost/): with Kando Plus, the storage relay goes through EveryAPI's hosted storage rather than the bucket of 账号与上传, its 看懂托管 switch on the 手机同步 page (settings.json's phoneRelayHosted) chosen. It asks EveryAPI with the key Kando Plus asks with (plusKey): Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service; else, while the AI service is EveryAPI, the key entered on the AI 服务 page or the everyapi program's sign-in; Kando's own sign-in at EveryAPI's API as it is configured (everyapiUI.cfg), the AI service's key at EveryAPI's own servers (plusServiceAPI). Whether the account has Plus is the app's shared answer (state_plus.go): the switch turns on only while plusUsable, so it stays off while the last ask failed. EveryAPI decides everything: whether the account has Plus, the 7-day grace after it ends, the quota. Kando follows what it says: a full storage has the films go as subtitles only until there is room again (phoneHostFull), and writes stopped, once Plus and its grace ended, have the relay go back to the bucket of 账号与上传, or to the local network alone, until Plus is active again; nothing in the hosted storage is deleted.
 
-// phoneHostAPI is EveryAPI's API the hosted relay asks, and phoneHostPoll how often the relay polls there (relayhost.Poll). Tests point them at a fake EveryAPI and shorten them.
-var (
-	phoneHostAPI  = relayhost.DefaultBase
-	phoneHostPoll = relayhost.Poll
-)
-
-// phoneHostCheckFor is how long the 手机同步 page waits for EveryAPI to say whether the account has Plus.
-const phoneHostCheckFor = 30 * time.Second
+// phoneHostPoll is how often the relay polls the hosted bucket (relayhost.Poll). Tests shorten it.
+var phoneHostPoll = relayhost.Poll
 
 // phoneHost is 看懂托管 as the app keeps it.
 type phoneHost struct {
@@ -33,13 +27,11 @@ type phoneHost struct {
 	on bool
 	// lapsed is EveryAPI having stopped the account's writes, as once Kando Plus and the grace after it ended: the relay went back to the bucket of 账号与上传 until Plus is active again.
 	lapsed bool
-	// plus is Kando Plus as EveryAPI last said, plusKnown that it said; checking is a check under way, shown the page showing at the last afterChange, so it is checked as the page opens.
-	plus      relayhost.Plus
-	plusKnown bool
-	checking  bool
-	shown     bool
-	// cred is the credential the hosted bucket made last asks with (phoneHostCred).
-	cred phoneHostCred
+	// shown is the page showing at the last afterChange, so Plus is checked as the page opens; plusSeen the last of Kando Plus's answers (plusState.gen) the relay followed, so Plus active again after it lapsed has the relay go back to 看懂托管 once for each answer.
+	shown    bool
+	plusSeen int
+	// cred is the credential the hosted bucket made last asks with (plusCred).
+	cred plusCred
 	// state is what the hosted bucket of the running relay last found asking for its key, known once it asked.
 	state      relayhost.State
 	stateKnown bool
@@ -71,49 +63,15 @@ func (a *app) phoneHostInUse() bool { return a.phone.host.on && !a.phone.host.la
 // phoneHostFull reports whether the hosted storage the relay runs in is full, so the films go as subtitles only.
 func (a *app) phoneHostFull() bool { return a.phoneHostInUse() && a.phone.host.state.Full }
 
-// phoneHostKey is the EveryAPI key the hosted relay asks with, as the AI service holds it now: none unless the service is EveryAPI; its key when one is entered, else the everyapi program's sign-in, asked on the goroutine that asks EveryAPI. UI thread only, as it reads the pipeline; what it returns is safe on any goroutine.
-func (a *app) phoneHostKey() func(ctx context.Context, renew bool) (string, error) {
-	tools, ok := a.pipeline.(media.Tools)
-	none := func(context.Context, bool) (string, error) { return "", relayhost.ErrNoKey }
-	if !ok || tools.Translator.BaseURL != media.EveryAPIBaseURL {
-		return none
-	}
-	if key := tools.Translator.APIKey; key != "" {
-		return func(context.Context, bool) (string, error) { return key, nil }
-	}
-	if credential := tools.Translator.Credential; credential != nil {
-		return func(ctx context.Context, renew bool) (string, error) {
-			endpoint, err := credential(ctx, renew)
-			if err != nil {
-				return "", errors.Join(relayhost.ErrNoKey, err)
-			}
-			return endpoint.APIKey, nil
-		}
-	}
-	return none
-}
-
-// phoneHostClient asks EveryAPI with the key the AI service holds now. UI thread only.
+// phoneHostClient asks EveryAPI with the key Kando Plus asks with now, at the API that key belongs to (plusKey). UI thread only.
 func (a *app) phoneHostClient() *relayhost.Client {
-	return &relayhost.Client{Base: phoneHostAPI, Key: a.phoneHostKey()}
-}
-
-// phoneHostCred is the AI service's credential the hosted relay asks EveryAPI with, as the pipeline holds it now: its endpoint, its key, whether a sign-in stands in for the key and which one, the everyapi program's or Kando's own (media.CredentialSource), so switching from one to the other asks with the new one. It is compared in memory with the one the running relay started with (phoneHost.cred), so Phone Sync starts again once it changes; nothing is derived from the key, and it is never saved or logged.
-type phoneHostCred struct {
-	base, key string
-	signIn    bool
-	source    media.CredentialSource
-}
-
-func (a *app) phoneHostCred() phoneHostCred {
-	tools, _ := a.pipeline.(media.Tools)
-	t := tools.Translator
-	return phoneHostCred{base: t.BaseURL, key: t.APIKey, signIn: t.Credential != nil, source: t.CredentialSource}
+	api, key := a.plusKey()
+	return &relayhost.Client{Base: api, Key: key}
 }
 
 // phoneHostBucket is the hosted bucket of the start numbered gen, which tells the app what EveryAPI says as it renews its key.
 func (a *app) phoneHostBucket(gen int) *relayhost.Bucket {
-	a.phone.host.cred = a.phoneHostCred()
+	a.phone.host.cred = a.plusCred()
 	return relayhost.NewBucket(a.phoneHostClient(), nil, a.phoneHostTold(gen))
 }
 
@@ -153,7 +111,7 @@ func (a *app) phoneHostTold(gen int) func(relayhost.State) {
 // phoneHostSet chooses 看懂托管 (on), which only Kando Plus turns on, or the bucket of 账号与上传, and saves that. While the relay runs, it moves there as 换一个存储 does (phoneRelayMove), handing the phones over so those away from this network follow; with nowhere to hand them over to, as the bucket of 账号与上传 not set up, Phone Sync just starts again with the relay where it now goes.
 func (a *app) phoneHostSet(on bool) {
 	h := &a.phone.host
-	if on == h.on || (on && !h.plus.Active) || a.phone.films.moving {
+	if on == h.on || (on && !a.plusUsable()) || a.phone.films.moving {
 		return
 	}
 	use := func() {
@@ -187,57 +145,34 @@ func (a *app) phoneHostSet(on bool) {
 	a.phoneRelayRestart()
 }
 
-// phoneHostSubscribe opens EveryAPI's page where Kando Plus is subscribed to. The page checks Plus again as it opens next.
+// phoneHostSubscribe opens EveryAPI's page where Kando Plus is subscribed to, on the dashboard of the API the sign-in is configured for. The page checks Plus again as it opens next.
 func (a *app) phoneHostSubscribe() {
 	if a.cx == nil {
 		return
 	}
-	desktop.OpenURL(a.cx, relayhost.PlansURL, nil)
+	desktop.OpenURL(a.cx, everyapi.PlansURL(a.everyapi.cfg), nil)
 	a.phone.host.shown = false
 }
 
-// phoneHostFollow checks Plus as the 手机同步 page opens with the relay on, or the relay is turned on there, as 看懂托管 shows then, off the UI thread, unless 离线模式 is on. It changes nothing a binding reads; the check's answer does, when it lands.
+// phoneHostFollow checks Plus (plusCheck) as the 手机同步 page opens with the relay on, or the relay is turned on there, as 看懂托管 shows then, off the UI thread, unless 离线模式 is on; the check's answer changes what the page reads when it lands. Each answer of Kando Plus, whoever asked for it, that says Plus is active again after it lapsed has the relay go back to 看懂托管 (phoneHostResume), once for that answer, and then reports a change.
 func (a *app) phoneHostFollow() bool {
+	h := &a.phone.host
 	showing := a.phone.relay && a.prefs.open && a.SettingsSection() == settings.SectionPhone
-	if showing == a.phone.host.shown {
+	if showing != h.shown {
+		h.shown = showing
+		if showing {
+			a.plusCheck()
+		}
+	}
+	if h.plusSeen == a.plus.gen {
 		return false
 	}
-	a.phone.host.shown = showing
-	if showing {
-		a.phoneHostCheck()
+	h.plusSeen = a.plus.gen
+	if !h.lapsed || !a.plusUsable() {
+		return false
 	}
-	return false
-}
-
-// phoneHostCheck asks EveryAPI whether the account has Plus. Plus active again after it lapsed has the relay go back to 看懂托管.
-func (a *app) phoneHostCheck() {
-	h := &a.phone.host
-	if h.checking || a.privacy.offline {
-		return
-	}
-	h.checking = true
-	client, update := a.phoneHostClient(), a.update
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), phoneHostCheckFor)
-		defer cancel()
-		plus, err := client.Plus(ctx)
-		update(func() {
-			h := &a.phone.host
-			h.checking = false
-			if err != nil {
-				if !errors.Is(err, relayhost.ErrNoKey) {
-					log.Printf("phonesync: Kando Plus: %v", err)
-				}
-				h.plusKnown = false
-				h.plus = relayhost.Plus{}
-				return
-			}
-			h.plus, h.plusKnown = plus, true
-			if plus.Active && h.lapsed {
-				a.phoneHostResume()
-			}
-		})
-	}()
+	a.phoneHostResume()
+	return true
 }
 
 // phoneHostResume has the relay go back to 看懂托管 once Plus is active again after it lapsed. With the relay running in the bucket of 账号与上传, which still takes writes, it moves there as the switch does (phoneRelayMove), so the phones away from this network follow; a move that fails leaves it where it is, and the next check tries again. With the relay nowhere, as with no bucket of 账号与上传 set up, Phone Sync just starts again there (phoneRelayFollow). While another move hands the phones over, it waits for the next check rather than cutting that move short.
@@ -263,8 +198,10 @@ func (a *app) phoneHostStatus(m locales.Messages, r *settings.PhoneRelay) {
 	h := a.phone.host
 	// A key EveryAPI gave with writes is Plus too, or its grace, before the page checked.
 	r.Hosted, r.HostedLapsed = h.on, h.on && h.lapsed
-	r.Plus = h.plus.Active || (h.on && !h.lapsed && h.stateKnown && h.state.Err == nil && h.state.Writes)
-	r.HostedQuota, r.HostedUsed = h.plus.Relay.QuotaBytes, h.plus.Relay.UsedBytes
+	r.Plus = a.plusUsable() || (h.on && !h.lapsed && h.stateKnown && h.state.Err == nil && h.state.Writes)
+	if a.plusFresh() {
+		r.HostedQuota, r.HostedUsed = a.plus.plus.Relay.QuotaBytes, a.plus.plus.Relay.UsedBytes
+	}
 	if h.stateKnown && h.state.Quota > 0 {
 		r.HostedQuota, r.HostedUsed = h.state.Quota, h.state.Used
 	}

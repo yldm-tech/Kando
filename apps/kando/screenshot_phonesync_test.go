@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"kando/apps/kando/cloud"
+	"kando/apps/kando/everyapi"
 	"kando/apps/kando/phonesync"
 	"kando/apps/kando/relayhost"
 	"kando/apps/kando/settings"
@@ -118,10 +119,11 @@ func TestScreenshotsPhoneSync(t *testing.T) {
 
 // shotHostChecked has the 手机同步 page show 看懂托管 as EveryAPI answered the page's check: with Kando Plus and 50 GB of hosted storage, 1.2 GB of it used, or without Plus. The page does not check again, so the scene asks nothing of the network.
 func shotHostChecked(a *app, plus bool) {
-	a.phone.host.plusKnown, a.phone.host.shown = true, true
-	a.phone.host.plus = relayhost.Plus{}
+	a.phone.host.shown = true
+	a.plus.known, a.plus.err, a.plus.with = true, nil, a.plusCred()
+	a.plus.plus = everyapi.Plus{}
 	if plus {
-		a.phone.host.plus = relayhost.Plus{Active: true, PlanName: "Kando Plus", Relay: relayhost.Usage{QuotaBytes: 50 << 30, UsedBytes: 1200 << 20}}
+		a.plus.plus = everyapi.Plus{Active: true, PlanName: "Kando Plus", Relay: everyapi.Usage{QuotaBytes: 50 << 30, UsedBytes: 1200 << 20}}
 	}
 }
 

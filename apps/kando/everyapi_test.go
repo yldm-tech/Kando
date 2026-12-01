@@ -456,9 +456,19 @@ func TestEveryAPIOfflineSendsNothing(t *testing.T) {
 	f := newFakeEveryAPI(t)
 	vault := &memoryVault{items: map[string]string{}}
 	browseTo(t)
-	a, tt, _ := everyapiTestApp(t, f, vault, "")
+	a, tt, updates := everyapiTestApp(t, f, vault, "")
 	everyapiSignedInWith(a, f.signIn())
-	a.everyapi.summaryLoading = false
+	// Signing in asks for Kando Plus and for what the account has; both land before the count is taken, so neither is counted as sent offline.
+	plusSettle(t, a, updates)
+	timeout := time.After(10 * time.Second)
+	for a.everyapi.summaryLoading {
+		select {
+		case fn := <-updates:
+			onEngine(a, fn)
+		case <-timeout:
+			t.Fatal("what the account has was not answered")
+		}
+	}
 	a.privacySetOffline(true)
 	sent := f.requests.Load()
 	a.everyapiRefresh()
