@@ -724,12 +724,12 @@ func (a *app) everyapiAfterQuota() {
 	}
 }
 
-// everyapiOutOfCredit reports whether job failed to translate, or was left untranslated, because the AI service said the account is out of credit.
+// everyapiOutOfCredit reports whether job failed to translate, or was left untranslated, because the AI service said the account is out of credit. A refusal because the plan's allowance is spent (media.QuotaPlan) is not, failed or untranslated alike, as the wallet it asks about again is not what ran out (jobfailure.OutOfCredit).
 func everyapiOutOfCredit(job core.Job) bool {
 	if failed := jobfailure.Of(job); failed != nil {
 		return jobfailure.OutOfCredit(failed)
 	}
-	return job.TranslationErr != "" && job.TranslationSource == "" && media.ClassifyTranslate(job.TranslationErr) == media.TranslateQuota
+	return job.TranslationErr != "" && job.TranslationSource == "" && media.ClassifyTranslate(job.TranslationErr) == media.TranslateQuota && media.EveryAPIQuotaReason(job.TranslationErr) != media.QuotaPlan
 }
 
 // everyapiTopUp opens EveryAPI's top-up page in the browser; when no app opened it, the page says where it is.

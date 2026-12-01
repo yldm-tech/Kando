@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -582,18 +583,38 @@ func TestEveryAPIPlanExhaustedTellsPhonesNothing(t *testing.T) {
 	for _, said := range []string{string(told), hint} {
 		for _, lang := range locales.Interface {
 			lm := locales.In(lang)
-			for _, words := range []string{lm.EveryAPIPlanExhausted(), lm.EveryAPIViewPlus(), lm.EveryAPITopUp()} {
+			for _, words := range []string{lm.EveryAPIPlanExhausted(), lm.EveryAPIViewPlus(), lm.EveryAPITopUp(), lm.SettingsPhoneRelayHosted(), lm.SettingsPhoneRelayHostedNeedsPlus(), lm.SettingsPhoneRelayHostedSubscribe(), lm.SettingsPhoneRelayHostedUsage("1.2 GB", "50 GB"), lm.SettingsPhoneRelayHostedLapsed(), lm.SettingsPhoneRelayHostedFull(), lm.SettingsPhoneRelayHostedSignIn(), lm.SettingsPhoneRelayHostedUnavailable()} {
 				if strings.Contains(said, words) {
 					t.Errorf("%q says %s's %q", said, lang, words)
 				}
 			}
 		}
 	}
-	// The job's own link is in what the phone is told; why it failed names no price and no link.
+	// The job's own link is in what the phone is told; why it failed names no price, in any of the currencies the catalogs write, and no link.
 	for _, why := range []string{got.Failure.Message, hint} {
-		if strings.Contains(why, "$") || strings.Contains(why, "://") {
+		if everyapiPrice.MatchString(why) || strings.Contains(why, "://") {
 			t.Errorf("%q names a price or a link", why)
 		}
+	}
+}
+
+// everyapiPrice matches a price as the catalogs write one: a currency sign, or a number followed by 元, 円 or 원.
+var everyapiPrice = regexp.MustCompile(`[$¥￥₩€£]|[0-9][0-9.,]*\s*(元|円|원)`)
+
+// TestEveryAPIPlanExhaustedIsNotOutOfCredit checks that a film left untranslated because the plan's allowance is spent is not taken for an empty wallet, as one that failed is not, while one left untranslated because the wallet is empty is.
+func TestEveryAPIPlanExhaustedIsNotOutOfCredit(t *testing.T) {
+	untranslated := func(reason string) core.Job {
+		body := `{"error":{"code":"insufficient_user_quota","quota_reason":"` + reason + `"}}`
+		return core.Job{ID: "job-" + reason, Stage: core.StageComplete, TranslationErr: "translation API returned 403 Forbidden: " + body}
+	}
+	if everyapiOutOfCredit(untranslated(media.QuotaPlan)) {
+		t.Error("an untranslated film of a spent plan is out of credit")
+	}
+	if !everyapiOutOfCredit(untranslated(media.QuotaBalance)) {
+		t.Error("an untranslated film of an empty wallet is not out of credit")
+	}
+	if everyapiOutOfCredit(everyapiRefusedJob(media.QuotaPlan)) {
+		t.Error("a failed job of a spent plan is out of credit")
 	}
 }
 
