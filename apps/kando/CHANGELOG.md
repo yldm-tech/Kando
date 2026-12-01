@@ -2,6 +2,12 @@
 
 What changed in each version of Kando, newest first. The app shows the section of a new version when it offers the update.
 
+## 1.1.2 - 2026-12-01
+
+### Fixes
+
+- Keep an indexed film's poster out of the system's caches (#604)
+
 ## 1.1.1 - 2026-12-01
 
 ### Fixes
