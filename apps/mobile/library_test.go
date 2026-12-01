@@ -196,10 +196,10 @@ func TestAFilmWithNoPosterShowsAMark(t *testing.T) {
 			t.Errorf("%s does not show for the film with no poster", mark)
 		}
 	}
-	p.app.WaitUntil(wait, func() bool { return len(p.app.QueryMounted("id:films-continue-mark-"+id+"-f1")) == 0 })
-	if len(p.app.QueryMounted("id:films-poster-mark-"+id+"-f1")) != 0 {
-		t.Error("the film with a poster shows the mark in its row")
-	}
+	// The card and the row each show the poster once it is read, which need not be on the same frame, so the test waits for both rather than checking the row once the card has it; a mark that stays fails the wait.
+	p.app.WaitUntil(wait, func() bool {
+		return len(p.app.QueryMounted("id:films-continue-mark-"+id+"-f1")) == 0 && len(p.app.QueryMounted("id:films-poster-mark-"+id+"-f1")) == 0
+	})
 }
 
 // A search finds the lines of the films on the phone, saying the line it found; pressed, the film plays from it. A search that finds nothing says so.
