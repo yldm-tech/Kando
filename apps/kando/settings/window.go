@@ -130,7 +130,7 @@ type App interface {
 	SetPhoneReadOnly(id string, on bool)
 	// SetPhoneRelay turns the storage relay on or off, saves that, and has a running Phone Sync take it up at once.
 	SetPhoneRelay(on bool)
-	// SetPhoneRelayHosted has the relay go through 看懂托管 (on), which only Kando Plus turns on, or through the storage of 账号与上传, saves that, and has a running Phone Sync take it up at once. SubscribePhoneRelay opens EveryAPI's page where Kando Plus is subscribed to.
+	// SetPhoneRelayHosted has the relay go through 看懂托管 (on), which only Kando Plus turns on, or through the storage of 账号与上传, saves that, and has a running Phone Sync take it up at once. SubscribePhoneRelay opens the 会员 page, where Kando Plus is bought.
 	SetPhoneRelayHosted(on bool)
 	SubscribePhoneRelay()
 	// SetPhoneRelaySubtitlesOnly has the films go to the storage as their lines alone (on), or with their videos; SetPhoneRelayClean sets how many days after a film was watched to its end its video is deleted from the storage, 0 for never. Both are saved and taken up by a running relay at once. CleanPhoneVideos deletes the videos of films from the storage now, off the UI thread. MovePhoneStorage moves the relay and the films to the storage of kind set up in 账号与上传, which becomes the one in use, handing the paired phones over to it.
@@ -220,6 +220,12 @@ type App interface {
 	EveryAPICancelSignIn()
 	EveryAPISignOut()
 	EveryAPITopUp()
+	// PlusAccount is what the 会员 page says of the EveryAPI account and its Kando Plus, and the AI page's line about Kando Plus. PlusPurchase opens EveryAPI's page where the plan offered is bought, PlusManage its page where Kando Plus is managed, each in the browser, after which Kando asks again now and then while the page shows; PlusRetry asks again now; PlusOpenLink opens one of the offer's pages of the law.
+	PlusAccount() PlusAccount
+	PlusPurchase()
+	PlusManage()
+	PlusRetry()
+	PlusOpenLink(link PlusLink)
 	// LLMBatchSize is how many lines a translation request carries, LLMRetries how many times a failed one is sent again; SetLLMRequests changes both, kept to media's ranges, and saves them.
 	LLMBatchSize() int
 	LLMRetries() int
@@ -502,6 +508,8 @@ func (s screen) page(cx *core.Scope, id string, account, plugins, marks, styles,
 		return speech{s}
 	case SectionAI:
 		return ai{s}
+	case SectionPlus:
+		return plus{s}
 	case SectionTranslate:
 		return translate{s: s, styles: styles, sources: sources}
 	case SectionLook:

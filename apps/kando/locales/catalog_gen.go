@@ -1551,6 +1551,22 @@ var Parameters = map[string][]string{
 	"MediaSourceCopying":                       {"name", "source"},
 	"MediaSourceCopied":                        {"name"},
 	"MediaSourceCopyFailed":                    {"name", "source", "reason"},
+	"PlusStale":                                {"when"},
+	"PlusRenews":                               {"date"},
+	"PlusExpires":                              {"date"},
+	"PlusGrace":                                {"until", "deleted"},
+	"PlusGraceNoDelete":                        {"until"},
+	"PlusPurchasePrice":                        {"price", "period"},
+	"PlusOpenFailed":                           {"url"},
+	"PlusAllowanceUsed":                        {"used", "total"},
+	"PlusAllowanceUsedRollover":                {"used", "total", "rollover"},
+	"PlusAllowanceExhausted":                   {"date"},
+	"PlusRelayUsed":                            {"used", "total"},
+	"PlusPerPeriod":                            {"amount", "period"},
+	"PlusPriceTaxIncluded":                     {"price"},
+	"PlusSoldBy":                               {"seller"},
+	"PlusRenewal":                              {"period"},
+	"PlusAISummaryLeft":                        {"amount"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -2378,6 +2394,22 @@ type Translation struct {
 	MediaSourceCopying                       func(name string, source string) string
 	MediaSourceCopied                        func(name string) string
 	MediaSourceCopyFailed                    func(name string, source string, reason string) string
+	PlusStale                                func(hc string, when time.Time) string
+	PlusRenews                               func(hc string, date time.Time) string
+	PlusExpires                              func(hc string, date time.Time) string
+	PlusGrace                                func(hc string, until time.Time, deleted time.Time) string
+	PlusGraceNoDelete                        func(hc string, until time.Time) string
+	PlusPurchasePrice                        func(price string, period string) string
+	PlusOpenFailed                           func(url string) string
+	PlusAllowanceUsed                        func(used string, total string) string
+	PlusAllowanceUsedRollover                func(used string, total string, rollover string) string
+	PlusAllowanceExhausted                   func(hc string, date time.Time) string
+	PlusRelayUsed                            func(used string, total string) string
+	PlusPerPeriod                            func(amount string, period string) string
+	PlusPriceTaxIncluded                     func(price string) string
+	PlusSoldBy                               func(seller string) string
+	PlusRenewal                              func(period string) string
+	PlusAISummaryLeft                        func(amount string) string
 }
 
 var supplied = map[string]Translation{}
@@ -4384,6 +4416,48 @@ const (
 	textMediaSourceCopyToLibrary
 	textMediaSourceChangedRedo
 	textMediaSourceNoHTTP
+	textSettingsSectionPlus
+	textSettingsKeywordsPlus
+	textPlusName
+	textPlusMenu
+	textPlusSectionAccount
+	textPlusOffline
+	textPlusOpenPrivacy
+	textPlusUsingKey
+	textPlusUsingCLI
+	textPlusUsingEnv
+	textPlusKeyNoAllowance
+	textPlusUsageNote
+	textPlusAIService
+	textPlusOtherService
+	textPlusOpenAI
+	textPlusChecking
+	textPlusCheckFailed
+	textPlusRetry
+	textPlusFree
+	textPlusActive
+	textPlusEnded
+	textPlusPurchase
+	textPlusPurchaseAgain
+	textPlusManage
+	textPlusAllowance
+	textPlusAllowanceUnlimited
+	textPlusAllowanceExhaustedUndated
+	textPlusRelay
+	textPlusRelayFull
+	textPlusCompare
+	textPlusCompareAI
+	textPlusCompareRelay
+	textPlusComparePrice
+	textPlusLegal
+	textPlusTerms
+	textPlusTokushoho
+	textPlusRefund
+	textPlusFreeNote
+	textPlusAISummaryUnlimited
+	textPlusAISummaryExhausted
+	textPlusAISummaryFree
+	textPlusAIDetails
 	numTexts
 )
 
@@ -6390,6 +6464,48 @@ var keyOfText = [numTexts]string{
 	"mediaSourceCopyToLibrary",
 	"mediaSourceChangedRedo",
 	"mediaSourceNoHTTP",
+	"settingsSectionPlus",
+	"settingsKeywordsPlus",
+	"plusName",
+	"plusMenu",
+	"plusSectionAccount",
+	"plusOffline",
+	"plusOpenPrivacy",
+	"plusUsingKey",
+	"plusUsingCLI",
+	"plusUsingEnv",
+	"plusKeyNoAllowance",
+	"plusUsageNote",
+	"plusAIService",
+	"plusOtherService",
+	"plusOpenAI",
+	"plusChecking",
+	"plusCheckFailed",
+	"plusRetry",
+	"plusFree",
+	"plusActive",
+	"plusEnded",
+	"plusPurchase",
+	"plusPurchaseAgain",
+	"plusManage",
+	"plusAllowance",
+	"plusAllowanceUnlimited",
+	"plusAllowanceExhaustedUndated",
+	"plusRelay",
+	"plusRelayFull",
+	"plusCompare",
+	"plusCompareAI",
+	"plusCompareRelay",
+	"plusComparePrice",
+	"plusLegal",
+	"plusTerms",
+	"plusTokushoho",
+	"plusRefund",
+	"plusFreeNote",
+	"plusAISummaryUnlimited",
+	"plusAISummaryExhausted",
+	"plusAISummaryFree",
+	"plusAIDetails",
 }
 
 // textsEn are the messages without arguments in en.
@@ -8393,7 +8509,49 @@ var textsEn = i18n.NewTexts(""+
 	"Got It"+
 	"Copy into Library"+
 	"Make Subtitles Again"+
-	"This ffmpeg can't read network addresses, which a film played from a media source needs. Use the one Kando downloads, in Settings › General.",
+	"This ffmpeg can't read network addresses, which a film played from a media source needs. Use the one Kando downloads, in Settings › General."+
+	"Membership"+
+	"Kando Plus plan subscription EveryAPI account balance top up AI allowance hosted storage relay price"+
+	"Kando Plus"+
+	"Membership…"+
+	"EveryAPI Account"+
+	"Offline mode is on, so Kando doesn't connect to EveryAPI."+
+	"Privacy…"+
+	"Using the API Key entered in AI Service"+
+	"Using the sign-in of the everyapi command line"+
+	"Using a key from an environment variable, which Kando can't change"+
+	"This key doesn't use the Kando Plus AI allowance."+
+	"EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."+
+	"AI service"+
+	"Not EveryAPI, so the Kando Plus AI allowance isn't used"+
+	"AI Service…"+
+	"Checking…"+
+	"Couldn't check Kando Plus"+
+	"Retry"+
+	"Not subscribed"+
+	"Active"+
+	"Kando Plus has ended. AI is paid from your wallet, and Phone Sync uses your own storage or the local network."+
+	"Get Kando Plus…"+
+	"Get Kando Plus Again…"+
+	"Manage…"+
+	"AI allowance this period"+
+	"No AI limit this period"+
+	"This period's allowance is used up. Until it resets, AI is paid from your wallet."+
+	"Hosted phone storage"+
+	"Full, so phones get subtitles only until there is room"+
+	"What Kando Plus Adds"+
+	"AI allowance"+
+	"Hosted phone storage"+
+	"Price"+
+	"Seller and terms"+
+	"Terms"+
+	"Commercial Disclosure"+
+	"Refunds"+
+	"Everything else in Kando is free. You can also use your own API key or a model on this computer."+
+	"Active · No AI limit this period"+
+	"Active · This period's allowance is used up"+
+	"Not subscribed"+
+	"Details…",
 	[]uint16{
 		5,
 		19,
@@ -10395,6 +10553,48 @@ var textsEn = i18n.NewTexts(""+
 		17,
 		20,
 		142,
+		10,
+		100,
+		10,
+		13,
+		16,
+		57,
+		10,
+		39,
+		46,
+		66,
+		49,
+		84,
+		10,
+		55,
+		13,
+		11,
+		25,
+		5,
+		14,
+		6,
+		109,
+		17,
+		23,
+		9,
+		24,
+		23,
+		81,
+		20,
+		54,
+		20,
+		12,
+		20,
+		5,
+		16,
+		5,
+		21,
+		7,
+		96,
+		33,
+		44,
+		14,
+		10,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -12398,7 +12598,49 @@ var textsJa = i18n.NewTexts(""+
 	"了解"+
 	"ライブラリにコピー"+
 	"字幕を作り直す"+
-	"この ffmpeg はネットワークアドレスを読み込めません。メディアソースから再生する作品にはそれが必要です。「設定 › 一般」で Kando がダウンロードする ffmpeg を使ってください。",
+	"この ffmpeg はネットワークアドレスを読み込めません。メディアソースから再生する作品にはそれが必要です。「設定 › 一般」で Kando がダウンロードする ffmpeg を使ってください。"+
+	"メンバーシップ"+
+	"Kando Plus プラン 登録 EveryAPI アカウント 残高 チャージ AI 利用枠 ホスト ストレージ 中継 価格"+
+	"Kando Plus"+
+	"メンバーシップ…"+
+	"EveryAPI アカウント"+
+	"オフラインモードがオンのため、Kando は EveryAPI に接続しません。"+
+	"プライバシー…"+
+	"「AI サービス」で入力した API Key を使用中"+
+	"everyapi コマンドラインのサインインを使用中"+
+	"環境変数のキーを使用中（Kando からは変更できません）"+
+	"このキーは Kando Plus の AI 利用枠を使いません。"+
+	"EveryAPI は Kando Plus の AI 利用枠とホストストレージの使用量を記録します。"+
+	"AI サービス"+
+	"EveryAPI ではないため、Kando Plus の AI 利用枠は使われません"+
+	"AI サービス…"+
+	"確認中…"+
+	"Kando Plus を確認できませんでした"+
+	"再試行"+
+	"未登録"+
+	"有効"+
+	"Kando Plus は終了しました。AI はウォレットから支払われ、スマホ同期は自分のストレージかローカルネットワークを使います。"+
+	"Kando Plus に登録…"+
+	"Kando Plus に再登録…"+
+	"管理…"+
+	"今期の AI 利用枠"+
+	"今期の AI は無制限"+
+	"今期の利用枠を使い切りました。リセットされるまで、AI はウォレットから支払われます。"+
+	"スマホ用ホストストレージ"+
+	"いっぱいのため、空きができるまでスマホには字幕のみ届きます"+
+	"Kando Plus で追加されるもの"+
+	"AI 利用枠"+
+	"スマホ用ホストストレージ"+
+	"価格"+
+	"販売者と規約"+
+	"利用規約"+
+	"特定商取引法に基づく表記"+
+	"返金ポリシー"+
+	"Kando のその他の機能はすべて無料です。自分の API キーやこのコンピュータのモデルも使えます。"+
+	"有効 · 今期は無制限"+
+	"有効 · 今期の利用枠を使い切りました"+
+	"未登録"+
+	"詳細…",
 	[]uint16{
 		5,
 		30,
@@ -14400,6 +14642,48 @@ var textsJa = i18n.NewTexts(""+
 		27,
 		21,
 		244,
+		21,
+		125,
+		10,
+		24,
+		24,
+		88,
+		21,
+		57,
+		60,
+		75,
+		64,
+		100,
+		15,
+		78,
+		18,
+		12,
+		44,
+		9,
+		9,
+		6,
+		170,
+		23,
+		26,
+		9,
+		22,
+		25,
+		123,
+		36,
+		87,
+		35,
+		12,
+		36,
+		6,
+		18,
+		12,
+		36,
+		18,
+		131,
+		28,
+		52,
+		9,
+		9,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -16403,7 +16687,49 @@ var textsKo = i18n.NewTexts(""+
 	"확인"+
 	"라이브러리로 복사"+
 	"자막 다시 만들기"+
-	"이 ffmpeg는 네트워크 주소를 읽을 수 없는데, 미디어 소스에서 재생하는 영상에는 그것이 필요합니다. 설정 › 일반에서 Kando가 내려받는 ffmpeg를 사용하세요.",
+	"이 ffmpeg는 네트워크 주소를 읽을 수 없는데, 미디어 소스에서 재생하는 영상에는 그것이 필요합니다. 설정 › 일반에서 Kando가 내려받는 ffmpeg를 사용하세요."+
+	"멤버십"+
+	"Kando Plus 요금제 가입 EveryAPI 계정 잔액 충전 AI 사용량 호스팅 저장 공간 중계 가격"+
+	"Kando Plus"+
+	"멤버십…"+
+	"EveryAPI 계정"+
+	"오프라인 모드가 켜져 있어 Kando가 EveryAPI에 연결하지 않습니다."+
+	"개인정보 보호…"+
+	"‘AI 서비스’에 입력한 API Key 사용 중"+
+	"everyapi 명령줄의 로그인 사용 중"+
+	"환경 변수의 키 사용 중(Kando에서 변경할 수 없음)"+
+	"이 키는 Kando Plus AI 사용량을 쓰지 않습니다."+
+	"EveryAPI는 Kando Plus AI 사용량과 호스팅 저장 공간 사용량을 기록합니다."+
+	"AI 서비스"+
+	"EveryAPI가 아니므로 Kando Plus AI 사용량을 쓰지 않습니다"+
+	"AI 서비스…"+
+	"확인 중…"+
+	"Kando Plus를 확인하지 못했습니다"+
+	"다시 시도"+
+	"가입하지 않음"+
+	"사용 중"+
+	"Kando Plus가 종료되었습니다. AI는 지갑에서 결제되고, 휴대폰 동기화는 자신의 저장 공간이나 로컬 네트워크를 사용합니다."+
+	"Kando Plus 가입…"+
+	"Kando Plus 다시 가입…"+
+	"관리…"+
+	"이번 기간 AI 사용량"+
+	"이번 기간 AI 무제한"+
+	"이번 기간 사용량을 모두 썼습니다. 초기화될 때까지 AI는 지갑에서 결제됩니다."+
+	"호스팅 휴대폰 저장 공간"+
+	"가득 차서 공간이 생길 때까지 휴대폰에는 자막만 전송됩니다"+
+	"Kando Plus에서 추가되는 것"+
+	"AI 사용량"+
+	"호스팅 휴대폰 저장 공간"+
+	"가격"+
+	"판매자 및 약관"+
+	"이용약관"+
+	"특정상거래법에 따른 표시"+
+	"환불 정책"+
+	"Kando의 나머지 기능은 모두 무료입니다. 자신의 API 키나 이 컴퓨터의 모델도 사용할 수 있습니다."+
+	"사용 중 · 이번 기간 무제한"+
+	"사용 중 · 이번 기간 사용량 소진"+
+	"가입하지 않음"+
+	"자세히…",
 	[]uint16{
 		5,
 		28,
@@ -18405,6 +18731,48 @@ var textsKo = i18n.NewTexts(""+
 		25,
 		23,
 		207,
+		9,
+		108,
+		10,
+		12,
+		15,
+		84,
+		22,
+		50,
+		42,
+		65,
+		58,
+		92,
+		12,
+		71,
+		15,
+		13,
+		42,
+		13,
+		19,
+		10,
+		162,
+		20,
+		27,
+		9,
+		26,
+		26,
+		106,
+		33,
+		82,
+		33,
+		12,
+		33,
+		6,
+		20,
+		12,
+		35,
+		13,
+		128,
+		37,
+		44,
+		19,
+		12,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -20408,7 +20776,49 @@ var textsZhHans = i18n.NewTexts(""+
 	"知道了"+
 	"复制到资料库"+
 	"重新做字幕"+
-	"这个 ffmpeg 不能读网络地址，而从媒体来源播放的影片需要它。请在设置 › 通用里改用看懂下载的 ffmpeg。",
+	"这个 ffmpeg 不能读网络地址，而从媒体来源播放的影片需要它。请在设置 › 通用里改用看懂下载的 ffmpeg。"+
+	"会员"+
+	"Kando Plus 套餐 开通 EveryAPI 账号 余额 充值 AI 额度 托管 存储 中继 价格"+
+	"Kando Plus"+
+	"会员…"+
+	"EveryAPI 账号"+
+	"离线模式已开启，看懂不连接 EveryAPI。"+
+	"隐私…"+
+	"使用在「AI 服务」里填写的 API Key"+
+	"使用 everyapi 命令行的登录"+
+	"使用环境变量里的 key，看懂无法更改"+
+	"这把 key 不消耗 Kando Plus 的 AI 额度。"+
+	"EveryAPI 会记录你使用了多少 Kando Plus 的 AI 额度和托管存储。"+
+	"AI 服务"+
+	"不是 EveryAPI，所以不消耗 Kando Plus 的 AI 额度"+
+	"AI 服务…"+
+	"正在查询…"+
+	"无法查询 Kando Plus"+
+	"重试"+
+	"未开通"+
+	"有效"+
+	"Kando Plus 已结束。AI 从钱包扣费，手机同步改用你自己的存储或局域网。"+
+	"开通 Kando Plus…"+
+	"重新开通 Kando Plus…"+
+	"管理…"+
+	"本期 AI 额度"+
+	"本期 AI 不限额度"+
+	"本期额度已用完，重置之前从钱包扣费。"+
+	"托管手机存储"+
+	"已满，在腾出空间前手机只收到字幕"+
+	"Kando Plus 增加的内容"+
+	"AI 额度"+
+	"托管手机存储"+
+	"价格"+
+	"销售方与条款"+
+	"条款"+
+	"特定商业交易法标示"+
+	"退款政策"+
+	"看懂的其余功能全部免费；也可以自带 API Key 或用本机模型。"+
+	"有效 · 本期不限额度"+
+	"有效 · 本期额度已用完"+
+	"未开通"+
+	"详情…",
 	[]uint16{
 		6,
 		15,
@@ -22410,6 +22820,48 @@ var textsZhHans = i18n.NewTexts(""+
 		18,
 		15,
 		140,
+		6,
+		92,
+		10,
+		9,
+		15,
+		51,
+		9,
+		44,
+		34,
+		49,
+		48,
+		79,
+		9,
+		58,
+		12,
+		15,
+		23,
+		6,
+		9,
+		6,
+		95,
+		20,
+		26,
+		9,
+		16,
+		22,
+		54,
+		18,
+		48,
+		26,
+		9,
+		18,
+		6,
+		18,
+		6,
+		27,
+		12,
+		81,
+		28,
+		31,
+		9,
+		9,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -24413,7 +24865,49 @@ var textsZhHant = i18n.NewTexts(""+
 	"知道了"+
 	"複製到資料庫"+
 	"重新做字幕"+
-	"這個 ffmpeg 不能讀網路位址，而從媒體來源播放的影片需要它。請在設定 › 一般裡改用看懂下載的 ffmpeg。",
+	"這個 ffmpeg 不能讀網路位址，而從媒體來源播放的影片需要它。請在設定 › 一般裡改用看懂下載的 ffmpeg。"+
+	"會員"+
+	"Kando Plus 方案 開通 EveryAPI 帳號 餘額 儲值 AI 額度 託管 儲存 中繼 價格"+
+	"Kando Plus"+
+	"會員…"+
+	"EveryAPI 帳號"+
+	"離線模式已開啟，看懂不連線 EveryAPI。"+
+	"隱私…"+
+	"使用在「AI 服務」裡填寫的 API Key"+
+	"使用 everyapi 命令列的登入"+
+	"使用環境變數裡的 key，看懂無法更改"+
+	"這把 key 不消耗 Kando Plus 的 AI 額度。"+
+	"EveryAPI 會記錄你使用了多少 Kando Plus 的 AI 額度和託管儲存。"+
+	"AI 服務"+
+	"不是 EveryAPI，所以不消耗 Kando Plus 的 AI 額度"+
+	"AI 服務…"+
+	"正在查詢…"+
+	"無法查詢 Kando Plus"+
+	"重試"+
+	"未開通"+
+	"有效"+
+	"Kando Plus 已結束。AI 從錢包扣費，手機同步改用你自己的儲存或區域網路。"+
+	"開通 Kando Plus…"+
+	"重新開通 Kando Plus…"+
+	"管理…"+
+	"本期 AI 額度"+
+	"本期 AI 不限額度"+
+	"本期額度已用完，重置之前從錢包扣費。"+
+	"託管手機儲存"+
+	"已滿，在騰出空間前手機只收到字幕"+
+	"Kando Plus 增加的內容"+
+	"AI 額度"+
+	"託管手機儲存"+
+	"價格"+
+	"銷售方與條款"+
+	"條款"+
+	"特定商業交易法標示"+
+	"退款政策"+
+	"看懂的其餘功能全部免費；也可以自備 API Key 或用本機模型。"+
+	"有效 · 本期不限額度"+
+	"有效 · 本期額度已用完"+
+	"未開通"+
+	"詳情…",
 	[]uint16{
 		6,
 		15,
@@ -26415,6 +26909,48 @@ var textsZhHant = i18n.NewTexts(""+
 		18,
 		15,
 		140,
+		6,
+		92,
+		10,
+		9,
+		15,
+		51,
+		9,
+		44,
+		34,
+		49,
+		48,
+		79,
+		9,
+		58,
+		12,
+		15,
+		23,
+		6,
+		9,
+		6,
+		98,
+		20,
+		26,
+		9,
+		16,
+		22,
+		54,
+		18,
+		48,
+		26,
+		9,
+		18,
+		6,
+		18,
+		6,
+		27,
+		12,
+		81,
+		28,
+		31,
+		9,
+		9,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -28933,6 +29469,54 @@ func Supply(lang string, t Translation) {
 	}
 	if t.MediaSourceCopyFailed != nil {
 		s.MediaSourceCopyFailed = t.MediaSourceCopyFailed
+	}
+	if t.PlusStale != nil {
+		s.PlusStale = t.PlusStale
+	}
+	if t.PlusRenews != nil {
+		s.PlusRenews = t.PlusRenews
+	}
+	if t.PlusExpires != nil {
+		s.PlusExpires = t.PlusExpires
+	}
+	if t.PlusGrace != nil {
+		s.PlusGrace = t.PlusGrace
+	}
+	if t.PlusGraceNoDelete != nil {
+		s.PlusGraceNoDelete = t.PlusGraceNoDelete
+	}
+	if t.PlusPurchasePrice != nil {
+		s.PlusPurchasePrice = t.PlusPurchasePrice
+	}
+	if t.PlusOpenFailed != nil {
+		s.PlusOpenFailed = t.PlusOpenFailed
+	}
+	if t.PlusAllowanceUsed != nil {
+		s.PlusAllowanceUsed = t.PlusAllowanceUsed
+	}
+	if t.PlusAllowanceUsedRollover != nil {
+		s.PlusAllowanceUsedRollover = t.PlusAllowanceUsedRollover
+	}
+	if t.PlusAllowanceExhausted != nil {
+		s.PlusAllowanceExhausted = t.PlusAllowanceExhausted
+	}
+	if t.PlusRelayUsed != nil {
+		s.PlusRelayUsed = t.PlusRelayUsed
+	}
+	if t.PlusPerPeriod != nil {
+		s.PlusPerPeriod = t.PlusPerPeriod
+	}
+	if t.PlusPriceTaxIncluded != nil {
+		s.PlusPriceTaxIncluded = t.PlusPriceTaxIncluded
+	}
+	if t.PlusSoldBy != nil {
+		s.PlusSoldBy = t.PlusSoldBy
+	}
+	if t.PlusRenewal != nil {
+		s.PlusRenewal = t.PlusRenewal
+	}
+	if t.PlusAISummaryLeft != nil {
+		s.PlusAISummaryLeft = t.PlusAISummaryLeft
 	}
 	supplied[lang] = s
 	Catalog.Add(lang)
@@ -78190,6 +78774,1023 @@ func MediaSourceNoHTTP(cx *core.Scope) string { return For(cx).MediaSourceNoHTTP
 
 // MediaSourceNoHTTP is the package's MediaSourceNoHTTP in the language of msgs.
 func (msgs Messages) MediaSourceNoHTTP() string { return msgs.text(textMediaSourceNoHTTP) }
+
+// SettingsSectionPlus says "Membership"
+// in the language the app shows under cx.
+//
+// Title of the Membership settings section, in the settings sidebar and over its page: the EveryAPI account and its Kando Plus plan.
+func SettingsSectionPlus(cx *core.Scope) string { return For(cx).SettingsSectionPlus() }
+
+// SettingsSectionPlus is the package's SettingsSectionPlus in the language of msgs.
+func (msgs Messages) SettingsSectionPlus() string { return msgs.text(textSettingsSectionPlus) }
+
+// SettingsKeywordsPlus says "Kando Plus plan subscription EveryAPI account balance top up AI allowance hosted storage relay price"
+// in the language the app shows under cx.
+//
+// Search keywords of the Membership settings section, separated by spaces, besides its title. Not shown.
+func SettingsKeywordsPlus(cx *core.Scope) string { return For(cx).SettingsKeywordsPlus() }
+
+// SettingsKeywordsPlus is the package's SettingsKeywordsPlus in the language of msgs.
+func (msgs Messages) SettingsKeywordsPlus() string { return msgs.text(textSettingsKeywordsPlus) }
+
+// PlusName says "Kando Plus"
+// in the language the app shows under cx.
+//
+// Name of Kando's paid plan, sold through EveryAPI; a heading and row title in Settings › Membership and a row title on the AI Service page. Keep it as a name.
+func PlusName(cx *core.Scope) string { return For(cx).PlusName() }
+
+// PlusName is the package's PlusName in the language of msgs.
+func (msgs Messages) PlusName() string { return msgs.text(textPlusName) }
+
+// PlusMenu says "Membership…"
+// in the language the app shows under cx.
+//
+// App menu item that opens Settings › Membership, where the EveryAPI account and Kando Plus are shown.
+func PlusMenu(cx *core.Scope) string { return For(cx).PlusMenu() }
+
+// PlusMenu is the package's PlusMenu in the language of msgs.
+func (msgs Messages) PlusMenu() string { return msgs.text(textPlusMenu) }
+
+// PlusSectionAccount says "EveryAPI Account"
+// in the language the app shows under cx.
+//
+// Label above the first card of Settings › Membership: the EveryAPI account the membership belongs to.
+func PlusSectionAccount(cx *core.Scope) string { return For(cx).PlusSectionAccount() }
+
+// PlusSectionAccount is the package's PlusSectionAccount in the language of msgs.
+func (msgs Messages) PlusSectionAccount() string { return msgs.text(textPlusSectionAccount) }
+
+// PlusOffline says "Offline mode is on, so Kando doesn't connect to EveryAPI."
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership while offline mode is on: nothing is asked of EveryAPI and nothing it said before is shown.
+func PlusOffline(cx *core.Scope) string { return For(cx).PlusOffline() }
+
+// PlusOffline is the package's PlusOffline in the language of msgs.
+func (msgs Messages) PlusOffline() string { return msgs.text(textPlusOffline) }
+
+// PlusOpenPrivacy says "Privacy…"
+// in the language the app shows under cx.
+//
+// Button of the account row in Settings › Membership while offline mode is on: opens the Privacy settings page, where offline mode is turned off.
+func PlusOpenPrivacy(cx *core.Scope) string { return For(cx).PlusOpenPrivacy() }
+
+// PlusOpenPrivacy is the package's PlusOpenPrivacy in the language of msgs.
+func (msgs Messages) PlusOpenPrivacy() string { return msgs.text(textPlusOpenPrivacy) }
+
+// PlusUsingKey says "Using the API Key entered in AI Service"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI with an API Key typed on the AI Service page rather than its own sign-in. AI Service is a settings page.
+func PlusUsingKey(cx *core.Scope) string { return For(cx).PlusUsingKey() }
+
+// PlusUsingKey is the package's PlusUsingKey in the language of msgs.
+func (msgs Messages) PlusUsingKey() string { return msgs.text(textPlusUsingKey) }
+
+// PlusUsingCLI says "Using the sign-in of the everyapi command line"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when Kando reaches EveryAPI through the everyapi command-line program's sign-in.
+func PlusUsingCLI(cx *core.Scope) string { return For(cx).PlusUsingCLI() }
+
+// PlusUsingCLI is the package's PlusUsingCLI in the language of msgs.
+func (msgs Messages) PlusUsingCLI() string { return msgs.text(textPlusUsingCLI) }
+
+// PlusUsingEnv says "Using a key from an environment variable, which Kando can't change"
+// in the language the app shows under cx.
+//
+// Subtitle of the account row in Settings › Membership when the EveryAPI key comes from the KANDO_LLM_API_KEY or EVERYAPI_API_KEY environment variable.
+func PlusUsingEnv(cx *core.Scope) string { return For(cx).PlusUsingEnv() }
+
+// PlusUsingEnv is the package's PlusUsingEnv in the language of msgs.
+func (msgs Messages) PlusUsingEnv() string { return msgs.text(textPlusUsingEnv) }
+
+// PlusKeyNoAllowance says "This key doesn't use the Kando Plus AI allowance."
+// in the language the app shows under cx.
+//
+// Footnote under the account card in Settings › Membership when Kando uses an API Key or the everyapi command line rather than its own sign-in: requests with that key are paid from the wallet, not the plan's allowance.
+func PlusKeyNoAllowance(cx *core.Scope) string { return For(cx).PlusKeyNoAllowance() }
+
+// PlusKeyNoAllowance is the package's PlusKeyNoAllowance in the language of msgs.
+func (msgs Messages) PlusKeyNoAllowance() string { return msgs.text(textPlusKeyNoAllowance) }
+
+// PlusUsageNote says "EveryAPI records how much of the Kando Plus AI allowance and hosted storage you use."
+// in the language the app shows under cx.
+//
+// Footnote under the account card in Settings › Membership: what usage EveryAPI keeps on its servers for the plan.
+func PlusUsageNote(cx *core.Scope) string { return For(cx).PlusUsageNote() }
+
+// PlusUsageNote is the package's PlusUsageNote in the language of msgs.
+func (msgs Messages) PlusUsageNote() string { return msgs.text(textPlusUsageNote) }
+
+// PlusAIService says "AI service"
+// in the language the app shows under cx.
+//
+// Row title in Settings › Membership while the AI service in use is not EveryAPI.
+func PlusAIService(cx *core.Scope) string { return For(cx).PlusAIService() }
+
+// PlusAIService is the package's PlusAIService in the language of msgs.
+func (msgs Messages) PlusAIService() string { return msgs.text(textPlusAIService) }
+
+// PlusOtherService says "Not EveryAPI, so the Kando Plus AI allowance isn't used"
+// in the language the app shows under cx.
+//
+// Subtitle of the AI service row in Settings › Membership: the AI service in use is another one, and the plan's allowance only applies to EveryAPI.
+func PlusOtherService(cx *core.Scope) string { return For(cx).PlusOtherService() }
+
+// PlusOtherService is the package's PlusOtherService in the language of msgs.
+func (msgs Messages) PlusOtherService() string { return msgs.text(textPlusOtherService) }
+
+// PlusOpenAI says "AI Service…"
+// in the language the app shows under cx.
+//
+// Button of the AI service row in Settings › Membership: opens the AI Service settings page.
+func PlusOpenAI(cx *core.Scope) string { return For(cx).PlusOpenAI() }
+
+// PlusOpenAI is the package's PlusOpenAI in the language of msgs.
+func (msgs Messages) PlusOpenAI() string { return msgs.text(textPlusOpenAI) }
+
+// PlusChecking says "Checking…"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership while Kando asks EveryAPI about the plan for the first time.
+func PlusChecking(cx *core.Scope) string { return For(cx).PlusChecking() }
+
+// PlusChecking is the package's PlusChecking in the language of msgs.
+func (msgs Messages) PlusChecking() string { return msgs.text(textPlusChecking) }
+
+// PlusCheckFailed says "Couldn't check Kando Plus"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership when asking EveryAPI about the plan failed and nothing is known; a Retry button follows.
+func PlusCheckFailed(cx *core.Scope) string { return For(cx).PlusCheckFailed() }
+
+// PlusCheckFailed is the package's PlusCheckFailed in the language of msgs.
+func (msgs Messages) PlusCheckFailed() string { return msgs.text(textPlusCheckFailed) }
+
+// PlusStale says "Last updated {when}. Checking again didn't work."
+// in the language the app shows under cx.
+//
+// Footnote under the Kando Plus card when the last ask failed and the card shows an older answer, from the time when.
+func PlusStale(cx *core.Scope, when time.Time) string { return For(cx).PlusStale(when) }
+
+// PlusStale is the package's PlusStale in the language of msgs.
+func (msgs Messages) PlusStale(when time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusStale(when))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusStale; f != nil {
+			return f(msgs.hc, when)
+		}
+		switch lang {
+		case "", "en":
+			return "Last updated " + msgs.arg(i18n.FormatDate(msgs.dated("en"), when, i18n.DateOptions{Date: i18n.ShortStyle, Time: i18n.ShortStyle})) + ". Checking again didn't work."
+		case "ja":
+			return "最終更新 " + i18n.FormatDate(msgs.dated("ja"), when, i18n.DateOptions{Date: i18n.ShortStyle, Time: i18n.ShortStyle}) + "。再確認できませんでした。"
+		case "ko":
+			return "마지막 업데이트 " + i18n.FormatDate(msgs.dated("ko"), when, i18n.DateOptions{Date: i18n.ShortStyle, Time: i18n.ShortStyle}) + ". 다시 확인하지 못했습니다."
+		case "zh-Hans":
+			return "上次更新于 " + i18n.FormatDate(msgs.dated("zh-Hans"), when, i18n.DateOptions{Date: i18n.ShortStyle, Time: i18n.ShortStyle}) + "。重新查询未成功。"
+		case "zh-Hant":
+			return "上次更新於 " + i18n.FormatDate(msgs.dated("zh-Hant"), when, i18n.DateOptions{Date: i18n.ShortStyle, Time: i18n.ShortStyle}) + "。重新查詢未成功。"
+		}
+	}
+}
+
+// PlusRetry says "Retry"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership after asking EveryAPI failed: asks again.
+func PlusRetry(cx *core.Scope) string { return For(cx).PlusRetry() }
+
+// PlusRetry is the package's PlusRetry in the language of msgs.
+func (msgs Messages) PlusRetry() string { return msgs.text(textPlusRetry) }
+
+// PlusFree says "Not subscribed"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership: the account has no Kando Plus.
+func PlusFree(cx *core.Scope) string { return For(cx).PlusFree() }
+
+// PlusFree is the package's PlusFree in the language of msgs.
+func (msgs Messages) PlusFree() string { return msgs.text(textPlusFree) }
+
+// PlusActive says "Active"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership: the account has Kando Plus and EveryAPI gave no date.
+func PlusActive(cx *core.Scope) string { return For(cx).PlusActive() }
+
+// PlusActive is the package's PlusActive in the language of msgs.
+func (msgs Messages) PlusActive() string { return msgs.text(textPlusActive) }
+
+// PlusRenews says "Active · Renews on {date, date, medium}"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership: the plan renews by itself on that day.
+func PlusRenews(cx *core.Scope, date time.Time) string { return For(cx).PlusRenews(date) }
+
+// PlusRenews is the package's PlusRenews in the language of msgs.
+func (msgs Messages) PlusRenews(date time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusRenews(date))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusRenews; f != nil {
+			return f(msgs.hc, date)
+		}
+		switch lang {
+		case "", "en":
+			return "Active · Renews on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle}))
+		case "ja":
+			return "有効 · " + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " に更新"
+		case "ko":
+			return "사용 중 · " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 갱신"
+		case "zh-Hans":
+			return "有效 · 续订于 " + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle})
+		case "zh-Hant":
+			return "有效 · 續訂於 " + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle})
+		}
+	}
+}
+
+// PlusExpires says "Active · Ends on {date, date, medium} and won't renew"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership: auto-renewal is off, and the plan ends on that day.
+func PlusExpires(cx *core.Scope, date time.Time) string { return For(cx).PlusExpires(date) }
+
+// PlusExpires is the package's PlusExpires in the language of msgs.
+func (msgs Messages) PlusExpires(date time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusExpires(date))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusExpires; f != nil {
+			return f(msgs.hc, date)
+		}
+		switch lang {
+		case "", "en":
+			return "Active · Ends on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle})) + " and won't renew"
+		case "ja":
+			return "有効 · " + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " に終了（更新しません）"
+		case "ko":
+			return "사용 중 · " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 종료되며 갱신하지 않음"
+		case "zh-Hans":
+			return "有效 · 到期于 " + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "，不再续订"
+		case "zh-Hant":
+			return "有效 · 到期於 " + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "，不再續訂"
+		}
+	}
+}
+
+// PlusGrace says "Kando Plus has ended. Hosted storage is read-only until {until, date, medium} and is deleted on {deleted, date, medium}."
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended: what the hosted storage keeps can be read and deleted until the first day, and EveryAPI deletes it on the second.
+func PlusGrace(cx *core.Scope, until time.Time, deleted time.Time) string {
+	return For(cx).PlusGrace(until, deleted)
+}
+
+// PlusGrace is the package's PlusGrace in the language of msgs.
+func (msgs Messages) PlusGrace(until time.Time, deleted time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusGrace(until, deleted))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusGrace; f != nil {
+			return f(msgs.hc, until, deleted)
+		}
+		switch lang {
+		case "", "en":
+			return "Kando Plus has ended. Hosted storage is read-only until " + msgs.arg(i18n.FormatDate(msgs.dated("en"), until, i18n.DateOptions{Date: i18n.MediumStyle})) + " and is deleted on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), deleted, i18n.DateOptions{Date: i18n.MediumStyle})) + "."
+		case "ja":
+			return "Kando Plus は終了しました。ホストストレージは " + i18n.FormatDate(msgs.dated("ja"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + " まで読み取り専用で、" + i18n.FormatDate(msgs.dated("ja"), deleted, i18n.DateOptions{Date: i18n.MediumStyle}) + " に削除されます。"
+		case "ko":
+			return "Kando Plus가 종료되었습니다. 호스팅 저장 공간은 " + i18n.FormatDate(msgs.dated("ko"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + "까지 읽기 전용이며 " + i18n.FormatDate(msgs.dated("ko"), deleted, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 삭제됩니다."
+		case "zh-Hans":
+			return "Kando Plus 已结束。托管存储在 " + i18n.FormatDate(msgs.dated("zh-Hans"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + " 前只读，" + i18n.FormatDate(msgs.dated("zh-Hans"), deleted, i18n.DateOptions{Date: i18n.MediumStyle}) + " 删除。"
+		case "zh-Hant":
+			return "Kando Plus 已結束。託管儲存在 " + i18n.FormatDate(msgs.dated("zh-Hant"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + " 前唯讀，" + i18n.FormatDate(msgs.dated("zh-Hant"), deleted, i18n.DateOptions{Date: i18n.MediumStyle}) + " 刪除。"
+		}
+	}
+}
+
+// PlusGraceNoDelete says "Kando Plus has ended. Hosted storage is read-only until {until, date, medium}."
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership during the grace period after the plan ended, when EveryAPI gave no deletion date.
+func PlusGraceNoDelete(cx *core.Scope, until time.Time) string {
+	return For(cx).PlusGraceNoDelete(until)
+}
+
+// PlusGraceNoDelete is the package's PlusGraceNoDelete in the language of msgs.
+func (msgs Messages) PlusGraceNoDelete(until time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusGraceNoDelete(until))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusGraceNoDelete; f != nil {
+			return f(msgs.hc, until)
+		}
+		switch lang {
+		case "", "en":
+			return "Kando Plus has ended. Hosted storage is read-only until " + msgs.arg(i18n.FormatDate(msgs.dated("en"), until, i18n.DateOptions{Date: i18n.MediumStyle})) + "."
+		case "ja":
+			return "Kando Plus は終了しました。ホストストレージは " + i18n.FormatDate(msgs.dated("ja"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + " まで読み取り専用です。"
+		case "ko":
+			return "Kando Plus가 종료되었습니다. 호스팅 저장 공간은 " + i18n.FormatDate(msgs.dated("ko"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + "까지 읽기 전용입니다."
+		case "zh-Hans":
+			return "Kando Plus 已结束。托管存储在 " + i18n.FormatDate(msgs.dated("zh-Hans"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + " 前只读。"
+		case "zh-Hant":
+			return "Kando Plus 已結束。託管儲存在 " + i18n.FormatDate(msgs.dated("zh-Hant"), until, i18n.DateOptions{Date: i18n.MediumStyle}) + " 前唯讀。"
+		}
+	}
+}
+
+// PlusEnded says "Kando Plus has ended. AI is paid from your wallet, and Phone Sync uses your own storage or the local network."
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row in Settings › Membership once the plan and its grace period ended: what Kando falls back to.
+func PlusEnded(cx *core.Scope) string { return For(cx).PlusEnded() }
+
+// PlusEnded is the package's PlusEnded in the language of msgs.
+func (msgs Messages) PlusEnded() string { return msgs.text(textPlusEnded) }
+
+// PlusPurchase says "Get Kando Plus…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership when EveryAPI gave no price: opens EveryAPI's page where the plan is bought, in the browser.
+func PlusPurchase(cx *core.Scope) string { return For(cx).PlusPurchase() }
+
+// PlusPurchase is the package's PlusPurchase in the language of msgs.
+func (msgs Messages) PlusPurchase() string { return msgs.text(textPlusPurchase) }
+
+// PlusPurchasePrice says "{period, select, year {Get Kando Plus ({price}/year)…} other {Get Kando Plus ({price}/month)…}}"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership: opens EveryAPI's page where the plan is bought, in the browser. price is the price EveryAPI shows, period how often it renews.
+func PlusPurchasePrice(cx *core.Scope, price string, period string) string {
+	return For(cx).PlusPurchasePrice(price, period)
+}
+
+// PlusPurchasePrice is the package's PlusPurchasePrice in the language of msgs.
+func (msgs Messages) PlusPurchasePrice(price string, period string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusPurchasePrice(price, period))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusPurchasePrice; f != nil {
+			return f(price, period)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("Get Kando Plus (")
+				b.WriteString(msgs.arg(price))
+				b.WriteString("/year)…")
+			default:
+				b.WriteString("Get Kando Plus (")
+				b.WriteString(msgs.arg(price))
+				b.WriteString("/month)…")
+			}
+			return b.String()
+		case "ja":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("Kando Plus に登録（")
+				b.WriteString(price)
+				b.WriteString("/年）…")
+			default:
+				b.WriteString("Kando Plus に登録（")
+				b.WriteString(price)
+				b.WriteString("/月）…")
+			}
+			return b.String()
+		case "ko":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("Kando Plus 가입(")
+				b.WriteString(price)
+				b.WriteString("/년)…")
+			default:
+				b.WriteString("Kando Plus 가입(")
+				b.WriteString(price)
+				b.WriteString("/월)…")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("开通 Kando Plus（")
+				b.WriteString(price)
+				b.WriteString("/年）…")
+			default:
+				b.WriteString("开通 Kando Plus（")
+				b.WriteString(price)
+				b.WriteString("/月）…")
+			}
+			return b.String()
+		case "zh-Hant":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("開通 Kando Plus（")
+				b.WriteString(price)
+				b.WriteString("/年）…")
+			default:
+				b.WriteString("開通 Kando Plus（")
+				b.WriteString(price)
+				b.WriteString("/月）…")
+			}
+			return b.String()
+		}
+	}
+}
+
+// PlusPurchaseAgain says "Get Kando Plus Again…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership after the plan ended: opens EveryAPI's page where it is bought again, in the browser.
+func PlusPurchaseAgain(cx *core.Scope) string { return For(cx).PlusPurchaseAgain() }
+
+// PlusPurchaseAgain is the package's PlusPurchaseAgain in the language of msgs.
+func (msgs Messages) PlusPurchaseAgain() string { return msgs.text(textPlusPurchaseAgain) }
+
+// PlusManage says "Manage…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row in Settings › Membership while the plan is active: opens EveryAPI's page where it is managed or canceled, in the browser.
+func PlusManage(cx *core.Scope) string { return For(cx).PlusManage() }
+
+// PlusManage is the package's PlusManage in the language of msgs.
+func (msgs Messages) PlusManage() string { return msgs.text(textPlusManage) }
+
+// PlusOpenFailed says "The browser didn't open. Go to {url}."
+// in the language the app shows under cx.
+//
+// Library message bar when a button of Settings › Membership could not open EveryAPI's page in the browser: its address.
+func PlusOpenFailed(cx *core.Scope, url string) string { return For(cx).PlusOpenFailed(url) }
+
+// PlusOpenFailed is the package's PlusOpenFailed in the language of msgs.
+func (msgs Messages) PlusOpenFailed(url string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusOpenFailed(url))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusOpenFailed; f != nil {
+			return f(url)
+		}
+		switch lang {
+		case "", "en":
+			return "The browser didn't open. Go to " + msgs.arg(url) + "."
+		case "ja":
+			return "ブラウザが開きませんでした。" + url + " を開いてください。"
+		case "ko":
+			return "브라우저가 열리지 않았습니다. " + url + "(으)로 이동하세요."
+		case "zh-Hans":
+			return "浏览器没有打开。请前往 " + url + "。"
+		case "zh-Hant":
+			return "瀏覽器沒有開啟。請前往 " + url + "。"
+		}
+	}
+}
+
+// PlusAllowance says "AI allowance this period"
+// in the language the app shows under cx.
+//
+// Row title in the Kando Plus card: how much of the plan's AI allowance for the current billing period is used.
+func PlusAllowance(cx *core.Scope) string { return For(cx).PlusAllowance() }
+
+// PlusAllowance is the package's PlusAllowance in the language of msgs.
+func (msgs Messages) PlusAllowance() string { return msgs.text(textPlusAllowance) }
+
+// PlusAllowanceUsed says "{used} of {total} used"
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row: amounts in US dollars.
+func PlusAllowanceUsed(cx *core.Scope, used string, total string) string {
+	return For(cx).PlusAllowanceUsed(used, total)
+}
+
+// PlusAllowanceUsed is the package's PlusAllowanceUsed in the language of msgs.
+func (msgs Messages) PlusAllowanceUsed(used string, total string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAllowanceUsed(used, total))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusAllowanceUsed; f != nil {
+			return f(used, total)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(used) + " of " + msgs.arg(total) + " used"
+		case "ja":
+			return total + " 中 " + used + " 使用"
+		case "ko":
+			return total + " 중 " + used + " 사용"
+		case "zh-Hans":
+			return "已用 " + used + "，共 " + total
+		case "zh-Hant":
+			return "已用 " + used + "，共 " + total
+		}
+	}
+}
+
+// PlusAllowanceUsedRollover says "{used} of {total} used; {rollover} of it rolled over from last period"
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row when part of the total carried over from the previous period: amounts in US dollars.
+func PlusAllowanceUsedRollover(cx *core.Scope, used string, total string, rollover string) string {
+	return For(cx).PlusAllowanceUsedRollover(used, total, rollover)
+}
+
+// PlusAllowanceUsedRollover is the package's PlusAllowanceUsedRollover in the language of msgs.
+func (msgs Messages) PlusAllowanceUsedRollover(used string, total string, rollover string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAllowanceUsedRollover(used, total, rollover))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusAllowanceUsedRollover; f != nil {
+			return f(used, total, rollover)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(used) + " of " + msgs.arg(total) + " used; " + msgs.arg(rollover) + " of it rolled over from last period"
+		case "ja":
+			return total + " 中 " + used + " 使用（うち " + rollover + " は前期から繰り越し）"
+		case "ko":
+			return total + " 중 " + used + " 사용(" + rollover + "은 지난 기간에서 이월)"
+		case "zh-Hans":
+			return "已用 " + used + "，共 " + total + "，其中 " + rollover + " 由上期结转"
+		case "zh-Hant":
+			return "已用 " + used + "，共 " + total + "，其中 " + rollover + " 由上期結轉"
+		}
+	}
+}
+
+// PlusAllowanceUnlimited says "No AI limit this period"
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row when the plan has no limit.
+func PlusAllowanceUnlimited(cx *core.Scope) string { return For(cx).PlusAllowanceUnlimited() }
+
+// PlusAllowanceUnlimited is the package's PlusAllowanceUnlimited in the language of msgs.
+func (msgs Messages) PlusAllowanceUnlimited() string { return msgs.text(textPlusAllowanceUnlimited) }
+
+// PlusAllowanceExhausted says "This period's allowance is used up. Until it resets on {date, date, medium}, AI is paid from your wallet."
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row when the allowance is used up: requests are paid from the EveryAPI wallet until the next period.
+func PlusAllowanceExhausted(cx *core.Scope, date time.Time) string {
+	return For(cx).PlusAllowanceExhausted(date)
+}
+
+// PlusAllowanceExhausted is the package's PlusAllowanceExhausted in the language of msgs.
+func (msgs Messages) PlusAllowanceExhausted(date time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAllowanceExhausted(date))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusAllowanceExhausted; f != nil {
+			return f(msgs.hc, date)
+		}
+		switch lang {
+		case "", "en":
+			return "This period's allowance is used up. Until it resets on " + msgs.arg(i18n.FormatDate(msgs.dated("en"), date, i18n.DateOptions{Date: i18n.MediumStyle})) + ", AI is paid from your wallet."
+		case "ja":
+			return "今期の利用枠を使い切りました。" + i18n.FormatDate(msgs.dated("ja"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " にリセットされるまで、AI はウォレットから支払われます。"
+		case "ko":
+			return "이번 기간 사용량을 모두 썼습니다. " + i18n.FormatDate(msgs.dated("ko"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + "에 초기화될 때까지 AI는 지갑에서 결제됩니다."
+		case "zh-Hans":
+			return "本期额度已用完，" + i18n.FormatDate(msgs.dated("zh-Hans"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置，在此之前从钱包扣费。"
+		case "zh-Hant":
+			return "本期額度已用完，" + i18n.FormatDate(msgs.dated("zh-Hant"), date, i18n.DateOptions{Date: i18n.MediumStyle}) + " 重置，在此之前從錢包扣費。"
+		}
+	}
+}
+
+// PlusAllowanceExhaustedUndated says "This period's allowance is used up. Until it resets, AI is paid from your wallet."
+// in the language the app shows under cx.
+//
+// Subtitle of the AI allowance row when the allowance is used up and EveryAPI gave no reset date.
+func PlusAllowanceExhaustedUndated(cx *core.Scope) string {
+	return For(cx).PlusAllowanceExhaustedUndated()
+}
+
+// PlusAllowanceExhaustedUndated is the package's PlusAllowanceExhaustedUndated in the language of msgs.
+func (msgs Messages) PlusAllowanceExhaustedUndated() string {
+	return msgs.text(textPlusAllowanceExhaustedUndated)
+}
+
+// PlusRelay says "Hosted phone storage"
+// in the language the app shows under cx.
+//
+// Row title in the Kando Plus card: the storage Kando Plus hosts for Phone Sync's relay.
+func PlusRelay(cx *core.Scope) string { return For(cx).PlusRelay() }
+
+// PlusRelay is the package's PlusRelay in the language of msgs.
+func (msgs Messages) PlusRelay() string { return msgs.text(textPlusRelay) }
+
+// PlusRelayUsed says "{used} of {total} used"
+// in the language the app shows under cx.
+//
+// Subtitle of the hosted phone storage row: sizes such as 1.2 GB.
+func PlusRelayUsed(cx *core.Scope, used string, total string) string {
+	return For(cx).PlusRelayUsed(used, total)
+}
+
+// PlusRelayUsed is the package's PlusRelayUsed in the language of msgs.
+func (msgs Messages) PlusRelayUsed(used string, total string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusRelayUsed(used, total))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusRelayUsed; f != nil {
+			return f(used, total)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(used) + " of " + msgs.arg(total) + " used"
+		case "ja":
+			return total + " 中 " + used + " 使用"
+		case "ko":
+			return total + " 중 " + used + " 사용"
+		case "zh-Hans":
+			return "已用 " + used + "，共 " + total
+		case "zh-Hant":
+			return "已用 " + used + "，共 " + total
+		}
+	}
+}
+
+// PlusRelayFull says "Full, so phones get subtitles only until there is room"
+// in the language the app shows under cx.
+//
+// Subtitle of the hosted phone storage row when it is full: videos are no longer uploaded.
+func PlusRelayFull(cx *core.Scope) string { return For(cx).PlusRelayFull() }
+
+// PlusRelayFull is the package's PlusRelayFull in the language of msgs.
+func (msgs Messages) PlusRelayFull() string { return msgs.text(textPlusRelayFull) }
+
+// PlusCompare says "What Kando Plus Adds"
+// in the language the app shows under cx.
+//
+// Label above the card in Settings › Membership that lists what the plan offered adds and what it costs, shown while the account has no Kando Plus.
+func PlusCompare(cx *core.Scope) string { return For(cx).PlusCompare() }
+
+// PlusCompare is the package's PlusCompare in the language of msgs.
+func (msgs Messages) PlusCompare() string { return msgs.text(textPlusCompare) }
+
+// PlusCompareAI says "AI allowance"
+// in the language the app shows under cx.
+//
+// Row title in the What Kando Plus Adds card: the AI usage included each period.
+func PlusCompareAI(cx *core.Scope) string { return For(cx).PlusCompareAI() }
+
+// PlusCompareAI is the package's PlusCompareAI in the language of msgs.
+func (msgs Messages) PlusCompareAI() string { return msgs.text(textPlusCompareAI) }
+
+// PlusCompareRelay says "Hosted phone storage"
+// in the language the app shows under cx.
+//
+// Row title in the What Kando Plus Adds card: the storage hosted for Phone Sync.
+func PlusCompareRelay(cx *core.Scope) string { return For(cx).PlusCompareRelay() }
+
+// PlusCompareRelay is the package's PlusCompareRelay in the language of msgs.
+func (msgs Messages) PlusCompareRelay() string { return msgs.text(textPlusCompareRelay) }
+
+// PlusComparePrice says "Price"
+// in the language the app shows under cx.
+//
+// Row title in the What Kando Plus Adds card: what the plan costs.
+func PlusComparePrice(cx *core.Scope) string { return For(cx).PlusComparePrice() }
+
+// PlusComparePrice is the package's PlusComparePrice in the language of msgs.
+func (msgs Messages) PlusComparePrice() string { return msgs.text(textPlusComparePrice) }
+
+// PlusPerPeriod says "{period, select, year {{amount} a year} other {{amount} a month}}"
+// in the language the app shows under cx.
+//
+// A value of the What Kando Plus Adds card: an amount per billing period, as a price or the AI allowance.
+func PlusPerPeriod(cx *core.Scope, amount string, period string) string {
+	return For(cx).PlusPerPeriod(amount, period)
+}
+
+// PlusPerPeriod is the package's PlusPerPeriod in the language of msgs.
+func (msgs Messages) PlusPerPeriod(amount string, period string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusPerPeriod(amount, period))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusPerPeriod; f != nil {
+			return f(amount, period)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString(msgs.arg(amount))
+				b.WriteString(" a year")
+			default:
+				b.WriteString(msgs.arg(amount))
+				b.WriteString(" a month")
+			}
+			return b.String()
+		case "ja":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("年 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("月 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		case "ko":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("연 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("월 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("每年 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("每月 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		case "zh-Hant":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("每年 ")
+				b.WriteString(amount)
+			default:
+				b.WriteString("每月 ")
+				b.WriteString(amount)
+			}
+			return b.String()
+		}
+	}
+}
+
+// PlusPriceTaxIncluded says "{price}, tax included"
+// in the language the app shows under cx.
+//
+// The price value of the What Kando Plus Adds card when the price EveryAPI gives includes tax.
+func PlusPriceTaxIncluded(cx *core.Scope, price string) string {
+	return For(cx).PlusPriceTaxIncluded(price)
+}
+
+// PlusPriceTaxIncluded is the package's PlusPriceTaxIncluded in the language of msgs.
+func (msgs Messages) PlusPriceTaxIncluded(price string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusPriceTaxIncluded(price))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusPriceTaxIncluded; f != nil {
+			return f(price)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(price) + ", tax included"
+		case "ja":
+			return price + "（税込）"
+		case "ko":
+			return price + "(세금 포함)"
+		case "zh-Hans":
+			return price + "，含税"
+		case "zh-Hant":
+			return price + "，含稅"
+		}
+	}
+}
+
+// PlusLegal says "Seller and terms"
+// in the language the app shows under cx.
+//
+// Row title in the What Kando Plus Adds card: who sells the plan and how it renews, with links to the terms, the commercial disclosure and the refund policy.
+func PlusLegal(cx *core.Scope) string { return For(cx).PlusLegal() }
+
+// PlusLegal is the package's PlusLegal in the language of msgs.
+func (msgs Messages) PlusLegal() string { return msgs.text(textPlusLegal) }
+
+// PlusSoldBy says "Sold by {seller}"
+// in the language the app shows under cx.
+//
+// Part of the subtitle of the Seller and terms row: the legal seller of the plan.
+func PlusSoldBy(cx *core.Scope, seller string) string { return For(cx).PlusSoldBy(seller) }
+
+// PlusSoldBy is the package's PlusSoldBy in the language of msgs.
+func (msgs Messages) PlusSoldBy(seller string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusSoldBy(seller))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusSoldBy; f != nil {
+			return f(seller)
+		}
+		switch lang {
+		case "", "en":
+			return "Sold by " + msgs.arg(seller)
+		case "ja":
+			return "販売者：" + seller
+		case "ko":
+			return "판매자: " + seller
+		case "zh-Hans":
+			return "销售方：" + seller
+		case "zh-Hant":
+			return "銷售方：" + seller
+		}
+	}
+}
+
+// PlusRenewal says "{period, select, year {Renews every year until canceled} other {Renews every month until canceled}}"
+// in the language the app shows under cx.
+//
+// Part of the subtitle of the Seller and terms row: how often the plan renews.
+func PlusRenewal(cx *core.Scope, period string) string { return For(cx).PlusRenewal(period) }
+
+// PlusRenewal is the package's PlusRenewal in the language of msgs.
+func (msgs Messages) PlusRenewal(period string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusRenewal(period))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusRenewal; f != nil {
+			return f(period)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("Renews every year until canceled")
+			default:
+				b.WriteString("Renews every month until canceled")
+			}
+			return b.String()
+		case "ja":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("解約するまで毎年自動更新")
+			default:
+				b.WriteString("解約するまで毎月自動更新")
+			}
+			return b.String()
+		case "ko":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("해지할 때까지 매년 자동 갱신")
+			default:
+				b.WriteString("해지할 때까지 매월 자동 갱신")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("每年自动续订，直到取消")
+			default:
+				b.WriteString("每月自动续订，直到取消")
+			}
+			return b.String()
+		case "zh-Hant":
+			var b strings.Builder
+			switch period {
+			case "year":
+				b.WriteString("每年自動續訂，直到取消")
+			default:
+				b.WriteString("每月自動續訂，直到取消")
+			}
+			return b.String()
+		}
+	}
+}
+
+// PlusTerms says "Terms"
+// in the language the app shows under cx.
+//
+// Link button of the Seller and terms row: opens the plan's terms in the browser.
+func PlusTerms(cx *core.Scope) string { return For(cx).PlusTerms() }
+
+// PlusTerms is the package's PlusTerms in the language of msgs.
+func (msgs Messages) PlusTerms() string { return msgs.text(textPlusTerms) }
+
+// PlusTokushoho says "Commercial Disclosure"
+// in the language the app shows under cx.
+//
+// Link button of the Seller and terms row: opens the disclosure Japan's Act on Specified Commercial Transactions requires, in the browser.
+func PlusTokushoho(cx *core.Scope) string { return For(cx).PlusTokushoho() }
+
+// PlusTokushoho is the package's PlusTokushoho in the language of msgs.
+func (msgs Messages) PlusTokushoho() string { return msgs.text(textPlusTokushoho) }
+
+// PlusRefund says "Refunds"
+// in the language the app shows under cx.
+//
+// Link button of the Seller and terms row: opens the refund policy in the browser.
+func PlusRefund(cx *core.Scope) string { return For(cx).PlusRefund() }
+
+// PlusRefund is the package's PlusRefund in the language of msgs.
+func (msgs Messages) PlusRefund() string { return msgs.text(textPlusRefund) }
+
+// PlusFreeNote says "Everything else in Kando is free. You can also use your own API key or a model on this computer."
+// in the language the app shows under cx.
+//
+// Footnote under the What Kando Plus Adds card: the plan is optional.
+func PlusFreeNote(cx *core.Scope) string { return For(cx).PlusFreeNote() }
+
+// PlusFreeNote is the package's PlusFreeNote in the language of msgs.
+func (msgs Messages) PlusFreeNote() string { return msgs.text(textPlusFreeNote) }
+
+// PlusAISummaryLeft says "Active · {amount} left this period"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row on the AI Service page: what is left of this period's AI allowance, in US dollars.
+func PlusAISummaryLeft(cx *core.Scope, amount string) string {
+	return For(cx).PlusAISummaryLeft(amount)
+}
+
+// PlusAISummaryLeft is the package's PlusAISummaryLeft in the language of msgs.
+func (msgs Messages) PlusAISummaryLeft(amount string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlusAISummaryLeft(amount))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].PlusAISummaryLeft; f != nil {
+			return f(amount)
+		}
+		switch lang {
+		case "", "en":
+			return "Active · " + msgs.arg(amount) + " left this period"
+		case "ja":
+			return "有効 · 今期の残り " + amount
+		case "ko":
+			return "사용 중 · 이번 기간 " + amount + " 남음"
+		case "zh-Hans":
+			return "有效 · 本期剩 " + amount
+		case "zh-Hant":
+			return "有效 · 本期剩 " + amount
+		}
+	}
+}
+
+// PlusAISummaryUnlimited says "Active · No AI limit this period"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row on the AI Service page when the plan has no limit.
+func PlusAISummaryUnlimited(cx *core.Scope) string { return For(cx).PlusAISummaryUnlimited() }
+
+// PlusAISummaryUnlimited is the package's PlusAISummaryUnlimited in the language of msgs.
+func (msgs Messages) PlusAISummaryUnlimited() string { return msgs.text(textPlusAISummaryUnlimited) }
+
+// PlusAISummaryExhausted says "Active · This period's allowance is used up"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row on the AI Service page when the allowance is used up.
+func PlusAISummaryExhausted(cx *core.Scope) string { return For(cx).PlusAISummaryExhausted() }
+
+// PlusAISummaryExhausted is the package's PlusAISummaryExhausted in the language of msgs.
+func (msgs Messages) PlusAISummaryExhausted() string { return msgs.text(textPlusAISummaryExhausted) }
+
+// PlusAISummaryFree says "Not subscribed"
+// in the language the app shows under cx.
+//
+// Subtitle of the Kando Plus row on the AI Service page: the account has no Kando Plus.
+func PlusAISummaryFree(cx *core.Scope) string { return For(cx).PlusAISummaryFree() }
+
+// PlusAISummaryFree is the package's PlusAISummaryFree in the language of msgs.
+func (msgs Messages) PlusAISummaryFree() string { return msgs.text(textPlusAISummaryFree) }
+
+// PlusAIDetails says "Details…"
+// in the language the app shows under cx.
+//
+// Button of the Kando Plus row on the AI Service page: opens Settings › Membership.
+func PlusAIDetails(cx *core.Scope) string { return For(cx).PlusAIDetails() }
+
+// PlusAIDetails is the package's PlusAIDetails in the language of msgs.
+func (msgs Messages) PlusAIDetails() string { return msgs.text(textPlusAIDetails) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

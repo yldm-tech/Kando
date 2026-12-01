@@ -67,7 +67,14 @@ func aiService(cx *core.Scope, a App) core.Node {
 		return form.Button{Text: locales.SettingsAIGetKey(cx), TestID: "settings-llm-get-key", OnPress: live.Do(a, a.OpenKeyPage)}
 	}}
 	account := core.Show{When: live.Func(a, func() bool { return a.EveryAPIAccount().Shown }), Then: func(cx *core.Scope) core.Node {
-		return core.Group([]core.Node{form.Separator(true), everyAPIAccountRow(cx, a)})
+		return core.Group([]core.Node{form.Separator(true), everyAPIAccountRow(cx, a, a.EveryAPIAccount)})
+	}}
+	// Kando Plus's line shows under the account once EveryAPI said whether the account has it, for the credential the AI service's EveryAPI uses.
+	plus := core.Show{When: live.Func(a, func() bool {
+		x := a.PlusAccount()
+		return a.LLMProvider() == "everyapi" && x.Mode != PlusOffline && x.Asks && x.Known
+	}), Then: func(cx *core.Scope) core.Node {
+		return core.Group([]core.Node{form.Separator(true), plusSummaryRow(cx, a)})
 	}}
 	// The everyapi program's row shows while Kando is not signed in itself and the program has something to say: once it is on this computer, or once the user chose it (EveryAPI.Wanted); until then the account row offers it as the other way to sign in.
 	everyAPI := core.Show{When: live.Func(a, func() bool {
@@ -93,6 +100,7 @@ func aiService(cx *core.Scope, a App) core.Node {
 		form.Separator(true),
 		form.Row{Title: "API Key", NoGroup: true, Trailing: []core.Node{keyField, getKey}},
 		account,
+		plus,
 		everyAPI,
 		form.Separator(true),
 		form.Row{Title: locales.SettingsAIModel(cx), NoGroup: true, SubtitleFunc: modelsFailure(a), Trailing: []core.Node{modelSelect(cx, a)}},
@@ -128,9 +136,9 @@ func keyPlaceholder(cx *core.Scope, a App) func() string {
 	})
 }
 
-// everyAPIAccountRow is Kando's own EveryAPI sign-in: signed out, 登录, with the everyapi command-line program offered as the other way when it is not on this computer; while signing in, what to do in the browser or where to enter the code, with 改用验证码 and 取消; signed in, the account's name and balance, with 充值 and 退出. The line under the title says why a sign-in failed, or that the sign-in ended.
-func everyAPIAccountRow(cx *core.Scope, a App) core.Node {
-	acc := live.Func(a, a.EveryAPIAccount)
+// everyAPIAccountRow is Kando's own EveryAPI sign-in as get gives it, the AI page's or the 会员 page's, with extra after its buttons: signed out, 登录, with the everyapi command-line program offered as the other way when it is not on this computer; while signing in, what to do in the browser or where to enter the code, with 改用验证码 and 取消; signed in, the account's name and balance, with 充值 and 退出. The line under the title says why a sign-in failed, or that the sign-in ended.
+func everyAPIAccountRow(cx *core.Scope, a App, get func() EveryAPIAccount, extra ...core.Node) core.Node {
+	acc := live.Func(a, get)
 	note := func() string {
 		x := acc()
 		switch {
@@ -183,7 +191,7 @@ func everyAPIAccountRow(cx *core.Scope, a App) core.Node {
 	signOut := core.Show{When: signedIn, Then: func(cx *core.Scope) core.Node {
 		return form.Button{Text: locales.EveryAPISignOut(cx), TestID: "settings-everyapi-signout", OnPress: live.Do(a, a.EveryAPISignOut)}
 	}}
-	return form.Row{Title: locales.EveryAPIAccount(cx), SubtitleFunc: note, TestID: "settings-everyapi-account", Trailing: []core.Node{useCLI, signIn, useCode, cancel, topUp, signOut}}
+	return form.Row{Title: locales.EveryAPIAccount(cx), SubtitleFunc: note, TestID: "settings-everyapi-account", Trailing: append([]core.Node{useCLI, signIn, useCode, cancel, topUp, signOut}, extra...)}
 }
 
 // everyAPIProblem says why the last sign-in failed or the sign-in ended, "" when nothing went wrong.

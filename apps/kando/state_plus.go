@@ -11,11 +11,11 @@ import (
 	"kando/packages/media"
 )
 
-// Kando Plus as the app knows it, shared by everything that follows it: the hosted relay of 手机同步 (state_phonesync_relay_host.go) and, later, Settings › 会员. EveryAPI is the only record of it: the app keeps the last answer of GET /api/kando/plus in memory, to show and to enable what needs Plus, never on disk, and EveryAPI enforces everything itself. Offline mode asks nothing.
+// Kando Plus as the app knows it, shared by everything that follows it: the hosted relay of 手机同步 (state_phonesync_relay_host.go) and Settings › 会员, with the line about it on the AI 服务 page (state_plus_page.go). EveryAPI is the only record of it: the app keeps the last answer of GET /api/kando/plus in memory, to show and to enable what needs Plus, never on disk, and EveryAPI enforces everything itself. Offline mode asks nothing.
 //
 // It asks with the key plusKey picks: Kando's own EveryAPI sign-in while Kando holds one, whatever the AI service is, and otherwise the AI service's key while that is EveryAPI, the key entered or the everyapi program's sign-in. Kando's own sign-in is asked with at EveryAPI's API as the sign-in is configured (everyapiUI.cfg, settings.json's everyAPIBaseURL), which issued it; the AI service's key only at EveryAPI's own servers (plusServiceAPI), whose endpoint the AI service uses, so a key typed for translation never goes to another host settings.json names. An answer counts only while that credential is still the one held (plusCred), so signing out, or another key, leaves Plus unknown at once, without asking.
 //
-// When: with Kando's own sign-in, once the window is ready (or once the sign-in is read from the secure store, which applies the AI service) and each time the AI service's settings were applied (llmChanged: a sign-in, a sign-out, another key). Any credential, the entered key or the everyapi program's too, is asked with when an area asks (plusCheck), as the 手机同步 page opening with the relay on; the automatic asks leave those alone, so a launch neither runs the everyapi program nor sends a key typed for translation anywhere it was not sent before.
+// When: with Kando's own sign-in, once the window is ready (or once the sign-in is read from the secure store, which applies the AI service) and each time the AI service's settings were applied (llmChanged: a sign-in, a sign-out, another key). Any credential, the entered key or the everyapi program's too, is asked with when an area asks (plusCheck), as the 手机同步 page opening with the relay on or Settings › 会员 opening; the automatic asks leave those alone, so a launch neither runs the everyapi program nor sends a key typed for translation anywhere it was not sent before.
 
 // plusCheckFor bounds one ask of Kando Plus.
 const plusCheckFor = 30 * time.Second
@@ -42,15 +42,23 @@ type plusState struct {
 	// retryAt is when the app may ask again after EveryAPI answered 429.
 	retryAt time.Time
 	now     func() time.Time
+	// answeredAt is when the last answer that did not fail landed, which the 会员 page shows once a later ask failed.
+	answeredAt time.Time
+	// shown is Settings › 会员 showing at the last afterChange, so it asks as the page opens. awaitUntil is how long, after 开通 or 管理 sent the user to EveryAPI's dashboard, the page asks again every plusPollEvery while it shows, in case the dashboard's way back (kando://plus) does not reach Kando; pollStop stops the next of those asks.
+	shown      bool
+	awaitUntil time.Time
+	pollStop   func() bool
 }
 
 func newPlusState() plusState { return plusState{now: time.Now} }
 
-// plusHooks: Kando's own sign-in is asked about once the window is ready, unless it is still being read from the secure store, whose reading applies the AI service once done; and again each time the AI service's settings were applied.
+// plusHooks: Kando's own sign-in is asked about once the window is ready, unless it is still being read from the secure store, whose reading applies the AI service once done; and again each time the AI service's settings were applied. Settings › 会员 asks with any credential as it opens (plusFollowPage), and so does the link EveryAPI's dashboard comes back to Kando with once Kando Plus was bought or managed (plusOpenLinks).
 func (a *app) plusHooks() areaHooks {
 	return areaHooks{
-		ready:      a.plusAuto,
-		llmChanged: a.plusAuto,
+		ready:       a.plusAuto,
+		llmChanged:  a.plusAuto,
+		afterChange: a.plusFollowPage,
+		openLinks:   a.plusOpenLinks,
 	}
 }
 
@@ -172,6 +180,7 @@ func (a *app) plusLanded(plus everyapi.Plus, err error) {
 	switch {
 	case err == nil:
 		p.plus, p.known, p.err, p.with = plus, true, nil, p.asking
+		p.answeredAt = p.checkedAt
 	case errors.Is(err, relayhost.ErrNoKey), errors.Is(err, everyapi.ErrSignedOut):
 		p.plus, p.known, p.err, p.with = everyapi.Plus{}, false, err, p.asking
 	default:

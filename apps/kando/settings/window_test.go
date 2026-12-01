@@ -63,6 +63,7 @@ type fakeApp struct {
 	modelsErr               string
 	everyAPI                EveryAPI
 	account                 EveryAPIAccount
+	plus                    PlusAccount
 	language                string
 	context                 bool
 	contextLines, batchSize int
@@ -288,6 +289,11 @@ func (f *fakeApp) EveryAPIUseCode()                 { f.call("everyapi code") }
 func (f *fakeApp) EveryAPICancelSignIn()            { f.call("everyapi cancel") }
 func (f *fakeApp) EveryAPISignOut()                 { f.call("everyapi sign out") }
 func (f *fakeApp) EveryAPITopUp()                   { f.call("everyapi top up") }
+func (f *fakeApp) PlusAccount() PlusAccount         { return f.plus }
+func (f *fakeApp) PlusPurchase()                    { f.call("plus purchase") }
+func (f *fakeApp) PlusManage()                      { f.call("plus manage") }
+func (f *fakeApp) PlusRetry()                       { f.call("plus retry") }
+func (f *fakeApp) PlusOpenLink(link PlusLink)       { f.call(fmt.Sprintf("plus link %d", link)) }
 func (f *fakeApp) GetEveryAPI()                     { f.call("get everyapi") }
 func (f *fakeApp) Language() *string                { return &f.language }
 func (f *fakeApp) TranslateContext() *bool          { return &f.context }

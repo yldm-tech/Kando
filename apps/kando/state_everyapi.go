@@ -773,11 +773,17 @@ func (a *app) everyapiTopUpRemedy(job core.Job) (films.Remedy, bool) {
 
 // everyapiAccount is what Settings › AI 服务 says of the sign-in (settings.EveryAPIAccount).
 func (a *app) everyapiAccount() settings.EveryAPIAccount {
-	e := &a.everyapi
 	tools, ok := a.pipeline.(media.Tools)
 	if !ok || tools.Translator.BaseURL != media.EveryAPIBaseURL || tools.Translator.APIKey != "" {
 		return settings.EveryAPIAccount{}
 	}
+	return a.everyapiSignInState()
+}
+
+// everyapiSignInState is Kando's own sign-in as a page shows it whatever the AI service is: the AI page while the service is EveryAPI without a key (everyapiAccount), and Settings › 会员 always.
+func (a *app) everyapiSignInState() settings.EveryAPIAccount {
+	e := &a.everyapi
+	tools, _ := a.pipeline.(media.Tools)
 	acc := settings.EveryAPIAccount{
 		Shown:     true,
 		Loading:   e.signedIn && !e.loaded,
