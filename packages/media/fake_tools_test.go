@@ -39,6 +39,8 @@ type fakeTool struct {
 	// Act is what the fake does as the tool: "" nothing more; "download" downloads a split-format video as yt-dlp does (fakeDownload); "update" answers --version and -U as the standalone yt-dlp does (fakeUpdate); "extract-audio" writes an empty file where its last argument says, as ffmpeg writes the audio track; "subtitles" writes Files in the folder -P names; "transcribe" writes Transcript where -of says, with .json added, as whisper-cli -oj does; "extract-wav" writes a silent 16 kHz WAV as long as -t says where its last argument says, as ffmpeg writes the audio of part of a film; "speech" is a whisper-cli that finds speech (fakeSpeech).
 	Act        string
 	Transcript string
+	// Length, when set, is how long the film "extract-wav" takes its sound from is, in seconds: as ffmpeg does, it writes no more of the sound than there is after -ss, and a WAV with no samples at all from -ss at or past the end.
+	Length float64 `json:",omitempty"`
 	// Speech is where the "speech" fake says the speech is, in seconds into each sound it is given, and Told the languages it tells its sounds as, in turn; with NoVAD it prints nothing of the speech it finds, as a whisper-cli whose VAD failed, and with NoVADAgain only the first time it is asked in a folder at a threshold. With Timing it has -dtw and times each word; with FailTiming it fails to start when asked to time words, as a whisper-cli given a preset that does not fit its model.
 	Speech [][2]float64 `json:",omitempty"`
 	// Quiet, when set, is where it says the speech is when asked at quietThreshold, as a VAD less sure finds more; Says, when set, is what it hears in each file in place of the file's name, and NoVoice what it hears in a file of noVoiceSounds.
@@ -283,6 +285,11 @@ func (f fakeTool) act(args []string) error {
 			}
 			length = time.Duration(secs * float64(time.Second))
 		}
+		if f.Length > 0 {
+			ss, _ := argAfterIn(args, "-ss")
+			at, _ := strconv.ParseFloat(ss, 64)
+			length = max(0, min(length, time.Duration((f.Length-at)*float64(time.Second))))
+		}
 		return writePCM(args[len(args)-1], make([]byte, int(length.Seconds()*16000)*2))
 	case "speech":
 		return f.fakeSpeech(args)
@@ -304,6 +311,13 @@ func (f fakeTool) fakeSpeech(args []string) error {
 	for i := 0; i+1 < len(args); i++ {
 		if args[i] == "-f" {
 			files = append(files, args[i+1])
+		}
+	}
+	// Like whisper-cli, it cannot read a WAV with no samples: it says so and exits with whisperSomeFilesFailed.
+	for _, file := range files {
+		if pcm, err := readPCM(file); err == nil && len(pcm) == 0 {
+			fmt.Fprintf(os.Stderr, "error: failed to read the frames of the audio data (Invalid argument)\nerror: failed to read audio file '%s'\nerror: 1 input file(s) failed\n", file)
+			os.Exit(whisperSomeFilesFailed)
 		}
 	}
 	timed := slices.Contains(args, "-dtw")

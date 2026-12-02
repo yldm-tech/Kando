@@ -453,12 +453,10 @@ func (t Tools) ytdlpDownload(ctx context.Context, source, temp string, named *bo
 	}
 	// A run that could not read the browser's sign-in stopped before it opened the link, so it left nothing in temp nor reported anything to reader, and the run without the sign-in starts as the first did: in the same temp, resuming what earlier downloads of source left there.
 	err := withoutUnreadLogin(ctx, append(args, "--", source), func(args []string) error {
-		_, stderr, err := runFollowing(ctx, false, reader.line, t.YTDLP, args...)
+		// The exit --max-downloads ends a download with is a success once yt-dlp named the video it saved, and is neither logged nor an error; without the video's path it is a failure as any other exit.
+		maxed := func(exit *exec.ExitError) bool { return exit.ExitCode() == ytdlpMaxDownloadsExit && reader.path != "" }
+		_, stderr, err := runFollowingExits(ctx, false, reader.line, maxed, t.YTDLP, args...)
 		if err == nil {
-			return nil
-		}
-		var exit *exec.ExitError
-		if errors.As(err, &exit) && exit.ExitCode() == ytdlpMaxDownloadsExit && reader.path != "" {
 			return nil
 		}
 		return withNoJSRuntime(withClosedBrowserData(err, t.Cookies), stderr, t.Deno)
