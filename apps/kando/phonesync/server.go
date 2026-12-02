@@ -139,7 +139,9 @@ type Config struct {
 	Films *FilmsConfig
 	// Addrs are the addresses to listen on, looked at again every rescanEvery as the computer joins other networks; nil is LANAddrs. Tests give loopback.
 	Addrs func() []netip.Addr
-	// Changed is told, on any goroutine, that what the settings show changed: the code on offer, the devices, or the addresses listened on.
+	// Host gives the computer's name on the local network (LocalHost), which the pairing code and protocol v2's hello tell phones so they find the computer once the router gave it another address; asked at the start and every rescanEvery. nil tells none. Tests give a name of their own.
+	Host func() string
+	// Changed is told, on any goroutine, that what the settings show changed: the code on offer, the devices, the addresses listened on, or the host name.
 	Changed func()
 	// Logf logs the requests, without their tokens; nil is log.Printf.
 	Logf func(format string, args ...any)
@@ -178,8 +180,10 @@ type Server struct {
 	listeners map[netip.Addr]net.Listener
 	away      map[netip.Addr]net.Listener
 	order     []netip.Addr
-	offer     *offer
-	limit     limiter
+	// host is the computer's name on the local network as cfg.Host last gave it, "" for none.
+	host  string
+	offer *offer
+	limit limiter
 	// listed is each library's films as last read, by its ID, which a request for a film's files looks it up in for filmsFresh after (filmsFor); making is its films being made, likewise (makingFor).
 	listed map[string]listing
 	making map[string]listing
@@ -235,7 +239,8 @@ func Start(cfg Config) (*Server, error) {
 	if jobs == nil {
 		jobs = noJobs{}
 	}
-	s.desk = &psync.Desk{Service: jobs, State: cfg.State, Settings: cfg.Settings, Study: cfg.Study, Subscriptions: cfg.Subscriptions, Glossary: cfg.Glossary, Films: cfg.FilmOps, Marks: cfg.Marks, Watch: s.watching(), Libraries: cfg.Libraries, Journal: psync.NewJournal(), Desktop: cfg.Name, Now: cfg.Now}
+	s.desk = &psync.Desk{Service: jobs, State: cfg.State, Settings: cfg.Settings, Study: cfg.Study, Subscriptions: cfg.Subscriptions, Glossary: cfg.Glossary, Films: cfg.FilmOps, Marks: cfg.Marks, Watch: s.watching(), Libraries: cfg.Libraries, Journal: psync.NewJournal(), Desktop: cfg.Name, Now: cfg.Now, Reach: s.reach}
+	s.lookUpHost()
 	s.http = &http.Server{
 		Handler:           s.routes(),
 		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13},
@@ -284,6 +289,9 @@ func (s *Server) watch() {
 		case <-s.stop:
 			return
 		case <-tick.C:
+			if s.lookUpHost() && s.cfg.Changed != nil {
+				s.cfg.Changed()
+			}
 			if err := s.rescan(true); err != nil {
 				s.cfg.Logf("phonesync: listen: %v", err)
 			}
@@ -455,6 +463,31 @@ func (s *Server) Addrs() []netip.AddrPort {
 		}
 	}
 	return out
+}
+
+// Host is the computer's name on the local network, which phones look for it at once its address changed, "" for none (Config.Host).
+func (s *Server) Host() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.host
+}
+
+// reach is what hello tells phones of where the computer is: its host name and where it listens now.
+func (s *Server) reach() (string, []netip.AddrPort) {
+	return s.Host(), s.Addrs()
+}
+
+// lookUpHost asks cfg.Host for the computer's name on the local network again, and reports whether it changed.
+func (s *Server) lookUpHost() bool {
+	if s.cfg.Host == nil {
+		return false
+	}
+	host := s.cfg.Host()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	changed := host != s.host
+	s.host = host
+	return changed
 }
 
 // Fingerprint is the SHA-256 of the server's certificate, which phones pin.
