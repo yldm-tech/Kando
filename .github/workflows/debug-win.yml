@@ -1,0 +1,62 @@
+name: Debug Windows exit
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: Install ffmpeg
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          Get-Command ffmpeg | % Source
+          ls C:\ProgramData\chocolatey\bin | % Name
+      - name: Build
+        shell: pwsh
+        run: go test -c -o k.test.exe ./apps/kando/
+      - name: Run whole package verbose
+        shell: pwsh
+        env:
+          KANDO_REQUIRE_FFMPEG: "1"
+        run: |
+          cd apps/kando
+          $p = Start-Process -FilePath ..\..\k.test.exe -ArgumentList "-test.v","-test.timeout=10m","-test.paniconexit0" -RedirectStandardOutput ..\..\run.out -RedirectStandardError ..\..\run.err -NoNewWindow -PassThru -Wait
+          "exit=0x{0:x}" -f $p.ExitCode
+          "--- stdout tail"
+          Get-Content ..\..\run.out -Tail 40
+          "--- stderr tail"
+          Get-Content ..\..\run.err -Tail 20
+          "--- failures"
+          Select-String -Path ..\..\run.out -Pattern "--- FAIL" | % Line
+      - name: Kits subset repeated
+        if: always()
+        shell: pwsh
+        run: |
+          cd apps/kando
+          for ($i = 0; $i -lt 10; $i++) {
+            $p = Start-Process -FilePath ..\..\k.test.exe -ArgumentList "-test.v","-test.run","Kits|Onboarding","-test.paniconexit0" -RedirectStandardOutput ..\..\loop.out -RedirectStandardError ..\..\loop.err -NoNewWindow -PassThru -Wait
+            "iter $i exit=0x{0:x}" -f $p.ExitCode
+            if ($p.ExitCode -ne 0) { Get-Content ..\..\loop.out -Tail 15; Get-Content ..\..\loop.err -Tail 10 }
+          }
+      - name: Kits subset without choco on the lookup
+        if: always()
+        shell: pwsh
+        run: |
+          cd apps/kando
+          $env:ChocolateyInstall = "C:\nonexistent-choco"
+          for ($i = 0; $i -lt 10; $i++) {
+            $p = Start-Process -FilePath ..\..\k.test.exe -ArgumentList "-test.v","-test.run","Kits|Onboarding","-test.paniconexit0" -RedirectStandardOutput ..\..\loop2.out -RedirectStandardError ..\..\loop2.err -NoNewWindow -PassThru -Wait
+            "iter $i exit=0x{0:x}" -f $p.ExitCode
+            if ($p.ExitCode -ne 0) { Get-Content ..\..\loop2.out -Tail 15; Get-Content ..\..\loop2.err -Tail 10 }
+          }
