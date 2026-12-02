@@ -89,8 +89,10 @@ func (a *app) kitsCanInstall(program string) bool {
 func (a *app) kitsInstall(program string) {
 	delete(a.kits.quietFailed, program)
 	a.kitsStart(program, false)
-	delete(a.kits.quietFailed, "deno")
-	a.kitsDenoWanted()
+	if program != "deno" && a.kits.quietFailed["deno"] {
+		delete(a.kits.quietFailed, "deno")
+		a.kitsDenoWanted()
+	}
 }
 
 // kitsStart downloads program off the UI thread, unless it is already downloading, quiet or not. Once it is in, the tools are looked up again, which finds it, and checked (redetectTools).
