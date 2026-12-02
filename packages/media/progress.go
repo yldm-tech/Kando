@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -163,6 +164,11 @@ func whisperFraction(line string) (float64, bool) {
 
 // runFollowing runs a tool and hands each line it prints on one stream, stdout or stderr as fromStderr says, to onLine on the calling goroutine as it comes, a carriage return ending a line as a newline does. It returns what the tool printed on each stream, the followed one's last 64 KiB, and, on failure, an error with what stderr says went wrong (toolError).
 func runFollowing(ctx context.Context, fromStderr bool, onLine func(string), name string, args ...string) (stdout, stderr string, err error) {
+	return runFollowingExits(ctx, fromStderr, onLine, nil, name, args...)
+}
+
+// runFollowingExits is runFollowing for a tool that may exit with a status other than 0 when it did what it was asked, as yt-dlp does once --max-downloads is reached: such an exit, one that succeeded says is a success, once the tool's lines are all handed to onLine, is not logged and returns no error. A nil succeeded takes only 0 as success.
+func runFollowingExits(ctx context.Context, fromStderr bool, onLine func(string), succeeded func(*exec.ExitError) bool, name string, args ...string) (stdout, stderr string, err error) {
 	var cmd *exec.Cmd
 	var otherBuf, followed bytes.Buffer
 	var pipe io.ReadCloser
@@ -204,6 +210,10 @@ func runFollowing(ctx context.Context, fromStderr bool, onLine func(string), nam
 	if waitErr != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return stdout, stderr, ctxErr
+		}
+		var exit *exec.ExitError
+		if succeeded != nil && errors.As(waitErr, &exit) && succeeded(exit) {
+			return stdout, stderr, nil
 		}
 		logToolFailure(name, waitErr, stderr)
 		return stdout, stderr, fmt.Errorf("%s: %w: %s", filepath.Base(name), waitErr, toolError(stderr))

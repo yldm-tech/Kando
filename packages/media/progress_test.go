@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -177,6 +178,25 @@ func TestRunFollowingLogsTheWholeStderrOfAFailedTool(t *testing.T) {
 		if !strings.Contains(logged.String(), want) {
 			t.Fatalf("log lacks %q:\n%s", want, logged)
 		}
+	}
+}
+
+// An exit the caller takes as a success is neither an error nor logged; any other exit still is both.
+func TestRunFollowingExitsTakesTheGivenExitAsSuccess(t *testing.T) {
+	logged := captureLog(t)
+	exit7 := func(exit *exec.ExitError) bool { return exit.ExitCode() == 7 }
+	if _, _, err := runFollowingExits(context.Background(), false, func(string) {}, exit7, fakeProgram(t, fakeTool{Stderr: "done\n", Exit: 7})); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if logged.String() != "" {
+		t.Fatalf("a success was logged:\n%s", logged)
+	}
+	tool := fakeProgram(t, fakeTool{Stderr: "ERROR: broken\n", Exit: 1})
+	if _, _, err := runFollowingExits(context.Background(), false, func(string) {}, exit7, tool); err == nil {
+		t.Fatal("exit 1 reported success")
+	}
+	if !strings.Contains(logged.String(), filepath.Base(tool)+" failed: exit status 1") {
+		t.Fatalf("the failure was not logged:\n%s", logged)
 	}
 }
 

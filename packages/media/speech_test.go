@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -150,6 +151,24 @@ func TestHearHearsOnlyTheSpeechAChunkAtATime(t *testing.T) {
 	// The VAD model Kando carries is written beside the speech model.
 	if info, err := os.Stat(filepath.Join(filepath.Dir(tools.WhisperModel), sileroFile)); err != nil || info.Size() != int64(len(sileroModel)) {
 		t.Fatalf("VAD model %v (%v)", info, err)
+	}
+}
+
+// A run that reaches the end of a short film has no sound after it: ffmpeg writes a WAV with no samples for the speech ahead, which whisper-cli cannot read and fails on (exit 11). The look-ahead finds no speech there without asking whisper-cli, so nothing fails or is logged, and the language is told from the run's own speech.
+func TestHearDoesNotLookForSpeechPastTheEndOfTheFilm(t *testing.T) {
+	logged := captureLog(t)
+	tools := speechTools(t, fakeTool{Speech: [][2]float64{{3, 5}}, Told: []string{"ja"}})
+	tools.FFmpeg = writeFakeTool(t, t.TempDir(), "ffmpeg", fakeTool{Act: "extract-wav", Length: 30})
+	if err := os.MkdirAll(filepath.Dir(tools.WhisperModel), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	language, err := tools.Hear(context.Background(), filepath.Join(t.TempDir(), "film.mkv"), 0, 30*time.Second, func(s core.Segment) { lines = append(lines, s.Text) })
+	if err != nil || language != "ja" || !slices.Equal(lines, []string{"chunk-0-0000.wav"}) {
+		t.Fatalf("heard %q in %q (%v)", lines, language, err)
+	}
+	if strings.Contains(logged.String(), "failed") {
+		t.Fatalf("a tool failed:\n%s", logged)
 	}
 }
 

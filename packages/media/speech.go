@@ -260,8 +260,13 @@ func beyond(spans, others []span, shortest time.Duration) []span {
 
 // findSpeech has whisper-cli find the speech of stretch of the sound pcm, where the VAD is at least threshold sure of it, and returns where it is in the sound. -dl ends the run once the speech is found, with the language whisper tells from it, which hearSpeech does not use, as whisper pads less than 30 seconds of speech with silence to tell it.
 func (t Tools) findSpeech(ctx context.Context, dir, silero, threshold string, pcm []byte, stretch span) ([]span, error) {
+	sound := pcmSlice(pcm, stretch)
+	// A sound with no samples holds no speech, and whisper-cli cannot read it as a WAV file (it exits with whisperSomeFilesFailed): as the speech ahead of a run that reaches the end of the film, which ffmpeg writes with no samples (speechAhead).
+	if len(sound) == 0 {
+		return nil, nil
+	}
 	path := filepath.Join(dir, "speech-"+threshold+".wav")
-	if err := writePCM(path, pcmSlice(pcm, stretch)); err != nil {
+	if err := writePCM(path, sound); err != nil {
 		return nil, err
 	}
 	var spans []span

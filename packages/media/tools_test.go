@@ -596,6 +596,26 @@ func TestDownloadStopsAfterOneVideo(t *testing.T) {
 	}
 }
 
+// The 101 a download that reached --max-downloads exits with is a success, so it is not logged as yt-dlp failing; the same exit without a downloaded video is a failure and is.
+func TestDownloadDoesNotLogTheMaxDownloadsExitAsAFailure(t *testing.T) {
+	logged := captureLog(t)
+	tools := Tools{YTDLP: fakeYTDLP(t, "testdata/ytdlp/download-youtube.stdout", "", ytdlpMaxDownloadsExit), OutputDir: t.TempDir()}
+	if _, err := tools.Download(context.Background(), "https://www.youtube.com/watch?v=jNQXAC9IVRw"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(logged.String(), "failed") {
+		t.Fatalf("a download that worked was logged as failed:\n%s", logged)
+	}
+
+	tools.YTDLP = fakeYTDLP(t, "", "", ytdlpMaxDownloadsExit)
+	if _, err := tools.Download(context.Background(), "https://www.youtube.com/watch?v=jNQXAC9IVRw"); err == nil {
+		t.Fatal("exit 101 without a downloaded video reported success")
+	}
+	if !strings.Contains(logged.String(), "failed: exit status 101") {
+		t.Fatalf("exit 101 without a downloaded video was not logged:\n%s", logged)
+	}
+}
+
 func TestDownloadNamesAFailedYouTubeVideoFromOEmbed(t *testing.T) {
 	var asked string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
