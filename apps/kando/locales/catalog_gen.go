@@ -4464,6 +4464,13 @@ const (
 	textPlusPurchase
 	textPlusPurchaseAgain
 	textPlusManage
+	textPlusBuyFailed
+	textPlusBuyRateLimited
+	textPlusBuyOwned
+	textPlusCheckoutPage
+	textPlusCheckoutLoadFailed
+	textPlusCheckoutInBrowser
+	textPlusCheckoutClose
 	textPlusAllowance
 	textPlusAllowanceExhaustedUndated
 	textPlusRelay
@@ -6528,6 +6535,13 @@ var keyOfText = [numTexts]string{
 	"plusPurchase",
 	"plusPurchaseAgain",
 	"plusManage",
+	"plusBuyFailed",
+	"plusBuyRateLimited",
+	"plusBuyOwned",
+	"plusCheckoutPage",
+	"plusCheckoutLoadFailed",
+	"plusCheckoutInBrowser",
+	"plusCheckoutClose",
 	"plusAllowance",
 	"plusAllowanceExhaustedUndated",
 	"plusRelay",
@@ -8590,6 +8604,13 @@ var textsEn = i18n.NewTexts(""+
 	"Get Kando Plus…"+
 	"Get Kando Plus Again…"+
 	"Manage…"+
+	"Couldn't start the payment. Try again in a moment."+
+	"Too many tries. Wait a minute, then try again."+
+	"This account already has this plan."+
+	"Payment page"+
+	"The payment page didn't load. Check your connection, or open it in the browser."+
+	"Open in Browser"+
+	"Close"+
 	"AI allowance this period"+
 	"This period's allowance is used up."+
 	"Hosted phone storage"+
@@ -10649,6 +10670,13 @@ var textsEn = i18n.NewTexts(""+
 		17,
 		23,
 		9,
+		50,
+		46,
+		35,
+		12,
+		79,
+		15,
+		5,
 		24,
 		35,
 		20,
@@ -12711,6 +12739,13 @@ var textsJa = i18n.NewTexts(""+
 	"Kando Plus に登録…"+
 	"Kando Plus に再登録…"+
 	"管理…"+
+	"支払いを開始できませんでした。しばらくしてからもう一度お試しください。"+
+	"試行回数が多すぎます。1 分ほど待ってからもう一度お試しください。"+
+	"このアカウントはすでにこのプランを持っています。"+
+	"支払いページ"+
+	"支払いページを読み込めませんでした。接続を確認するか、ブラウザで開いてください。"+
+	"ブラウザで開く"+
+	"閉じる"+
 	"今期の AI 利用枠"+
 	"今期の利用枠を使い切りました。"+
 	"スマホ用ホストストレージ"+
@@ -14769,6 +14804,13 @@ var textsJa = i18n.NewTexts(""+
 		128,
 		23,
 		26,
+		9,
+		105,
+		95,
+		72,
+		18,
+		120,
+		21,
 		9,
 		22,
 		45,
@@ -16832,6 +16874,13 @@ var textsKo = i18n.NewTexts(""+
 	"Kando Plus 가입…"+
 	"Kando Plus 다시 가입…"+
 	"관리…"+
+	"결제를 시작하지 못했습니다. 잠시 후 다시 시도하세요."+
+	"시도 횟수가 너무 많습니다. 1분 후에 다시 시도하세요."+
+	"이 계정은 이미 이 요금제를 가지고 있습니다."+
+	"결제 페이지"+
+	"결제 페이지를 불러오지 못했습니다. 연결을 확인하거나 브라우저에서 여세요."+
+	"브라우저에서 열기"+
+	"닫기"+
 	"이번 기간 AI 사용량"+
 	"이번 기간 사용량을 모두 썼습니다."+
 	"호스팅 휴대폰 저장 공간"+
@@ -18891,6 +18940,13 @@ var textsKo = i18n.NewTexts(""+
 		20,
 		27,
 		9,
+		74,
+		73,
+		61,
+		16,
+		105,
+		25,
+		6,
 		26,
 		47,
 		33,
@@ -20953,6 +21009,13 @@ var textsZhHans = i18n.NewTexts(""+
 	"开通 Kando Plus…"+
 	"重新开通 Kando Plus…"+
 	"管理…"+
+	"无法开始付款，请稍后再试。"+
+	"尝试次数过多，请等一分钟后再试。"+
+	"此账号已拥有该方案。"+
+	"付款页面"+
+	"付款页面没有加载出来。请检查网络，或在浏览器中打开。"+
+	"在浏览器中打开"+
+	"关闭"+
 	"本期 AI 额度"+
 	"本期额度已用完。"+
 	"托管手机存储"+
@@ -23012,6 +23075,13 @@ var textsZhHans = i18n.NewTexts(""+
 		20,
 		26,
 		9,
+		39,
+		48,
+		30,
+		12,
+		78,
+		21,
+		6,
 		16,
 		24,
 		18,
@@ -25074,6 +25144,13 @@ var textsZhHant = i18n.NewTexts(""+
 	"開通 Kando Plus…"+
 	"重新開通 Kando Plus…"+
 	"管理…"+
+	"無法開始付款，請稍後再試。"+
+	"嘗試次數過多，請等一分鐘後再試。"+
+	"此帳號已擁有該方案。"+
+	"付款頁面"+
+	"付款頁面沒有載入。請檢查網路，或在瀏覽器中開啟。"+
+	"在瀏覽器中開啟"+
+	"關閉"+
 	"本期 AI 額度"+
 	"本期額度已用完。"+
 	"託管手機儲存"+
@@ -27133,6 +27210,13 @@ var textsZhHant = i18n.NewTexts(""+
 		20,
 		26,
 		9,
+		39,
+		48,
+		30,
+		12,
+		72,
+		21,
+		6,
 		16,
 		24,
 		18,
@@ -79779,6 +79863,69 @@ func (msgs Messages) PlusOpenFailed(url string) string {
 		}
 	}
 }
+
+// PlusBuyFailed says "Couldn't start the payment. Try again in a moment."
+// in the language the app shows under cx.
+//
+// Note under the Kando Plus card in Settings › Membership when asking Kando Cloud for the checkout of the monthly plan or lifetime failed.
+func PlusBuyFailed(cx *core.Scope) string { return For(cx).PlusBuyFailed() }
+
+// PlusBuyFailed is the package's PlusBuyFailed in the language of msgs.
+func (msgs Messages) PlusBuyFailed() string { return msgs.text(textPlusBuyFailed) }
+
+// PlusBuyRateLimited says "Too many tries. Wait a minute, then try again."
+// in the language the app shows under cx.
+//
+// Note under the Kando Plus card in Settings › Membership when Kando Cloud answered that Kando asked for a checkout too often.
+func PlusBuyRateLimited(cx *core.Scope) string { return For(cx).PlusBuyRateLimited() }
+
+// PlusBuyRateLimited is the package's PlusBuyRateLimited in the language of msgs.
+func (msgs Messages) PlusBuyRateLimited() string { return msgs.text(textPlusBuyRateLimited) }
+
+// PlusBuyOwned says "This account already has this plan."
+// in the language the app shows under cx.
+//
+// Note under the Kando Plus card in Settings › Membership when Kando Cloud refused a checkout because the account already has the plan it tried to buy; the card then shows the plan.
+func PlusBuyOwned(cx *core.Scope) string { return For(cx).PlusBuyOwned() }
+
+// PlusBuyOwned is the package's PlusBuyOwned in the language of msgs.
+func (msgs Messages) PlusBuyOwned() string { return msgs.text(textPlusBuyOwned) }
+
+// PlusCheckoutPage says "Payment page"
+// in the language the app shows under cx.
+//
+// Accessibility label of the web view in the payment sheet over Settings › Membership, which shows the payment service's checkout page.
+func PlusCheckoutPage(cx *core.Scope) string { return For(cx).PlusCheckoutPage() }
+
+// PlusCheckoutPage is the package's PlusCheckoutPage in the language of msgs.
+func (msgs Messages) PlusCheckoutPage() string { return msgs.text(textPlusCheckoutPage) }
+
+// PlusCheckoutLoadFailed says "The payment page didn't load. Check your connection, or open it in the browser."
+// in the language the app shows under cx.
+//
+// Note at the top of the payment sheet over Settings › Membership when its page failed to load.
+func PlusCheckoutLoadFailed(cx *core.Scope) string { return For(cx).PlusCheckoutLoadFailed() }
+
+// PlusCheckoutLoadFailed is the package's PlusCheckoutLoadFailed in the language of msgs.
+func (msgs Messages) PlusCheckoutLoadFailed() string { return msgs.text(textPlusCheckoutLoadFailed) }
+
+// PlusCheckoutInBrowser says "Open in Browser"
+// in the language the app shows under cx.
+//
+// Button of the payment sheet over Settings › Membership: closes the sheet and goes on with the payment in the browser.
+func PlusCheckoutInBrowser(cx *core.Scope) string { return For(cx).PlusCheckoutInBrowser() }
+
+// PlusCheckoutInBrowser is the package's PlusCheckoutInBrowser in the language of msgs.
+func (msgs Messages) PlusCheckoutInBrowser() string { return msgs.text(textPlusCheckoutInBrowser) }
+
+// PlusCheckoutClose says "Close"
+// in the language the app shows under cx.
+//
+// Button of the payment sheet over Settings › Membership: closes the sheet; Kando then checks whether the payment went through.
+func PlusCheckoutClose(cx *core.Scope) string { return For(cx).PlusCheckoutClose() }
+
+// PlusCheckoutClose is the package's PlusCheckoutClose in the language of msgs.
+func (msgs Messages) PlusCheckoutClose() string { return msgs.text(textPlusCheckoutClose) }
 
 // PlusAllowance says "AI allowance this period"
 // in the language the app shows under cx.

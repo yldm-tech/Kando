@@ -10526,6 +10526,27 @@ plusOpenFailed:
   description: "Library message bar when a button of Settings › Membership could not open the Kando account site in the browser: its address."
   placeholders:
     url: { type: "String", example: "https://app.everyapi.ai/subscriptions" }
+plusBuyFailed:
+  message: "Couldn't start the payment. Try again in a moment."
+  description: "Note under the Kando Plus card in Settings › Membership when asking Kando Cloud for the checkout of the monthly plan or lifetime failed."
+plusBuyRateLimited:
+  message: "Too many tries. Wait a minute, then try again."
+  description: "Note under the Kando Plus card in Settings › Membership when Kando Cloud answered that Kando asked for a checkout too often."
+plusBuyOwned:
+  message: "This account already has this plan."
+  description: "Note under the Kando Plus card in Settings › Membership when Kando Cloud refused a checkout because the account already has the plan it tried to buy; the card then shows the plan."
+plusCheckoutPage:
+  message: "Payment page"
+  description: "Accessibility label of the web view in the payment sheet over Settings › Membership, which shows the payment service's checkout page."
+plusCheckoutLoadFailed:
+  message: "The payment page didn't load. Check your connection, or open it in the browser."
+  description: "Note at the top of the payment sheet over Settings › Membership when its page failed to load."
+plusCheckoutInBrowser:
+  message: "Open in Browser"
+  description: "Button of the payment sheet over Settings › Membership: closes the sheet and goes on with the payment in the browser."
+plusCheckoutClose:
+  message: "Close"
+  description: "Button of the payment sheet over Settings › Membership: closes the sheet; Kando then checks whether the payment went through."
 plusAllowance:
   message: "AI allowance this period"
   description: "Row title in the Kando Plus card: how much of the plan's AI allowance for the current billing period is used."

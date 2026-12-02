@@ -81,7 +81,7 @@ type Usage struct {
 	UsedBytes  int64 `json:"used_bytes"`
 }
 
-// The plans Offer.Plan names, which the account site takes as ?plan= to preselect what is bought (Config.PlanSite).
+// The plans Offer.Plan names, which Checkout buys and the account site takes as ?plan= to preselect what is bought (Config.PlanSite).
 const (
 	PlanMonthly  = "monthly"
 	PlanLifetime = "lifetime"

@@ -1,4 +1,4 @@
-// Package kandocloudtest is a fake Kando Cloud for tests: the desktop sign-in with its loopback redirect and PKCE, the tokens with rotating refresh tokens whose reuse revokes the whole sign-in, logout, GET /v1/me and GET /v1/me/plus, as apps/api of kando-cloud answers them. It skips Google: GET /v1/auth/authorize sends the browser straight back to the loopback redirect with a code. Other endpoints a test needs, as Kando Hosted's, are added with Handle.
+// Package kandocloudtest is a fake Kando Cloud for tests: the desktop sign-in with its loopback redirect and PKCE, the tokens with rotating refresh tokens whose reuse revokes the whole sign-in, logout, GET /v1/me, GET /v1/me/plus and POST /v1/billing/checkout, as apps/api of kando-cloud answers them. It skips Google: GET /v1/auth/authorize sends the browser straight back to the loopback redirect with a code. Other endpoints a test needs, as Kando Hosted's, are added with Handle.
 package kandocloudtest
 
 import (
@@ -8,10 +8,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +34,7 @@ type Server struct {
 	mu       sync.Mutex
 	deny     bool
 	plus     string
+	bought   []string
 	fail     map[string]int
 	requests map[string]int
 	codes    map[string]grant
@@ -65,6 +68,16 @@ func (s *Server) SetPlus(body string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.plus = body
+}
+
+// CheckoutURL is the address of the fake's hosted checkout of plan, which POST /v1/billing/checkout answers.
+func (s *Server) CheckoutURL(plan string) string { return s.URL + "/pay/" + plan }
+
+// Checkouts are the plans POST /v1/billing/checkout was asked for, in order.
+func (s *Server) Checkouts() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.bought)
 }
 
 // Fail has path answer status, with the error code Kando Cloud gives for it; 0 answers it again.
@@ -154,7 +167,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	status := s.fail[r.URL.Path]
 	s.mu.Unlock()
 	if status != 0 {
-		code := map[int]string{http.StatusTooManyRequests: "rate_limited", http.StatusServiceUnavailable: "unavailable"}[status]
+		code := map[int]string{http.StatusTooManyRequests: "rate_limited", http.StatusServiceUnavailable: "unavailable", http.StatusConflict: "plus_active"}[status]
 		if code == "" {
 			code = "internal"
 		}
@@ -187,6 +200,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			fmt.Fprint(w, body)
 		}
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/billing/checkout":
+		if s.Bearer(w, r) {
+			s.checkout(w, r)
+		}
 	default:
 		if h, pattern := s.extra.Handler(r); pattern != "" {
 			h.ServeHTTP(w, r)
@@ -194,6 +211,30 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		Error(w, http.StatusNotFound, "not_found")
 	}
+}
+
+// checkout answers the hosted checkout of the plan the body names, as Kando Cloud does: monthly or lifetime, monthly for an empty body.
+func (s *Server) checkout(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Plan string `json:"plan"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil && err != io.EOF {
+		Error(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	plan := in.Plan
+	if plan == "" {
+		plan = "monthly"
+	}
+	if plan != "monthly" && plan != "lifetime" {
+		Error(w, http.StatusBadRequest, "invalid_plan")
+		return
+	}
+	s.mu.Lock()
+	s.bought = append(s.bought, plan)
+	s.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{"url": s.CheckoutURL(plan)})
 }
 
 // authorize checks the request as Kando Cloud does, a loopback redirect and an S256 challenge, and sends the browser back to the redirect with a code, or with access_denied while Deny.
