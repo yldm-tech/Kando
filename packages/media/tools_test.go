@@ -661,6 +661,28 @@ func TestDownloadTellsYTDLPWhereFFmpegIs(t *testing.T) {
 	}
 }
 
+// yt-dlp prints to a pipe on Windows in the system's ANSI code page, which drops the 我的影片 of a library's path from the path it says it saved the video to, and the letters of a title in Japanese; every run of it whose output Kando reads has it print in UTF-8.
+func TestYTDLPPrintsInUTF8(t *testing.T) {
+	tool, args := argsYTDLP(t)
+	ctx := context.Background()
+	source := "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+	for name, run := range map[string]func(Tools){
+		"download":  func(tools Tools) { tools.Download(ctx, source) },
+		"preview":   func(tools Tools) { tools.Preview(ctx, source) },
+		"list":      func(tools Tools) { tools.ListVideos(ctx, "https://www.youtube.com/playlist?list=PL1", 0) },
+		"stream":    func(tools Tools) { tools.StreamURL(ctx, source) },
+		"subtitles": func(tools Tools) { tools.PlatformSubtitles(ctx, source, "en") },
+		"login":     func(tools Tools) { tools.CheckLogin(ctx, "chrome") },
+	} {
+		os.Remove(args)
+		run(Tools{YTDLP: tool, OutputDir: t.TempDir(), CookieDir: t.TempDir()})
+		data, _ := os.ReadFile(args)
+		if !strings.Contains(string(data), "--encoding\nutf-8\n") {
+			t.Errorf("%s: args %s", name, data)
+		}
+	}
+}
+
 // yt-dlp looks for Deno, which solves YouTube's JavaScript challenges, only on PATH, which an app opened from Finder does not extend to Homebrew's folder, and Kando's own Deno is on neither; Download, the previews, the lists, the streams and the platform's subtitles name the Deno Kando found, and none when it found none, which leaves yt-dlp to look on PATH.
 func TestYTDLPIsToldWhereDenoIs(t *testing.T) {
 	tool, args := argsYTDLP(t)

@@ -154,7 +154,7 @@ func (t Tools) readLogin(ctx context.Context, browser string, keep func(domain, 
 	defer cancel()
 	file := filepath.Join(dir, "cookies.txt")
 	var stdout, stderr bytes.Buffer
-	cmd := Command(ctx, t.YTDLP, "--cookies-from-browser", browser, "--cookies", file)
+	cmd := Command(ctx, t.YTDLP, append(ytdlpEncoding(), "--cookies-from-browser", browser, "--cookies", file)...)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err = cmd.Run()
 	if ctxErr := ctx.Err(); ctxErr != nil {

@@ -87,7 +87,7 @@ func TestCheckLoginReadsTheSignInWithoutDownloading(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := strings.Split(strings.TrimSpace(string(data)), "\n")
-			if len(got) != 4 || got[0] != "--cookies-from-browser" || got[1] != "chrome" || got[2] != "--cookies" || !strings.HasPrefix(got[3], filepath.Join(cookies, cookieDirPrefix)) {
+			if len(got) != 6 || got[0] != "--encoding" || got[1] != "utf-8" || got[2] != "--cookies-from-browser" || got[3] != "chrome" || got[4] != "--cookies" || !strings.HasPrefix(got[5], filepath.Join(cookies, cookieDirPrefix)) {
 				t.Fatalf("yt-dlp ran with %q", got)
 			}
 			if entries, err := os.ReadDir(cookies); err != nil || len(entries) != 0 {
@@ -214,7 +214,7 @@ func TestBrowserCookiesReadsOnlyTheCookiesKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Split(strings.TrimSpace(string(data)), "\n"); len(got) != 4 || got[0] != "--cookies-from-browser" || got[1] != "chrome" || got[2] != "--cookies" || !strings.HasPrefix(got[3], filepath.Join(cookieDir, cookieDirPrefix)) {
+	if got := strings.Split(strings.TrimSpace(string(data)), "\n"); len(got) != 6 || got[0] != "--encoding" || got[1] != "utf-8" || got[2] != "--cookies-from-browser" || got[3] != "chrome" || got[4] != "--cookies" || !strings.HasPrefix(got[5], filepath.Join(cookieDir, cookieDirPrefix)) {
 		t.Fatalf("yt-dlp ran with %q", got)
 	}
 	if entries, err := os.ReadDir(cookieDir); err != nil || len(entries) != 0 {
