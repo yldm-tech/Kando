@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"time"
 
 	"kando/apps/kando/toolhealth"
@@ -84,10 +85,12 @@ func (a *app) kitsCanInstall(program string) bool {
 	return ok && media.OwnToolsDir != ""
 }
 
-// kitsInstall downloads program because the user asked for it, from a button: never quiet, and again after a quiet download failed. A quiet download of it under way is shown from now on.
+// kitsInstall downloads program because the user asked for it, from a button: never quiet, and again after a quiet download failed. A quiet download of it under way is shown from now on. Deno, which only ever downloads quietly and so has no button of its own, is tried again with it when its quiet download failed: the user asking again is the sign the network may be back, and yt-dlp needs Deno for YouTube.
 func (a *app) kitsInstall(program string) {
 	delete(a.kits.quietFailed, program)
 	a.kitsStart(program, false)
+	delete(a.kits.quietFailed, "deno")
+	a.kitsDenoWanted()
 }
 
 // kitsStart downloads program off the UI thread, unless it is already downloading, quiet or not. Once it is in, the tools are looked up again, which finds it, and checked (redetectTools).
@@ -130,6 +133,9 @@ func (a *app) kitsStart(program string, quiet bool) {
 				return
 			}
 			delete(a.kits.running, program)
+			if err != nil && !errors.Is(err, context.Canceled) {
+				log.Printf("kits: downloading %s failed: %v", kit.ID, err)
+			}
 			switch {
 			case err != nil && job.quiet:
 				a.kits.quietFailed[program] = true
