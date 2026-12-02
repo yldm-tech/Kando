@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io/fs"
+	"log"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -158,9 +160,46 @@ func TestKitsQuietDownloadThatFailsStaysQuiet(t *testing.T) {
 	if job := a.kits.running["yt-dlp"]; job == nil || job.quiet {
 		t.Fatalf("the user's download of yt-dlp is %+v, want one that shows", job)
 	}
+	// Deno has no button of its own: the user asking again tries it again too, quietly.
+	if job := a.kits.running["deno"]; job == nil || !job.quiet {
+		t.Fatalf("Deno's download after 重试 is %+v, want a quiet one", job)
+	}
 	waitUntil(t, tt, a, updates, func() bool { return len(a.kits.running) == 0 })
 	if a.kits.errs["yt-dlp"] == nil {
 		t.Fatal("the user's download that failed does not say so")
+	}
+}
+
+// A download that fails leaves a line in the log naming the kit, quiet or not; one that is cancelled does not.
+func TestKitsLogTheDownloadsThatFail(t *testing.T) {
+	a, tt, updates := newTestApp(t, media.Tools{YTDLP: "/opt/homebrew/bin/yt-dlp", FFmpeg: "/opt/homebrew/bin/ffmpeg", Whisper: "/opt/homebrew/bin/whisper-cli"})
+	var buf bytes.Buffer
+	saved := log.Writer()
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(saved) })
+	release := make(chan struct{})
+	close(release)
+	fakeKits(t, a, release, "yt-dlp", "deno")
+	a.kitsInstallWanted()
+	waitUntil(t, tt, a, updates, func() bool { return len(a.kits.running) == 0 })
+	got := buf.String()
+	for _, program := range []string{"yt-dlp", "deno"} {
+		kit, _ := media.KitFor(program)
+		if !strings.Contains(got, "kits: downloading "+kit.ID+" failed: ") {
+			t.Fatalf("the log lacks the failed download of %s:\n%s", kit.ID, got)
+		}
+	}
+	if strings.Count(got, "kits: downloading") != 2 {
+		t.Fatalf("the log names downloads that did not fail:\n%s", got)
+	}
+
+	buf.Reset()
+	fakeKits(t, a, make(chan struct{}))
+	a.kitsInstall("ffmpeg")
+	a.kitsCancel()
+	waitUntil(t, tt, a, updates, func() bool { return len(a.kits.running) == 0 })
+	if got := buf.String(); strings.Contains(got, "kits: downloading") {
+		t.Fatalf("a cancelled download is logged:\n%s", got)
 	}
 }
 

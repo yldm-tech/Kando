@@ -520,6 +520,31 @@ func TestWhisperThreadCountUsesAvailableCPU(t *testing.T) {
 	}
 }
 
+func TestSharedWhisperThreadsSplitTheCPU(t *testing.T) {
+	auto := WhisperThreadsAuto()
+	for _, tc := range []struct {
+		name               string
+		threads, runs, cpu int
+		want               int
+	}{
+		{"auto on 12 CPUs, two at once", 0, 2, 12, min(auto, 6)},
+		{"auto on 16 CPUs, two at once", 0, 2, 16, min(auto, 8)},
+		{"set 8 on 12 CPUs, two at once", 8, 2, 12, 6},
+		{"set 4 on 12 CPUs, two at once", 4, 2, 12, 4},
+		{"set 8 on 4 CPUs, two at once", 8, 2, 4, 2},
+		{"set 8 on 1 CPU, two at once", 8, 2, 1, 1},
+		{"set 8 on 12 CPUs, one alone", 8, 1, 12, 8},
+	} {
+		got := Tools{WhisperThreads: tc.threads}.sharedWhisperThreads(tc.runs, tc.cpu)
+		if got != tc.want {
+			t.Errorf("%s: threads = %d, want %d", tc.name, got, tc.want)
+		}
+		if tc.runs*got > max(tc.cpu, tc.runs) {
+			t.Errorf("%s: %d runs of %d threads exceed %d CPUs", tc.name, tc.runs, got, tc.cpu)
+		}
+	}
+}
+
 func TestToolsDownloadReturnsLocalFileWithoutYTDLP(t *testing.T) {
 	video := filepath.Join(t.TempDir(), "talk.mp4")
 	if err := os.WriteFile(video, []byte("video"), 0o644); err != nil {

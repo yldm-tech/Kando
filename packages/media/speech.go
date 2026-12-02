@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -190,6 +191,8 @@ func (t Tools) hearSpeech(ctx context.Context, dir, audio, videoPath string, fro
 
 // findVoices finds the speech of stretch of the sound pcm as findSpeech does, sure of it (sureThreshold), and less sure of it (quietThreshold), the two at once. The speech it is less sure of is nil when it cannot be found, and the speech it is sure of is heard as before.
 func (t Tools) findVoices(ctx context.Context, dir, silero string, pcm []byte, stretch span) (sure, loose []span, err error) {
+	// The two whisper-cli runs share the CPU, so together they take no more threads than it has: two of as many as suit a single run oversubscribe it, which at a lowered priority stalls both for minutes.
+	t.WhisperThreads = t.sharedWhisperThreads(2, runtime.NumCPU())
 	var looseErr error
 	var wg sync.WaitGroup
 	wg.Go(func() { loose, looseErr = t.findSpeech(ctx, dir, silero, quietThreshold, pcm, stretch) })
@@ -550,6 +553,15 @@ func (t Tools) whisperBase(language string) []string {
 		args = append(args, "--prompt", hints)
 	}
 	return args
+}
+
+// sharedWhisperThreads is how many threads each of runs whisper-cli runs at once takes on a computer of cpus CPUs: the threads a single run takes (WhisperThreads, or WhisperThreadsAuto for 0), no more than its share of cpus, and 1 at least.
+func (t Tools) sharedWhisperThreads(runs, cpus int) int {
+	threads := t.WhisperThreads
+	if threads <= 0 {
+		threads = WhisperThreadsAuto()
+	}
+	return max(1, min(threads, cpus/max(1, runs)))
 }
 
 // The sound Hear hears is 16 kHz mono 16-bit PCM, as whisper.cpp takes it.
