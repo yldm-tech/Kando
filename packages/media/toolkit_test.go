@@ -472,7 +472,7 @@ func TestKitStale(t *testing.T) {
 	saved := OwnToolsDir
 	OwnToolsDir = t.TempDir()
 	t.Cleanup(func() { OwnToolsDir = saved })
-	data := tarGz(t, tarEntry{name: "./ffmpeg", mode: 0o755, body: "#!/bin/sh\n"})
+	data := tarGz(t, tarEntry{name: "./" + programFile("ffmpeg"), mode: 0o755, body: "#!/bin/sh\n"})
 	kit := Kit{ID: "ffmpeg", Program: "ffmpeg", Version: "9.0.2", URL: serve(t, data), SHA256: sha(data), Archive: true}
 	if _, err := InstallKit(context.Background(), kit, OwnToolsDir, nil); err != nil {
 		t.Fatal(err)

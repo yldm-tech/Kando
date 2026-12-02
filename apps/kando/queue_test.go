@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -1165,6 +1166,12 @@ func TestAFailedDownloadOffersWhatFixesIt(t *testing.T) {
 // recordingYTDLP writes a yt-dlp that saves its arguments, one a line, to args and fails as one too old for the site does, printing the real stderr of yt-dlp 2024.03.10 on YouTube. Its -U, also written to args, updates it to updatesTo, or leaves it at 2024.03.10 as the newest there is when updatesTo is "".
 func recordingYTDLP(t *testing.T, args, updatesTo string) string {
 	t.Helper()
+	return recordingYTDLPIn(t, t.TempDir(), args, updatesTo)
+}
+
+// recordingYTDLPIn writes recordingYTDLP's yt-dlp in dir, as a kit's folder holds it: on Windows as yt-dlp.exe (writeFakeScript).
+func recordingYTDLPIn(t *testing.T, dir, args, updatesTo string) string {
+	t.Helper()
 	stderr, err := filepath.Abs(filepath.Join("..", "..", "packages", "media", "testdata", "ytdlp", "errors", "outdated-youtube.stderr"))
 	if err != nil {
 		t.Fatal(err)
@@ -1173,7 +1180,7 @@ func recordingYTDLP(t *testing.T, args, updatesTo string) string {
 	if updatesTo != "" {
 		update = "echo " + updatesTo + " > \"$0.version\"; echo 'Updated yt-dlp to stable@" + updatesTo + "'"
 	}
-	return writeFakeScript(t, t.TempDir(), "yt-dlp", "v=$(cat \"$0.version\" 2>/dev/null || echo 2024.03.10)\n"+
+	return writeFakeScript(t, dir, "yt-dlp", "v=$(cat \"$0.version\" 2>/dev/null || echo 2024.03.10)\n"+
 		"case \"$1\" in --version) echo \"$v\"; exit 0;; -U) echo -U >> '"+args+"'; "+update+"; exit 0;; esac\n"+
 		"for a in \"$@\"; do echo \"$a\"; done >> '"+args+"'\ncat '"+stderr+"' >&2\nexit 1")
 }
@@ -1583,9 +1590,7 @@ func TestDownloadingKandosYTDLPRunsTheOutdatedDownloadsAgain(t *testing.T) {
 	// The tools are looked up again with ffmpeg and whisper-cli first on PATH; Kando's own yt-dlp comes before any on PATH. They are scripts of their own rather than links to /bin/false, which macOS does not have: a dangling link is no program, so the lookup would fall through to whatever the machine has, or find none and fail the job's check before its download. They answer their version, as the check of the tools asks it (toolsCheck), which would otherwise hold the jobs back as programs that do not start, and fail at anything else.
 	bin := t.TempDir()
 	for _, name := range []string{"ffmpeg", "whisper-cli"} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\ncase \"$1\" in -version|--version) echo 1.0; exit 0;; esac\nexit 1\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		writeFakeScript(t, bin, name, "case \"$1\" in -version|--version) echo 1.0; exit 0;; esac\nexit 1")
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	own := t.TempDir()
@@ -1593,17 +1598,8 @@ func TestDownloadingKandosYTDLPRunsTheOutdatedDownloadsAgain(t *testing.T) {
 	media.OwnToolsDir = own
 	t.Cleanup(func() { media.OwnToolsDir = saved })
 	args := filepath.Join(t.TempDir(), "args")
-	downloaded := recordingYTDLP(t, args, "2026.11.03")
 	a.kits.install = func(ctx context.Context, kit media.Kit, dir string, progress func(written, total int64)) (string, error) {
-		data, err := os.ReadFile(downloaded)
-		if err != nil {
-			return "", err
-		}
-		path := filepath.Join(dir, kit.ID, kit.Program)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return "", err
-		}
-		return path, os.WriteFile(path, data, 0o755)
+		return recordingYTDLPIn(t, filepath.Join(dir, kit.ID), args, "2026.11.03"), nil
 	}
 
 	source := "https://www.youtube.com/watch?v=jNQXAC9IVRw"
@@ -1620,6 +1616,9 @@ func TestDownloadingKandosYTDLPRunsTheOutdatedDownloadsAgain(t *testing.T) {
 	a.RunRemedy(film, remedyDownloadYTDLP)
 	queueUntilState(t, updates, func() bool { return !a.queue.ytdlp.kitRetry && !a.queue.ytdlp.updating })
 	want := filepath.Join(own, kit.ID, "yt-dlp")
+	if runtime.GOOS == "windows" {
+		want += ".exe"
+	}
 	if a.pipeline.(media.Tools).YTDLP != want {
 		t.Fatalf("the pipeline downloads with %q, want %q", a.pipeline.(media.Tools).YTDLP, want)
 	}
