@@ -22,7 +22,7 @@ func (l Link) URL() string {
 	return Scheme + "://continue?" + url.Values{"film": {l.Film}}.Encode()
 }
 
-// ReadLink is what a link of the app's scheme opens, false for any other link. Anyone can write such a link, so it opens only what a widget does, and the app finds the film by its key among those it lists.
+// ReadLink is what a link of the app's scheme opens, false for any other link. Anyone can write such a link, so it opens only what a widget does, and the app finds the film by its key among those it lists. The share extension's kando-mobile://nsgo-share (nsgo.yaml's apple.share_open_app), which only brings the app forward after a share, opens nothing.
 func ReadLink(link string) (Link, bool) {
 	u, err := url.Parse(link)
 	if err != nil || !strings.EqualFold(u.Scheme, Scheme) {
