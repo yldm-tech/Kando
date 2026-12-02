@@ -84,7 +84,7 @@ func TestKitsDownloadWhatIsMissingWhenReady(t *testing.T) {
 	tools := a.pipeline.(media.Tools)
 	for program, path := range map[string]string{"yt-dlp": tools.YTDLP, "ffmpeg": tools.FFmpeg, "whisper-cli": tools.Whisper} {
 		kit, _ := media.KitFor(program)
-		if want := filepath.Join(dir, kit.ID, program); path != want {
+		if want := kitFile(dir, kit.ID, program); path != want {
 			t.Errorf("%s at %q, want the download %q", program, path, want)
 		}
 	}
