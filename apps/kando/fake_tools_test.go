@@ -31,6 +31,7 @@ const (
 	fakeFFmpegVersion  = "ffmpeg version 7.1.1 Copyright (c) 2000-2025 the FFmpeg developers"
 	fakeYTDLPVersion   = "2026.09.14"
 	fakeWhisperVersion = "whisper-cli version 1.8.2"
+	fakeDenoVersion    = "deno 2.5.6"
 )
 
 // The fake ffmpeg's clips are 640×360 at ten frames a second, and its scene clips 1920×1080, the size of the larger scene pictures. How long each is and its picture are in the video file (writeFakeClip, writeFakeScene).
@@ -53,6 +54,9 @@ func init() {
 		os.Exit(fakeYTDLP(os.Args[1:]))
 	case "whisper-cli":
 		os.Exit(fakeVersionOnly(os.Args[1:], "--version", fakeWhisperVersion))
+	case "deno":
+		// Kando's own Deno, which a fake download on Windows links to this binary (writeKitProgram).
+		os.Exit(fakeVersionOnly(os.Args[1:], "--version", fakeDenoVersion))
 	}
 }
 
