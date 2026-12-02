@@ -241,7 +241,7 @@ func (t Tools) fetchSubtitles(ctx context.Context, source, language string, whic
 	if t.FFmpeg != "" {
 		args = append(args, "--ffmpeg-location", t.FFmpeg)
 	}
-	args = append(args, t.ytdlpRuntimeArgs()...)
+	args = append(args, t.ytdlpArgs()...)
 	if t.Cookies != "" {
 		args = append(args, "--cookies-from-browser", t.Cookies)
 	}

@@ -439,7 +439,7 @@ func (t Tools) ytdlpDownload(ctx context.Context, source, temp string, named *bo
 	if t.FFmpeg != "" {
 		args = append(args, "--ffmpeg-location", t.FFmpeg)
 	}
-	args = append(args, t.ytdlpRuntimeArgs()...)
+	args = append(args, t.ytdlpArgs()...)
 	if t.Cookies != "" {
 		args = append(args, "--cookies-from-browser", t.Cookies)
 	}
@@ -470,6 +470,16 @@ func (t Tools) ytdlpDownload(ctx context.Context, source, temp string, named *bo
 		return "", errors.New("yt-dlp did not report the downloaded file")
 	}
 	return reader.path, nil
+}
+
+// ytdlpArgs are the options every run of yt-dlp whose output Kando reads takes: what it prints in UTF-8 (ytdlpEncoding) and the JavaScript runtime it solves YouTube's challenges with (ytdlpRuntimeArgs).
+func (t Tools) ytdlpArgs() []string {
+	return append(ytdlpEncoding(), t.ytdlpRuntimeArgs()...)
+}
+
+// ytdlpEncoding has yt-dlp print in UTF-8, as Kando reads what it prints. Without it yt-dlp writes to a pipe on Windows in the system's ANSI code page, as IBM437 or Windows-1252 on an English system, and drops every character the code page has not: the path it says it saved a video to (after_move:filepath) loses the letters of a library named 我的影片.kando, or of a title in Japanese, so the film is looked for where it is not and its job fails ("the video's length cannot be told"), and the titles and errors it reports lose them too.
+func ytdlpEncoding() []string {
+	return []string{"--encoding", "utf-8"}
 }
 
 // ytdlpRuntimeArgs has yt-dlp solve YouTube's JavaScript challenges with the Deno Kando found (Tools.Deno), by its path: yt-dlp looks for Deno only on PATH, which an app opened from Finder or a desktop launcher does not extend to Homebrew's folder, and Kando's own Deno is in neither. Without one, the formats YouTube serves only to a client that solved them are missing, which a signed-in download, that yt-dlp asks of YouTube's web clients, fails for ("The page needs to be reloaded", "No video formats found"). Empty when Kando found no Deno, and yt-dlp looks on PATH as it would.
