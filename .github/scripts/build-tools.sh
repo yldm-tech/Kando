@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # build-tools.sh <target> <out>
 #
-# Builds the ffmpeg and whisper-cli Kando downloads for target (darwin-arm64, darwin-amd64, linux-amd64 or linux-arm64) from the sources .github/tools.env pins, and writes them to out as ffmpeg-<version>-<target>.tar.gz and whisper-<version>-<target>.tar.gz. Each archive holds its programs at the top, with the licenses beside them, as Kando unpacks it into a folder of its own. It runs on a machine of the target's own system and processor.
+# Builds the ffmpeg and whisper-cli Kando downloads for target (darwin-arm64, darwin-amd64, linux-amd64, linux-arm64, windows-amd64 or windows-arm64) from the sources .github/tools.env pins, and writes them to out as ffmpeg-<version>-<target>.tar.gz and whisper-<version>-<target>.tar.gz. Each archive holds its programs at the top, with the licenses beside them, as Kando unpacks it into a folder of its own. It runs on a machine of the target's own system and processor; on Windows in Git Bash, with the environment of the Visual Studio command prompt for the target (vcvarsall.bat), as the Tools workflow starts it.
 set -euo pipefail
 
 target=$1
@@ -13,13 +13,22 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 prefix=$work/prefix
-jobs=$(getconf _NPROCESSORS_ONLN)
+jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-2}")
+# exe is the suffix of the target's programs.
+exe=
+case $target in
+  windows-*) exe=.exe ;;
+esac
 
 # fetch downloads url to the work folder as name and stops unless its SHA-256 is sum.
 fetch() {
   local url=$1 name=$2 sum=$3
   curl -fsSL --retry 3 -o "$work/$name" "$url"
-  echo "$sum  $work/$name" | shasum -a 256 -c - >/dev/null
+  if command -v sha256sum >/dev/null; then
+    echo "$sum  $work/$name" | sha256sum -c - >/dev/null
+  else
+    echo "$sum  $work/$name" | shasum -a 256 -c - >/dev/null
+  fi
 }
 
 # pack writes the files of dir, at its top, into out/name.
@@ -39,10 +48,28 @@ check_macho() {
   fi
 }
 
+# check_pe stops when a Windows program or library needs a DLL that is neither beside it nor Windows' own. The runner has the Visual C++ runtime installed, which a user's computer may not, so it is named rather than looked for.
+check_pe() {
+  local file=$1 system32 dll lower foreign=
+  system32=$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32
+  while IFS= read -r dll; do
+    lower=$(printf %s "$dll" | tr '[:upper:]' '[:lower:]')
+    case $lower in
+      api-ms-win-* | ext-ms-win-*) continue ;;
+      vcruntime* | msvcp* | vcomp* | concrt* | libomp* | libgcc* | libstdc++* | libwinpthread*) foreign="$foreign $dll" ;;
+      *) [ -e "$(dirname "$file")/$dll" ] || [ -e "$system32/$dll" ] || foreign="$foreign $dll" ;;
+    esac
+  done < <(llvm-objdump -p "$file" | sed -n 's/^ *DLL Name: //p')
+  if [ -n "$foreign" ]; then
+    echo "::error::$file needs DLLs a user's Windows may not have:$foreign"
+    exit 1
+  fi
+}
+
 # smoke transcribes a second of silence with the smallest model, so a program that starts but cannot load its backends fails here rather than on a user's computer.
 smoke() {
   fetch "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin" ggml-tiny.bin be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21
-  "$work/ffmpeg-out/ffmpeg" -nostdin -loglevel error -f lavfi -i anullsrc=r=16000:cl=mono -t 1 -c:a pcm_s16le "$work/silence.wav"
+  "$work/ffmpeg-out/ffmpeg$exe" -nostdin -loglevel error -f lavfi -i anullsrc=r=16000:cl=mono -t 1 -c:a pcm_s16le "$work/silence.wav"
   if ! "$1" -m "$work/ggml-tiny.bin" -f "$work/silence.wav" -np -oj -of "$work/silence" >"$work/smoke.log" 2>&1 || [ ! -s "$work/silence.json" ]; then
     cat "$work/smoke.log"
     echo "::error::whisper-cli could not transcribe"
@@ -105,6 +132,23 @@ ffmpeg_linux() {
   pack "$dir" "ffmpeg-$FFMPEG_VERSION-$target.tar.gz"
 }
 
+ffmpeg_windows() {
+  local arch=win64 sum=$BTBN_WIN64_SHA256
+  if [ "$target" = windows-arm64 ]; then
+    arch=winarm64 sum=$BTBN_WINARM64_SHA256
+  fi
+  local name="$BTBN_WIN_BUILD-$arch-lgpl-${FFMPEG_VERSION%.*}"
+  fetch "https://github.com/BtbN/FFmpeg-Builds/releases/download/$BTBN_WIN_RELEASE/$name.zip" ffmpeg.zip "$sum"
+  7z x -y -o"$(cygpath -w "$work")" "$(cygpath -w "$work/ffmpeg.zip")" >/dev/null
+  local dir=$work/ffmpeg-out
+  mkdir -p "$dir"
+  cp "$work/$name/bin/ffmpeg.exe" "$dir/"
+  cp "$work/$name/LICENSE.txt" "$dir/LICENSE-ffmpeg.txt"
+  check_pe "$dir/ffmpeg.exe"
+  "$dir/ffmpeg.exe" -hide_banner -version | head -1
+  pack "$dir" "ffmpeg-$FFMPEG_VERSION-$target.tar.gz"
+}
+
 whisper() {
   fetch "https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v$WHISPER_VERSION.tar.gz" whisper.tar.gz "$WHISPER_SHA256"
   tar -C "$work" -xzf "$work/whisper.tar.gz"
@@ -127,11 +171,22 @@ whisper() {
       # The ARM64 variants need a newer compiler than the older Ubuntu has, so it is one program for every ARMv8 processor.
       flags+=(-DBUILD_SHARED_LIBS=OFF)
       ;;
+    windows-*)
+      # The C runtime is linked into each program and library, and OpenMP, whose runtime is a DLL of its own, is left out, so nothing needs the Visual C++ runtime installed (check_pe). CMP0091 lets CMAKE_MSVC_RUNTIME_LIBRARY choose it, which whisper.cpp's old minimum version would not.
+      flags+=(-G Ninja -DGGML_OPENMP=OFF -DWHISPER_SDL2=OFF -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+      if [ "$target" = windows-amd64 ]; then
+        # A backend per processor generation, loaded from beside the program, as on Linux.
+        flags+=(-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON)
+      else
+        # ggml builds for ARM on Windows only with clang, which has no variants there, so it is one program for ARMv8.2 with dot products, as every processor Windows 11 runs on has.
+        flags+=(-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod)
+      fi
+      ;;
   esac
   cmake -S "$src" -B "$build" "${flags[@]}"
   cmake --build "$build" --parallel "$jobs" --target whisper-cli
   mkdir -p "$dir"
-  cp "$build/bin/whisper-cli" "$dir/"
+  cp "$build/bin/whisper-cli$exe" "$dir/"
   case $target in
     darwin-*)
       check_macho "$dir/whisper-cli"
@@ -149,11 +204,21 @@ whisper() {
         [ -e "$backend" ] && cp -L "$backend" "$dir/"
       done
       ;;
+    windows-amd64)
+      # As on Linux, the CPU backends are targets of their own. The libraries are beside the program in bin.
+      cmake --build "$build" --parallel "$jobs"
+      cp "$build"/bin/whisper.dll "$build"/bin/ggml*.dll "$dir/"
+      ;;
   esac
+  if [[ $target == windows-* ]]; then
+    for file in "$dir"/*.exe "$dir"/*.dll; do
+      [ -e "$file" ] && check_pe "$file"
+    done
+  fi
   if [[ $target == linux-* ]]; then
     echo "glibc: $(objdump -T "$dir"/* 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
   fi
-  smoke "$dir/whisper-cli"
+  smoke "$dir/whisper-cli$exe"
   cp "$src/LICENSE" "$dir/LICENSE-whisper.cpp.txt"
   pack "$dir" "whisper-$WHISPER_VERSION-$target.tar.gz"
 }
@@ -161,6 +226,7 @@ whisper() {
 case $target in
   darwin-arm64 | darwin-amd64) ffmpeg_darwin ;;
   linux-amd64 | linux-arm64) ffmpeg_linux ;;
+  windows-amd64 | windows-arm64) ffmpeg_windows ;;
   *)
     echo "unknown target $target" >&2
     exit 2

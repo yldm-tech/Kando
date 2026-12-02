@@ -22,7 +22,7 @@ import (
 type Kit struct {
 	// ID is the kit's folder: "yt-dlp", "ffmpeg", "whisper" or "deno".
 	ID string
-	// Program is the program Kando runs from the folder, as lookTool names it.
+	// Program is the program Kando runs from the folder, as lookTool names it; on Windows its file has .exe (programFile).
 	Program string
 	Version string
 	URL     string
@@ -58,7 +58,7 @@ const ytdlpRelease = "https://github.com/yt-dlp/yt-dlp/releases/download/" + ytd
 // denoRelease is the Deno release the deno kit is. YouTube serves its videos' addresses only to a client that solves a challenge in JavaScript, which yt-dlp hands to a JavaScript runtime with the solver scripts its standalone build carries (https://github.com/yt-dlp/yt-dlp/wiki/EJS); a signed-in download, which yt-dlp asks of YouTube's web clients, finds no formats without it. Deno is the runtime yt-dlp enables by default. The kit is a fallback: the computer's Deno, as Homebrew's, is run when there is one.
 const denoRelease = "https://github.com/denoland/deno/releases/download/v" + denoVersion + "/"
 
-// kits is every kit by platform, as GOOS-GOARCH. A platform not listed, such as Windows, gets none, and its user installs the programs.
+// kits is every kit by platform, as GOOS-GOARCH. A program its platform does not list is its user's to install (SourceFor). On Windows a kit that is not an archive is a Windows program, which InstallKit saves under its .exe name (programFile).
 var kits = map[string][]Kit{
 	"darwin-arm64": {
 		{ID: "yt-dlp", Program: "yt-dlp", Version: ytdlpVersion, URL: ytdlpRelease + "yt-dlp_macos", SHA256: "57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb", Size: 37478576, Updates: true},
@@ -84,11 +84,30 @@ var kits = map[string][]Kit{
 		{ID: "whisper", Program: "whisper-cli", Version: whisperVersion, URL: toolsRelease + "whisper-" + whisperVersion + "-linux-arm64.tar.gz", SHA256: "7273286ed3ba373477e394609a9856482a67c588829f09a349888bec2fb8ac71", Size: 1172279, Archive: true, Fallback: true},
 		{ID: "deno", Program: "deno", Version: denoVersion, URL: denoRelease + "deno-aarch64-unknown-linux-gnu.zip", SHA256: "d49596c20b9788cf8f5d8ddf644103d4bde56ed239753f0bdb92ba9361d51905", Size: 40120596, Zip: true, Fallback: true},
 	},
+	"windows-amd64": {
+		{ID: "yt-dlp", Program: "yt-dlp", Version: ytdlpVersion, URL: ytdlpRelease + "yt-dlp.exe", SHA256: "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c", Size: 23627865, Updates: true},
+		{ID: "deno", Program: "deno", Version: denoVersion, URL: denoRelease + "deno-x86_64-pc-windows-msvc.zip", SHA256: "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf", Size: 42917472, Zip: true, Fallback: true},
+	},
+	"windows-arm64": {
+		{ID: "yt-dlp", Program: "yt-dlp", Version: ytdlpVersion, URL: ytdlpRelease + "yt-dlp_arm64.exe", SHA256: "9bb324203d02970b70dab6c9f6a48bd5ff185db7859d562cdacd1dc655ccb72a", Size: 22824772, Updates: true},
+		{ID: "deno", Program: "deno", Version: denoVersion, URL: denoRelease + "deno-aarch64-pc-windows-msvc.zip", SHA256: "b413b92b735b50c198e8fe3b85af1aa50e29d5f72e229aab701d132286e14cef", Size: 41163152, Zip: true, Fallback: true},
+	},
 }
+
+// goos is the system whose kits KitFor picks and whose file names InstallKit and OwnTool use: runtime.GOOS, which tests change to check another system's.
+var goos = runtime.GOOS
 
 // KitFor is the kit that provides program on this computer's platform.
 func KitFor(program string) (Kit, bool) {
-	return kitOn(runtime.GOOS+"-"+runtime.GOARCH, program)
+	return kitOn(goos+"-"+runtime.GOARCH, program)
+}
+
+// programFile is the name of program's file in its kit's folder: the name lookTool asks for, with .exe on Windows. Kit.Program stays without it, as the app asks KitFor and lookTool for a program by the same name on every system.
+func programFile(program string) string {
+	if goos == "windows" {
+		return program + ".exe"
+	}
+	return program
 }
 
 func kitOn(platform, program string) (Kit, bool) {
@@ -100,7 +119,7 @@ func kitOn(platform, program string) (Kit, bool) {
 	return Kit{}, false
 }
 
-// Source is where the user gets a program that Kando downloads no kit of on this platform, as on Windows (KitFor).
+// Source is where the user gets a program that Kando downloads no kit of on this platform (KitFor).
 type Source struct {
 	// Page is the program's own page of builds for the platform, or of how to install it.
 	Page string
@@ -109,7 +128,7 @@ type Source struct {
 }
 
 // SourceFor is where the user gets program on this computer's platform; false for a program Kando names no source of.
-func SourceFor(program string) (Source, bool) { return sourceOn(runtime.GOOS, program) }
+func SourceFor(program string) (Source, bool) { return sourceOn(goos, program) }
 
 func sourceOn(goos, program string) (Source, bool) {
 	if goos == "windows" {
@@ -144,7 +163,7 @@ func OwnTool(program string) string {
 	if !ok {
 		return ""
 	}
-	path := filepath.Join(OwnToolsDir, kit.ID, program)
+	path := filepath.Join(OwnToolsDir, kit.ID, programFile(program))
 	if !isExecutable(path) {
 		return ""
 	}
@@ -184,6 +203,7 @@ func InstallKit(ctx context.Context, kit Kit, dir string, progress func(written,
 		return "", err
 	}
 	unpacked := filepath.Join(staging, kit.ID)
+	file := programFile(kit.Program)
 	switch {
 	case kit.Archive:
 		if err := untarGz(download, unpacked); err != nil {
@@ -197,13 +217,13 @@ func InstallKit(ctx context.Context, kit Kit, dir string, progress func(written,
 		if err := os.Mkdir(unpacked, 0o755); err != nil {
 			return "", err
 		}
-		if err := os.Rename(download, filepath.Join(unpacked, kit.Program)); err != nil {
+		if err := os.Rename(download, filepath.Join(unpacked, file)); err != nil {
 			return "", err
 		}
 	}
-	program := filepath.Join(unpacked, kit.Program)
+	program := filepath.Join(unpacked, file)
 	if err := os.Chmod(program, 0o755); err != nil {
-		return "", fmt.Errorf("%s: %s is not in the download", kit.ID, kit.Program)
+		return "", fmt.Errorf("%s: %s is not in the download", kit.ID, file)
 	}
 	if err := os.WriteFile(filepath.Join(unpacked, kitVersionFile), []byte(kit.Version+"\n"), 0o644); err != nil {
 		return "", err
@@ -215,7 +235,7 @@ func InstallKit(ctx context.Context, kit Kit, dir string, progress func(written,
 	if err := os.Rename(unpacked, final); err != nil {
 		return "", err
 	}
-	return filepath.Join(final, kit.Program), nil
+	return filepath.Join(final, file), nil
 }
 
 // fetchChecked writes what kit.URL serves to dest and fails unless its SHA-256 is kit.SHA256. A server that stops sending fails it with ErrStalled (downloadGet); a kit is small enough to download again whole, so nothing is resumed.

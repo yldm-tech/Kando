@@ -1,6 +1,6 @@
 name: Tools
 
-# Builds the ffmpeg and whisper-cli that Kando downloads on its first launch (.github/scripts/build-tools.sh, from the sources .github/tools.env pins), one runner per platform, and publishes them as the assets of the prerelease TOOLS_RELEASE. A release that exists is left as it is: Kando pins the SHA-256 of each asset (packages/media/toolkit.go), so changing what is built takes a new TOOLS_RELEASE, and the Check job then fails until the pins name the new assets.
+# Builds the ffmpeg and whisper-cli that Kando downloads on its first launch (.github/scripts/build-tools.sh, from the sources .github/tools.env pins), one runner per platform, and publishes them as the assets of the prerelease TOOLS_RELEASE. An asset the release holds is never rebuilt or replaced: Kando pins the SHA-256 of each asset (packages/media/toolkit.go), so changing what is built for a platform the release holds takes a new TOOLS_RELEASE. Plan leaves out the platforms whose archives the release holds, so a run builds only the platforms it lacks, as one added to the list, and Publish adds their archives to it. Publish runs on main and when the workflow is started by hand, never on the push of another branch, which builds to check the build. The Check job then fails until the pins name the new assets.
 on:
   push:
     paths:
@@ -18,25 +18,65 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Every platform Kando downloads the programs on, and the runner that builds them: one of the platform's own system and processor. Linux is built on an older Ubuntu, so the programs need no newer glibc than the systems Kando supports; vcvars is the Visual Studio command prompt a Windows build runs in (vcvarsall.bat), for the runner's own processor.
+      - name: Choose the platforms the release lacks
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . .github/tools.env
+          cat > "$RUNNER_TEMP/targets.json" <<'JSON'
+          [
+            { "target": "darwin-arm64", "os": "macos-latest" },
+            { "target": "darwin-amd64", "os": "macos-15-intel" },
+            { "target": "linux-amd64", "os": "ubuntu-latest", "container": "ubuntu:22.04" },
+            { "target": "linux-arm64", "os": "ubuntu-24.04-arm", "container": "ubuntu:22.04" },
+            { "target": "windows-amd64", "os": "windows-latest", "vcvars": "x64" },
+            { "target": "windows-arm64", "os": "windows-11-arm", "vcvars": "arm64" }
+          ]
+          JSON
+          # A release that is not there yet holds nothing, so every platform is built.
+          gh release view "$TOOLS_RELEASE" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' > "$RUNNER_TEMP/held.txt" 2>/dev/null || : > "$RUNNER_TEMP/held.txt"
+          include=$(jq -c --rawfile held "$RUNNER_TEMP/held.txt" --arg ffmpeg "$FFMPEG_VERSION" --arg whisper "$WHISPER_VERSION" '
+            ($held | split("\n")) as $names
+            | map(.target as $t | select((($names | index("ffmpeg-\($ffmpeg)-\($t).tar.gz")) and ($names | index("whisper-\($whisper)-\($t).tar.gz"))) | not))' "$RUNNER_TEMP/targets.json")
+          echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
+          if [ "$include" = "[]" ]; then
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            echo "$TOOLS_RELEASE holds every platform's archives; nothing is built." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "any=true" >> "$GITHUB_OUTPUT"
+            echo "Building $(jq -r 'map(.target) | join(", ")' <<<"$include"), which $TOOLS_RELEASE does not hold." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
     name: Build (${{ matrix.target }})
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { target: darwin-arm64, os: macos-latest }
-          - { target: darwin-amd64, os: macos-15-intel }
-          # Built on an older Ubuntu, so the programs need no newer glibc than the systems Kando supports.
-          - { target: linux-amd64, os: ubuntu-latest, container: "ubuntu:22.04" }
-          - { target: linux-arm64, os: ubuntu-24.04-arm, container: "ubuntu:22.04" }
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The Windows runners have CMake, Ninja, LLVM, 7-Zip and Visual Studio already.
       - name: Install the build tools
+        if: runner.os != 'Windows'
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
             brew install meson ninja nasm
@@ -45,7 +85,16 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cmake curl ca-certificates xz-utils binutils
           fi
       - name: Build
+        if: runner.os != 'Windows'
         run: .github/scripts/build-tools.sh "${{ matrix.target }}" dist
+      # The script runs in Git Bash, started from the Visual Studio command prompt so that the compilers find their headers, libraries and linker.
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set "VS=%%i"
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.vcvars }} || exit /b 1
+          "%ProgramFiles%\Git\bin\bash.exe" .github/scripts/build-tools.sh "${{ matrix.target }}" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tools-${{ matrix.target }}
@@ -54,7 +103,8 @@ jobs:
 
   publish:
     name: Publish
-    needs: build
+    needs: [plan, build]
+    if: success() && needs.plan.outputs.any == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -74,7 +124,31 @@ jobs:
         run: |
           . .github/tools.env
           if gh release view "$TOOLS_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$TOOLS_RELEASE exists and is left as it is." >> "$GITHUB_STEP_SUMMARY"
+            # Only the assets the release does not hold are added; the ones it holds stay as Kando pins them.
+            held=$(gh release view "$TOOLS_RELEASE" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
+            added=()
+            for file in dist/*; do
+              grep -qxF "${file#dist/}" <<<"$held" || added+=("${file#dist/}")
+            done
+            if [ ${#added[@]} -eq 0 ]; then
+              echo "$TOOLS_RELEASE holds every asset already and is left as it is." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            (cd dist && gh release upload "$TOOLS_RELEASE" "${added[@]}" --repo "$GITHUB_REPOSITORY")
+            # The notes keep what they said above the checksums, say which run added which assets, and list the checksums of all of them.
+            gh release view "$TOOLS_RELEASE" --repo "$GITHUB_REPOSITORY" --json body -q .body > "$RUNNER_TEMP/body.md"
+            awk '/^```/ { n++; next } n == 1' "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/sums.txt"
+            (cd dist && sha256sum -- "${added[@]}") >> "$RUNNER_TEMP/sums.txt"
+            {
+              awk '/^```/ { exit } { print }' "$RUNNER_TEMP/body.md"
+              echo "Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID added ${added[*]}."
+              echo
+              echo '```'
+              sort -k2 "$RUNNER_TEMP/sums.txt"
+              echo '```'
+            } > "$RUNNER_TEMP/notes.md"
+            gh release edit "$TOOLS_RELEASE" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+            cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           (cd dist && sha256sum -- *) > "$RUNNER_TEMP/sums.txt"
@@ -91,6 +165,8 @@ jobs:
   check:
     name: Check the pins
     needs: publish
+    # It runs when Publish was skipped too, as on the push of a branch, and checks the assets the release holds.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
