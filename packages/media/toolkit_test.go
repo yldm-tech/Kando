@@ -290,8 +290,8 @@ func TestKitsArePinned(t *testing.T) {
 		"darwin-amd64":  all,
 		"linux-amd64":   all,
 		"linux-arm64":   all,
-		"windows-amd64": {"yt-dlp", "deno"},
-		"windows-arm64": {"yt-dlp", "deno"},
+		"windows-amd64": all,
+		"windows-arm64": all,
 	} {
 		for _, program := range programs {
 			kit, ok := kitOn(platform, program)
