@@ -9,7 +9,7 @@ permissions:
 jobs:
   debug:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -22,41 +22,26 @@ jobs:
           choco install ffmpeg -y --no-progress
           Get-Command ffmpeg | % Source
           ls C:\ProgramData\chocolatey\bin | % Name
-      - name: Build
-        shell: pwsh
-        run: go test -c -o k.test.exe ./apps/kando/
       - name: Enable crash dumps
         shell: pwsh
         run: |
-          New-Item -Force -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\k.test.exe" | Out-Null
-          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\k.test.exe" -Name DumpFolder -Value "$env:RUNNER_TEMP\dumps" -Type ExpandString
-          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\k.test.exe" -Name DumpType -Value 1 -Type DWord
+          New-Item -Force -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\kando.test.exe" | Out-Null
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\kando.test.exe" -Name DumpFolder -Value "$env:RUNNER_TEMP\dumps" -Type ExpandString
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\kando.test.exe" -Name DumpType -Value 1 -Type DWord
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\dumps" | Out-Null
           Test-Path "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
-      - name: Run beside the other packages
-        shell: pwsh
+      - name: go test as CI does, with an exec wrapper
+        shell: bash
         env:
           KANDO_REQUIRE_FFMPEG: "1"
+          PKGS: ./apps/kando/... ./apps/mobile/... ./packages/core/... ./packages/media/... ./packages/remotefs/... ./packages/study/... ./packages/sync/... ./packages/track/...
         run: |
-          $pkgs = "./apps/kando/account/... ./apps/kando/browse/... ./apps/kando/film/... ./apps/kando/films/... ./apps/kando/plugins/... ./apps/kando/settings/... ./apps/mobile/... ./packages/core/... ./packages/media/... ./packages/remotefs/... ./packages/study/... ./packages/sync/... ./packages/track/..."
-          for ($i = 0; $i -lt 4; $i++) {
-            $root = (Get-Location).Path
-            $job = Start-Job -ScriptBlock { param($r, $p) Set-Location $r; $env:KANDO_REQUIRE_FFMPEG = "1"; Invoke-Expression "go test -count=1 -timeout 10m $p" 2>&1 | Out-Null } -ArgumentList $root, $pkgs
-            Push-Location apps/kando
-            $start = Get-Date
-            $p = Start-Process -FilePath ..\..\k.test.exe -ArgumentList "-test.v","-test.timeout=10m","-test.paniconexit0" -RedirectStandardOutput ..\..\run$i.out -RedirectStandardError ..\..\run$i.err -NoNewWindow -PassThru -Wait
-            Pop-Location
-            "round $i exit=0x{0:x} after {1:n0}s" -f $p.ExitCode, ((Get-Date) - $start).TotalSeconds
-            if ($p.ExitCode -ne 0) {
-              "--- stdout tail"; Get-Content run$i.out -Tail 30
-              "--- stderr tail"; Get-Content run$i.err -Tail 15
-              "--- failures"; Select-String -Path run$i.out -Pattern "--- FAIL" | % Line
-              "--- events"
-              Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$start} -ErrorAction SilentlyContinue | ? { $_.ProviderName -match 'Application Error|Windows Error Reporting|\.NET Runtime' } | % { $_.TimeCreated.ToString('HH:mm:ss') + ' ' + $_.ProviderName + ' ' + ($_.Message -replace '\s+',' ') } | Select-Object -First 10
-              "--- dumps"; Get-ChildItem "$env:RUNNER_TEMP\dumps" -ErrorAction SilentlyContinue | % FullName
-            }
-            Wait-Job $job | Out-Null; Remove-Job $job
-          }
+          wrap="$(cygpath -w "$PWD/.github/wrap.ps1")"
+          for i in 1 2 3 4; do
+            echo "=== round $i"
+            go test -count=1 -timeout 10m -exec "pwsh -NoProfile -File $wrap" $PKGS > out$i.txt 2>&1 || true
+            grep -E 'WRAP|^(FAIL|ok) +kando/apps/kando\s|--- FAIL' out$i.txt | head -20
+          done
       - name: Analyze dumps
         if: always()
         shell: pwsh
