@@ -2902,6 +2902,7 @@ plusSubscribePrice: "{period, select, year {年額で登録（{price}/年）…}
 plusMonthlyAI: "{period, select, year {年額プランで年 {amount}} other {月額プランで月 {amount}}}"
 plusCompareMonthly: "月額"
 plusCompareLifetime: "買い切り"
+plusLifetimeNoAI: "買い切りには AI 利用枠は含まれません。月額プランを追加すると使えます。"
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "{column}で並べ替え"
   diffUnchangedLines: "変更されていない {n} 行"

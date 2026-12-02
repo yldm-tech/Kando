@@ -4485,6 +4485,7 @@ const (
 	textPlusSubscribe
 	textPlusCompareMonthly
 	textPlusCompareLifetime
+	textPlusLifetimeNoAI
 	numTexts
 )
 
@@ -6556,6 +6557,7 @@ var keyOfText = [numTexts]string{
 	"plusSubscribe",
 	"plusCompareMonthly",
 	"plusCompareLifetime",
+	"plusLifetimeNoAI",
 }
 
 // textsEn are the messages without arguments in en.
@@ -8624,7 +8626,8 @@ var textsEn = i18n.NewTexts(""+
 	"Buy Lifetime…"+
 	"Subscribe…"+
 	"Monthly"+
-	"Lifetime",
+	"Lifetime"+
+	"Lifetime doesn't include the AI allowance. Subscribe monthly as well to get it.",
 	[]uint16{
 		5,
 		19,
@@ -10691,6 +10694,7 @@ var textsEn = i18n.NewTexts(""+
 		12,
 		7,
 		8,
+		79,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -12759,7 +12763,8 @@ var textsJa = i18n.NewTexts(""+
 	"買い切りで購入…"+
 	"月額で登録…"+
 	"月額"+
-	"買い切り",
+	"買い切り"+
+	"買い切りには AI 利用枠は含まれません。月額プランを追加すると使えます。",
 	[]uint16{
 		5,
 		30,
@@ -14826,6 +14831,7 @@ var textsJa = i18n.NewTexts(""+
 		18,
 		6,
 		12,
+		103,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -16894,7 +16900,8 @@ var textsKo = i18n.NewTexts(""+
 	"평생 이용권 구매…"+
 	"구독…"+
 	"월간"+
-	"평생",
+	"평생"+
+	"평생 이용권에는 AI 사용량이 포함되지 않습니다. 월간 구독을 추가하면 사용할 수 있습니다.",
 	[]uint16{
 		5,
 		28,
@@ -18961,6 +18968,7 @@ var textsKo = i18n.NewTexts(""+
 		9,
 		6,
 		6,
+		123,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -21029,7 +21037,8 @@ var textsZhHans = i18n.NewTexts(""+
 	"买断…"+
 	"订阅…"+
 	"月付"+
-	"买断",
+	"买断"+
+	"买断不含 AI 额度，可另订月付获得。",
 	[]uint16{
 		6,
 		15,
@@ -23096,6 +23105,7 @@ var textsZhHans = i18n.NewTexts(""+
 		9,
 		6,
 		6,
+		49,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -25164,7 +25174,8 @@ var textsZhHant = i18n.NewTexts(""+
 	"買斷…"+
 	"訂閱…"+
 	"月付"+
-	"買斷",
+	"買斷"+
+	"買斷不含 AI 額度，可另訂月付取得。",
 	[]uint16{
 		6,
 		15,
@@ -27231,6 +27242,7 @@ var textsZhHant = i18n.NewTexts(""+
 		9,
 		6,
 		6,
+		49,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -80425,6 +80437,15 @@ func PlusCompareLifetime(cx *core.Scope) string { return For(cx).PlusCompareLife
 
 // PlusCompareLifetime is the package's PlusCompareLifetime in the language of msgs.
 func (msgs Messages) PlusCompareLifetime() string { return msgs.text(textPlusCompareLifetime) }
+
+// PlusLifetimeNoAI says "Lifetime doesn't include the AI allowance. Subscribe monthly as well to get it."
+// in the language the app shows under cx.
+//
+// Footnote under the Kando Plus card in Settings › Membership, below Buy Lifetime, while both lifetime and the monthly plan with its AI allowance are on sale: tells the user before paying that the one-time purchase includes no AI allowance, which the monthly plan adds, also on top of lifetime.
+func PlusLifetimeNoAI(cx *core.Scope) string { return For(cx).PlusLifetimeNoAI() }
+
+// PlusLifetimeNoAI is the package's PlusLifetimeNoAI in the language of msgs.
+func (msgs Messages) PlusLifetimeNoAI() string { return msgs.text(textPlusLifetimeNoAI) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

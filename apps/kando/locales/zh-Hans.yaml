@@ -2901,3 +2901,4 @@ plusSubscribePrice: "{period, select, year {订阅（{price}/年）…} other {�
 plusMonthlyAI: "{period, select, year {订阅后每年 {amount}} other {订阅后每月 {amount}}}"
 plusCompareMonthly: "月付"
 plusCompareLifetime: "买断"
+plusLifetimeNoAI: "买断不含 AI 额度，可另订月付获得。"

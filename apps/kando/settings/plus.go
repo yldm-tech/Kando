@@ -95,6 +95,12 @@ func (x PlusAccount) lifetimeOffer() *kandocloud.Offer {
 	return x.Plus.LifetimeOffer
 }
 
+// lifetimeNoAI reports whether the page says, below 买断, that lifetime includes no AI allowance: while lifetime is on sale beside the monthly plan, which includes one.
+func (x PlusAccount) lifetimeNoAI() bool {
+	o := x.offer()
+	return x.lifetimeOffer() != nil && o != nil && o.AllowanceUSD > 0
+}
+
 // onSale reports whether the account has no Kando Plus and Kando Cloud offers the monthly plan, lifetime or both.
 func (x PlusAccount) onSale() bool { return x.offer() != nil || x.lifetimeOffer() != nil }
 
@@ -191,7 +197,7 @@ func plusAccountCard(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	return card
 }
 
-// plusStatus is the Kando Plus card: its state with 订阅, 买断, 付款 or 管理, this period's AI allowance and Kando Hosted while it is active, a lifetime member without the monthly plan being offered it for the AI allowance instead; that nothing is on sale yet while it is not; and when the last ask failed, when the answer shown is from, with 重试.
+// plusStatus is the Kando Plus card: its state with 订阅, 买断, 付款 or 管理, below 买断, while the monthly plan is on sale beside it, that lifetime includes no AI allowance; this period's AI allowance and Kando Hosted while it is active, a lifetime member without the monthly plan being offered it for the AI allowance instead; that nothing is on sale yet while it is not; and when the last ask failed, when the answer shown is from, with 重试.
 func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	statusLine := func() string {
 		x := acc()
@@ -275,6 +281,10 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 			return locales.PlusRelayUsed(cx, byteSize(pl.Hosted.UsedBytes), byteSize(pl.Hosted.QuotaBytes))
 		}}})
 	}}
+	// Lifetime includes no AI allowance; said where it is bought, before paying.
+	lifetimeNoAI := core.Show{When: func() bool { return acc().lifetimeNoAI() }, Then: func(cx *core.Scope) core.Node {
+		return form.Note(func() string { return locales.PlusLifetimeNoAI(cx) }, 0)
+	}}
 	closed := core.Show{When: func() bool { x := acc(); return x.Known && !x.Plus.Active && !x.onSale() }, Then: func(cx *core.Scope) core.Node {
 		return form.Note(func() string { return locales.PlusNotOnSale(cx) }, 0)
 	}}
@@ -300,7 +310,7 @@ func plusStatus(cx *core.Scope, a App, acc func() PlusAccount) core.Node {
 	)
 	// Its first row is titled Kando Plus, so the card goes without a label above it.
 	card.Style.Margin = core.Edges{Top: 12}
-	return core.Group([]core.Node{card, buyFailed, closed, stale})
+	return core.Group([]core.Node{card, buyFailed, lifetimeNoAI, closed, stale})
 }
 
 // plusAllowanceRow is this period's AI allowance: how much of it is used and when it resets, with a bar; or that it is used up, in the warning color, until it resets.
