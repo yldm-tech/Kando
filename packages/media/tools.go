@@ -327,7 +327,7 @@ func (t Tools) hearing(ctx context.Context) (model, language string) {
 	return t.WhisperModel, language
 }
 
-// CheckTranslate reports what translating needs and is missing, which Check leaves out (TranslateChecker): the translator's model and its sign-in, or, with Engine set, what Engine says it needs (its own CheckTranslate) and offline mode for one not on this computer.
+// CheckTranslate reports what translating needs and is missing, which Check leaves out (TranslateChecker): the translator's model, the API Key of a service that needs one (ErrNoAPIKey) and its sign-in, or, with Engine set, what Engine says it needs (its own CheckTranslate) and offline mode for one not on this computer.
 func (t Tools) CheckTranslate() error {
 	// A source of its own is checked by itself, as it needs neither the model nor the sign-in.
 	if t.Engine != nil {
@@ -348,6 +348,9 @@ func (t Tools) CheckTranslate() error {
 	var errs []error
 	if t.Translator.Model == "" {
 		errs = append(errs, errors.New("KANDO_LLM_MODEL is not set"))
+	}
+	if t.Translator.KeyMissing() {
+		errs = append(errs, ErrNoAPIKey)
 	}
 	if t.Translator.Credential != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -642,7 +645,7 @@ func (t Tools) engineErr(err error) error {
 	return &engineError{name: t.engineName(), err: err}
 }
 
-// chats reports whether Translator is set up to do what Kando asks of an AI service apart from translating, which goes to it even with Engine set: proofreading what the speech recognition heard, the final proofread and term suggestions. Without Engine it always is, as a job without its translator is told so before translating (CheckTranslate). With Engine it is when Translator has a model, an address and a key or a sign-in, and offline mode leaves it on; whether the sign-in still works is not asked, as that asks EveryAPI's servers. Make leaves those steps out when it is not (chatter).
+// chats reports whether Translator is set up to do what Kando asks of an AI service apart from translating, which goes to it even with Engine set: proofreading what the speech recognition heard, the final proofread and term suggestions. Without Engine it always is, as a job without its translator is told so before translating (CheckTranslate). With Engine it is when Translator has a model, an address and a key or a sign-in, a service that needs a key having one (KeyMissing), and offline mode leaves it on; whether the sign-in still works is not asked, as that asks EveryAPI's servers. Make leaves those steps out when it is not (chatter).
 func (t Tools) chats() bool {
 	if t.Engine == nil {
 		return true
@@ -651,7 +654,7 @@ func (t Tools) chats() bool {
 	switch {
 	case strings.TrimSpace(tr.Model) == "", strings.TrimSpace(tr.BaseURL) == "":
 		return false
-	case tr.EveryAPIUnsigned():
+	case tr.EveryAPIUnsigned(), tr.KeyMissing():
 		return false
 	}
 	return tr.offline() == nil

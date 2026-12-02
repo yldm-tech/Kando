@@ -235,3 +235,10 @@ func TestPlanExhausted(t *testing.T) {
 		t.Fatalf("Hint of a spent plan: %q %q", reason, section)
 	}
 }
+
+// A film made without its translation because the service needs an API Key and has none says to enter the key in AI Service, not that the service refused one.
+func TestTranslationHintOfAMissingKey(t *testing.T) {
+	if reason, section := TranslationHint(en, media.ErrNoAPIKey.Error(), ""); reason != en.PrecheckNoAPIKey() || section != sectionid.AI {
+		t.Fatalf("%q %q", reason, section)
+	}
+}

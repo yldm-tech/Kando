@@ -51,7 +51,9 @@ const DefaultContextLines = contextLines
 type ChatTranslator struct {
 	BaseURL string
 	APIKey  string
-	Model   string
+	// KeyRequired says the service cannot be reached without an API Key, as a cloud service but EveryAPI, whose sign-in stands in for one (the app's preset says so); a translator that has it and neither APIKey nor Credential is missing its key (KeyMissing).
+	KeyRequired bool
+	Model       string
 	// Prompt is the style instruction. {{language}} is replaced with the target language. Empty uses DefaultSubtitlePrompt.
 	Prompt string
 	// Context includes earlier lines of the same video with each batch, at most ContextLines of them, DefaultContextLines when 0.
@@ -151,11 +153,17 @@ func everyAPIHost(baseURL string) bool {
 	return host == "everyapi.ai" || strings.HasSuffix(host, ".everyapi.ai")
 }
 
-// ErrNoModel and ErrNoBaseURL are what Ping and Chat return before they send anything, when the model or the endpoint is not set.
+// ErrNoModel and ErrNoBaseURL are what Ping and Chat return before they send anything, when the model or the endpoint is not set. ErrNoAPIKey is what Tools.CheckTranslate returns for a service that needs an API Key and has none (ChatTranslator.KeyMissing), so a job is made without its translation rather than sending requests the service refuses.
 var (
 	ErrNoModel   = errors.New("model is empty")
 	ErrNoBaseURL = errors.New("base URL is empty")
+	ErrNoAPIKey  = errors.New("the AI service needs an API key and none is set")
 )
+
+// KeyMissing reports whether t is a service that needs an API Key (KeyRequired) without one: neither APIKey nor a Credential that gives one.
+func (t ChatTranslator) KeyMissing() bool {
+	return t.KeyRequired && strings.TrimSpace(t.APIKey) == "" && t.Credential == nil
+}
 
 // Endpoint is where translation requests go and the bearer key they carry.
 type Endpoint struct {

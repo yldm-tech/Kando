@@ -331,6 +331,8 @@ func TestToolsChatsOnlyWithTheAIServiceSetUp(t *testing.T) {
 		{"engine and the AI service", Tools{Engine: &fakeEngine{}, Translator: ready}, true},
 		{"no model", Tools{Engine: &fakeEngine{}, Translator: ChatTranslator{BaseURL: ready.BaseURL, APIKey: "k"}}, false},
 		{"EveryAPI without a key or a sign-in", Tools{Engine: &fakeEngine{}, Translator: ChatTranslator{BaseURL: EveryAPIBaseURL, Model: "m"}}, false},
+		{"a service that needs a key without one", Tools{Engine: &fakeEngine{}, Translator: ChatTranslator{BaseURL: ready.BaseURL, Model: "m", KeyRequired: true}}, false},
+		{"a service that needs a key with one", Tools{Engine: &fakeEngine{}, Translator: ChatTranslator{BaseURL: ready.BaseURL, Model: "m", APIKey: "k", KeyRequired: true}}, true},
 		{"EveryAPI signed in", Tools{Engine: &fakeEngine{}, Translator: ChatTranslator{BaseURL: EveryAPIBaseURL, Model: "m", Credential: func(context.Context, bool) (Endpoint, error) { return Endpoint{}, nil }}}, true},
 		{"offline", Tools{Engine: &fakeEngine{}, Translator: ready, Offline: true}, false},
 		{"offline on this computer", Tools{Engine: &fakeEngine{}, Translator: ChatTranslator{BaseURL: "http://127.0.0.1:11434/v1", Model: "m"}, Offline: true}, true},

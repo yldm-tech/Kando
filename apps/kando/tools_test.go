@@ -179,10 +179,7 @@ func TestToolsChooseTheComputersCopy(t *testing.T) {
 	dir := fakeKits(t, a, make(chan struct{}))
 	kit, _ := media.KitFor("ffmpeg")
 	own := kitFile(dir, kit.ID, "ffmpeg")
-	if err := os.MkdirAll(filepath.Dir(own), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(own, []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := writeKitProgram(own); err != nil {
 		t.Fatal(err)
 	}
 	fakeCopies(a, map[string][]string{"ffmpeg": {own, testFFmpeg}}, nil)

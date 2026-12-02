@@ -96,6 +96,8 @@ func Hint(m locales.Messages, detail string, failed *media.StageError) (reason, 
 	// Before media.ErrEveryAPIMissing, Kando said this, followed by "or set EVERYAPI_API_KEY", also when the everyapi program was missing; such a failed job kept in library.json reads as signed out.
 	case strings.Contains(detail, media.ErrEveryAPISignedOut.Error()):
 		return m.PrecheckEveryAPISignedOut(), sectionid.AI
+	case strings.Contains(detail, media.ErrNoAPIKey.Error()):
+		return m.PrecheckNoAPIKey(), sectionid.AI
 	case strings.Contains(detail, "KANDO_LLM_MODEL"):
 		return m.PrecheckNoLLMModel(), sectionid.AI
 	// yt-dlp could not solve the site's JavaScript challenge without a runtime (core.FailNoJSRuntime), which no update of yt-dlp mends; the card offers to download Deno.

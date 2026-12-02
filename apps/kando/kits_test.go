@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -23,6 +25,32 @@ func kitFile(dir, id, program string) string {
 		program += ".exe"
 	}
 	return filepath.Join(dir, id, program)
+}
+
+// writeKitProgram writes the program a fake download leaves at path, which the app then runs to check it (media.Probe) and to read its version. Elsewhere it is a shell script that does nothing. On Windows it is a link to this test binary, which acts as the program it is named after (fakeToolName), as fakeTool's are: Windows starts no file that is not a program, and on GitHub's Windows Server 2025 runners starting such files from several threads at once ends the whole test process with STATUS_STACK_BUFFER_OVERRUN (0xc0000409), which prints nothing, so the package failed with no test named.
+func writeKitProgram(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	if runtime.GOOS != "windows" {
+		return os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if os.Link(exe, path) == nil {
+		return nil
+	}
+	// A copy where the folder is on another volume than the test binary.
+	data, err := os.ReadFile(exe)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o755)
 }
 
 func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) string {
@@ -51,10 +79,7 @@ func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) str
 			}
 		}
 		path := kitFile(dir, kit.ID, kit.Program)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return "", err
-		}
-		return path, os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755)
+		return path, writeKitProgram(path)
 	}
 	return dir
 }
@@ -197,10 +222,7 @@ func TestKitsRetryFromSettings(t *testing.T) {
 	// It works the second time.
 	a.kits.install = func(ctx context.Context, kit media.Kit, dir string, progress func(written, total int64)) (string, error) {
 		path := kitFile(dir, kit.ID, kit.Program)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return "", err
-		}
-		return path, os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755)
+		return path, writeKitProgram(path)
 	}
 	st.Press("id:settings-tool-download-ffmpeg")
 	if _, running := a.kitsProgress("ffmpeg"); !running {

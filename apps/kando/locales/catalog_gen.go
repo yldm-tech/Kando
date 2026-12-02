@@ -3369,6 +3369,7 @@ const (
 	textPrecheckEveryAPIMissing
 	textPrecheckEveryAPISignedOut
 	textPrecheckListUnnamed
+	textPrecheckNoAPIKey
 	textPrecheckNoAudio
 	textPrecheckNoJSRuntime
 	textPrecheckNoLLMModel
@@ -5441,6 +5442,7 @@ var keyOfText = [numTexts]string{
 	"precheckEveryAPIMissing",
 	"precheckEveryAPISignedOut",
 	"precheckListUnnamed",
+	"precheckNoAPIKey",
 	"precheckNoAudio",
 	"precheckNoJSRuntime",
 	"precheckNoLLMModel",
@@ -7511,6 +7513,7 @@ var textsEn = i18n.NewTexts(""+
 	"Translation needs the everyapi command-line program, or an API Key in “AI Service”"+
 	"Run everyapi auth login in a terminal, or enter an API Key in “AI Service”"+
 	"This is a link to a playlist, not to one video. List its videos first, then add them."+
+	"Enter the service's API Key in “AI Service” first"+
 	"The video has no sound, so there is no speech to transcribe"+
 	"yt-dlp needs Deno, a JavaScript runtime, to download this video, and this computer has none"+
 	"Choose a model in “AI Service” first"+
@@ -9578,6 +9581,7 @@ var textsEn = i18n.NewTexts(""+
 		86,
 		78,
 		85,
+		53,
 		59,
 		91,
 		40,
@@ -11648,6 +11652,7 @@ var textsJa = i18n.NewTexts(""+
 	"翻訳には everyapi コマンドラインツールが必要です。または「AI サービス」で API Key を入力してください"+
 	"ターミナルで everyapi auth login を実行してログインするか、「AI サービス」で API Key を入力してください"+
 	"再生リストのリンクで、1 本の動画ではありません。先に動画を一覧にしてから追加してください。"+
+	"先に「AI サービス」でサービスの API Key を入力してください"+
 	"この動画には音声がないため、文字起こしできません"+
 	"この動画のダウンロードには JavaScript ランタイムの Deno が必要ですが、このコンピュータにはありません"+
 	"先に「AI サービス」でモデルを選択してください"+
@@ -13715,6 +13720,7 @@ var textsJa = i18n.NewTexts(""+
 		139,
 		138,
 		134,
+		81,
 		72,
 		141,
 		66,
@@ -15785,6 +15791,7 @@ var textsKo = i18n.NewTexts(""+
 	"번역하려면 everyapi 명령줄 도구가 필요합니다. 또는 ‘AI 서비스’에서 API Key를 입력하십시오"+
 	"터미널에서 everyapi auth login을 실행해 로그인하거나 ‘AI 서비스’에서 API Key를 입력하십시오"+
 	"재생목록 링크이며 동영상 하나가 아닙니다. 먼저 동영상 목록을 불러온 뒤 추가하세요."+
+	"먼저 ‘AI 서비스’에서 서비스의 API Key를 입력하십시오"+
 	"이 동영상에는 소리가 없어 받아쓸 대사가 없습니다"+
 	"이 동영상을 다운로드하려면 JavaScript 런타임 Deno가 필요하지만 이 컴퓨터에는 없습니다"+
 	"먼저 ‘AI 서비스’에서 모델을 선택하십시오"+
@@ -17852,6 +17859,7 @@ var textsKo = i18n.NewTexts(""+
 		123,
 		122,
 		117,
+		74,
 		69,
 		116,
 		60,
@@ -19922,6 +19930,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"翻译需要 everyapi 命令行工具，或在「AI 服务」里填 Key"+
 	"在终端运行 everyapi auth login 登录，或在「AI 服务」里填 Key"+
 	"这是播放列表链接，不是单个视频。请先列出它的视频再加入。"+
+	"先在「AI 服务」里填入服务的 API Key"+
 	"这个视频没有声音，没有可以识别的台词"+
 	"下载这个视频要用 JavaScript 运行环境 Deno，本机还没有"+
 	"先在「AI 服务」里选一个模型"+
@@ -21989,6 +21998,7 @@ var textsZhHans = i18n.NewTexts(""+
 		71,
 		76,
 		84,
+		47,
 		54,
 		71,
 		39,
@@ -24059,6 +24069,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"翻譯需要 everyapi 命令列工具，或在「AI 服務」中填入 Key"+
 	"在終端機執行 everyapi auth login 登入，或在「AI 服務」中填入 Key"+
 	"這是播放清單連結，不是單一影片。請先列出它的影片再加入。"+
+	"先在「AI 服務」中填入服務的 API Key"+
 	"這部影片沒有聲音，沒有可以辨識的台詞"+
 	"下載這部影片需要 JavaScript 執行環境 Deno，本機還沒有"+
 	"先在「AI 服務」中選一個模型"+
@@ -26126,6 +26137,7 @@ var textsZhHant = i18n.NewTexts(""+
 		74,
 		82,
 		84,
+		47,
 		54,
 		71,
 		39,
@@ -51160,6 +51172,15 @@ func PrecheckListUnnamed(cx *core.Scope) string { return For(cx).PrecheckListUnn
 
 // PrecheckListUnnamed is the package's PrecheckListUnnamed in the language of msgs.
 func (msgs Messages) PrecheckListUnnamed() string { return msgs.text(textPrecheckListUnnamed) }
+
+// PrecheckNoAPIKey says "Enter the service's API Key in “AI Service” first"
+// in the language the app shows under cx.
+//
+// Message bar, the sidebar's status line and a film's card when the chosen cloud service, such as DeepSeek, has no API Key, so films are made without a translation; “AI Service” is the settings page.
+func PrecheckNoAPIKey(cx *core.Scope) string { return For(cx).PrecheckNoAPIKey() }
+
+// PrecheckNoAPIKey is the package's PrecheckNoAPIKey in the language of msgs.
+func (msgs Messages) PrecheckNoAPIKey() string { return msgs.text(textPrecheckNoAPIKey) }
 
 // PrecheckNoAudio says "The video has no sound, so there is no speech to transcribe"
 // in the language the app shows under cx.

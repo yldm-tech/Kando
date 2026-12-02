@@ -133,6 +133,26 @@ func TestToolsCheckTranslateRequiresEveryAPIKey(t *testing.T) {
 	}
 }
 
+// TestToolsCheckTranslateRequiresTheKeyOfAServiceThatNeedsOne checks that a service that cannot be reached without an API Key, as DeepSeek, is not set up without one, so a job skips translating rather than send requests the service refuses; one that needs none, or has one, is.
+func TestToolsCheckTranslateRequiresTheKeyOfAServiceThatNeedsOne(t *testing.T) {
+	tools := Tools{Translator: ChatTranslator{BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat", KeyRequired: true}}
+	if err := tools.CheckTranslate(); !errors.Is(err, ErrNoAPIKey) {
+		t.Fatalf("no key: err = %v, want %v", err, ErrNoAPIKey)
+	}
+	tools.Translator.APIKey = "  "
+	if err := tools.CheckTranslate(); !errors.Is(err, ErrNoAPIKey) {
+		t.Fatalf("blank key: err = %v, want %v", err, ErrNoAPIKey)
+	}
+	tools.Translator.APIKey = "sk"
+	if err := tools.CheckTranslate(); err != nil {
+		t.Fatalf("with a key: %v", err)
+	}
+	tools.Translator = ChatTranslator{BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat"}
+	if err := tools.CheckTranslate(); err != nil {
+		t.Fatalf("a service that needs no key: %v", err)
+	}
+}
+
 // noPackageManagerDirs keeps lookTool to PATH for the test, so an everyapi that Homebrew installed on the machine running it does not count.
 func noPackageManagerDirs(t *testing.T) {
 	t.Helper()

@@ -4711,6 +4711,9 @@ precheckList:
 precheckListUnnamed:
   message: "This is a link to a playlist, not to one video. List its videos first, then add them."
   description: "Message bar when the link added is a playlist on a site without a known name that names no single video."
+precheckNoAPIKey:
+  message: "Enter the service's API Key in “AI Service” first"
+  description: "Message bar, the sidebar's status line and a film's card when the chosen cloud service, such as DeepSeek, has no API Key, so films are made without a translation; “AI Service” is the settings page."
 precheckNoAudio:
   message: "The video has no sound, so there is no speech to transcribe"
   description: "Card of a failed job whose video has no sound track, as a silent screen recording: there is nothing to transcribe, and retrying cannot help."

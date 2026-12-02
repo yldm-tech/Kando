@@ -34,6 +34,7 @@ var (
 	noLibrary         = locales.PrecheckNoLibrary
 	noSpeechModel     = locales.PrecheckNoSpeechModel
 	noLLMModel        = locales.PrecheckNoLLMModel
+	noAPIKey          = locales.PrecheckNoAPIKey
 	everyAPIMissing   = locales.PrecheckEveryAPIMissing
 	everyAPISignIn    = locales.PrecheckEveryAPISignIn
 	everyAPINoLogin   = locales.PrecheckEveryAPILoginMissing
@@ -80,6 +81,7 @@ func (a *app) checkReadiness(signIn bool) {
 		}, Section: settings.SectionGeneral}
 		return
 	}
+	tools.Translator = a.llmTranslator(tools.Translator)
 	if r, missing := toolsMissing(tools, a.pluginsTranslating()); missing {
 		a.side.ready.status = r
 		return
@@ -181,6 +183,9 @@ func toolsMissing(tools media.Tools, ownSource bool) (sidebar.Readiness, bool) {
 	}
 	if ownSource {
 		return sidebar.Readiness{}, false
+	}
+	if tools.Translator.KeyMissing() {
+		return missing(noAPIKey, settings.SectionAI)
 	}
 	if strings.TrimSpace(tools.Translator.Model) == "" {
 		return missing(noLLMModel, settings.SectionAI)

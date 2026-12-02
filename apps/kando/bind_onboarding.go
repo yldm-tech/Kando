@@ -90,11 +90,10 @@ func (a *app) OnboardingAI(cx *ns.Scope) onboarding.AI {
 		return onboarding.AI{Text: locales.OnboardingAIConfigured(cx), Ready: true}
 	}
 	model := strings.TrimSpace(tools.Translator.Model)
-	preset, _ := settings.PresetByID(a.llmPresets(locales.For(cx)), a.prefs.llmProvider)
 	switch {
 	case strings.TrimSpace(tools.Translator.BaseURL) == "":
 		return onboarding.AI{Text: locales.OnboardingAINeedsBaseURL(cx), Missing: true}
-	case preset.NeedsKey() && tools.Translator.APIKey == "":
+	case a.llmTranslator(tools.Translator).KeyMissing():
 		return onboarding.AI{Text: locales.OnboardingAINeedsKey(cx), Missing: true}
 	case model == "" && (a.prefs.llmModelsLoading || a.prefs.llmWaiting):
 		return onboarding.AI{Text: locales.SettingsAILoadingModels(cx)}
