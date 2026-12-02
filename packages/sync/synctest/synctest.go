@@ -104,6 +104,8 @@ type Desktop struct {
 	pairHeld chan struct{}
 	// off hangs up on every connection, as a computer asleep or with Phone Sync off (SetOff).
 	off bool
+	// host is the name on the local network hello tells, "" for none (SetHost).
+	host string
 	// lost are the films, by ID, whose files it no longer has while it lists them (LoseFiles).
 	lost map[string]bool
 	// silent keeps every connection open but carries nothing on it (SetSilent); conns are the connections accepted, which silenced stay so.
@@ -161,7 +163,7 @@ func start(t testing.TB, name string, cert *tls.Certificate) *Desktop {
 	t.Helper()
 	d := &Desktop{Name: name, tokens: map[string]bool{}, names: map[string]string{}, modTime: time.Unix(1_700_000_000, 0), target: "zh-Hans", context: true}
 	d.queue.receive = sync.ReceiveQueue
-	d.desk = &sync.Desk{Service: jobService{d}, State: stateService{d}, Settings: settingsService{d}, Study: studyService{d}, Subscriptions: subscriptionService{d}, Glossary: glossaryService{d}, Films: filmService{d}, Marks: markService{d}, Watch: watchService{d}, Libraries: libraryService{d}, Journal: sync.NewJournal(), Desktop: name}
+	d.desk = &sync.Desk{Service: jobService{d}, State: stateService{d}, Settings: settingsService{d}, Study: studyService{d}, Subscriptions: subscriptionService{d}, Glossary: glossaryService{d}, Films: filmService{d}, Marks: markService{d}, Watch: watchService{d}, Libraries: libraryService{d}, Journal: sync.NewJournal(), Desktop: name, Reach: d.reach}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+sync.PathPair, d.pair)
 	mux.HandleFunc("GET "+sync.PathLibraries, d.authed(d.libraries))
@@ -366,6 +368,20 @@ func (d *Desktop) Paired() int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return len(d.tokens)
+}
+
+// SetHost has hello tell host as the desktop's name on the local network (sync.Hello.Host), "" for none, as it tells Addr as where it listens.
+func (d *Desktop) SetHost(host string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.host = host
+}
+
+// reach is what hello tells of where the desktop is (sync.Desk.Reach).
+func (d *Desktop) reach() (string, []netip.AddrPort) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.host, []netip.AddrPort{d.Addr}
 }
 
 // SetOff drops every request from now on while off, as a computer asleep or with Phone Sync off does, and answers them again once it is back on, at the same address and with the same tokens, which Close cannot.

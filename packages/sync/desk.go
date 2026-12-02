@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"slices"
 	gosync "sync"
 	"time"
@@ -91,6 +92,8 @@ type Desk struct {
 	// Desktop is the desktop's name; Now the clock, nil for time.Now.
 	Desktop string
 	Now     func() time.Time
+	// Reach is the desktop's name on the local network and where it listens now, which Hello tells (Hello.Host, Hello.Addrs); nil tells neither.
+	Reach func() (host string, addrs []netip.AddrPort)
 
 	mu      gosync.Mutex
 	replies map[string][]remembered
@@ -227,6 +230,9 @@ func (d *Desk) answer(ctx context.Context, caller Caller, call Call) (any, error
 			return nil, err
 		}
 		h.Desktop, h.Versions, h.Epoch, h.ReadOnly = d.Desktop, []string{V1, V2}, d.Journal.Epoch(), caller.ReadOnly
+		if d.Reach != nil {
+			h.Host, h.Addrs = d.Reach()
+		}
 		if h.Ops == nil {
 			h.Ops = []string{}
 		}

@@ -26,7 +26,7 @@ func ShortFingerprint(fingerprint []byte) string {
 	return s[0:4] + " " + s[4:8] + " " + s[8:12] + " " + s[12:16]
 }
 
-// PairURL is what the desktop's pairing QR code holds: kando://pair?a=<ip:port>[,<ip:port>…]&c=<code>&fp=<fingerprint, base64url>&n=<desktop name>[&r=<box link>&k=<key, base64url>], r and k the pairing mailbox of the relay (relay_pair.go) while the desktop's relay is on. A phone of before them skips r and k.
+// PairURL is what the desktop's pairing QR code holds: kando://pair?a=<ip:port>[,<ip:port>…]&c=<code>&fp=<fingerprint, base64url>&n=<desktop name>[&h=<host name>][&r=<box link>&k=<key, base64url>], h the desktop's name on the local network when it has one, r and k the pairing mailbox of the relay (relay_pair.go) while the desktop's relay is on. A phone of before them skips h, r and k, and a phone reads a URL without them as before.
 type PairURL struct {
 	// Addrs are where the desktop listens, each an IP address and a port.
 	Addrs []netip.AddrPort
@@ -36,6 +36,8 @@ type PairURL struct {
 	Fingerprint []byte
 	// Name is the desktop's name.
 	Name string
+	// Host is the desktop's name on the local network, an mDNS name such as "Evans-MacBook-Pro.local" (ValidLocalHost), at which a phone looks for it at the port of Addrs once the network gave it another address; "" for a desktop that has none.
+	Host string
 	// Relay is the pairing mailbox through the desktop's relay, nil while its relay is off.
 	Relay *PairRelay
 }
@@ -46,7 +48,7 @@ const (
 	PairHost   = "pair"
 )
 
-// String is the URL, its query in the order of the protocol: a, c, fp, n.
+// String is the URL, its query in the order of the protocol: a, c, fp, n, h, r, k.
 func (p PairURL) String() string {
 	addrs := make([]string, len(p.Addrs))
 	for i, a := range p.Addrs {
@@ -56,6 +58,9 @@ func (p PairURL) String() string {
 		"&c=" + url.QueryEscape(p.Code) +
 		"&fp=" + base64.RawURLEncoding.EncodeToString(p.Fingerprint) +
 		"&n=" + url.QueryEscape(p.Name)
+	if p.Host != "" {
+		query += "&h=" + url.QueryEscape(p.Host)
+	}
 	if p.Relay != nil {
 		query += "&r=" + url.QueryEscape(p.Relay.Box) + "&k=" + base64.RawURLEncoding.EncodeToString(p.Relay.Key)
 	}
@@ -65,7 +70,7 @@ func (p PairURL) String() string {
 // ErrNotPairURL is ParsePairURL's error for text that is not a kando://pair URL.
 var ErrNotPairURL = errors.New("not a Kando pairing URL")
 
-// ParsePairURL reads a pairing URL as String writes it. Every address must be an IP address with a port, the code CodeDigits digits and the fingerprint a SHA-256 in base64url; the name may be empty. A mailbox (r and k) needs both: an http or https link and a key of RelayKeySize bytes in base64url.
+// ParsePairURL reads a pairing URL as String writes it. Every address must be an IP address with a port, the code CodeDigits digits and the fingerprint a SHA-256 in base64url; the name may be empty. A host name that is not a local one (ValidLocalHost) is left out rather than refused, so a phone still pairs with the addresses. A mailbox (r and k) needs both: an http or https link and a key of RelayKeySize bytes in base64url.
 func ParsePairURL(s string) (PairURL, error) {
 	u, err := url.Parse(strings.TrimSpace(s))
 	if err != nil || u.Scheme != PairScheme || u.Host != PairHost {
@@ -89,6 +94,9 @@ func ParsePairURL(s string) (PairURL, error) {
 		return PairURL{}, fmt.Errorf("%w: fingerprint %q", ErrNotPairURL, q.Get("fp"))
 	}
 	p.Name = q.Get("n")
+	if h := q.Get("h"); ValidLocalHost(h) {
+		p.Host = h
+	}
 	if q.Has("r") || q.Has("k") {
 		box, err := url.Parse(q.Get("r"))
 		if err != nil || (box.Scheme != "https" && box.Scheme != "http") || box.Host == "" {
@@ -111,6 +119,28 @@ func ValidCode(code string) bool {
 	for _, r := range code {
 		if r < '0' || r > '9' {
 			return false
+		}
+	}
+	return true
+}
+
+// ValidLocalHost reports whether name is a host name on the local network, as a desktop names itself to its phones (PairURL.Host, Hello.Host): DNS labels of letters, digits and hyphens under ".local", which the phone's system resolves by multicast DNS. A phone looks for its desktop at no other name, so a pairing URL or a desktop cannot point it at a host on the internet.
+func ValidLocalHost(name string) bool {
+	if len(name) > 253 || !strings.HasSuffix(strings.ToLower(name), ".local") {
+		return false
+	}
+	labels := strings.Split(name, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, label := range labels {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-') {
+				return false
+			}
 		}
 	}
 	return true
