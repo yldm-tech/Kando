@@ -29,8 +29,8 @@ github.com/gdamore/tcell/v3 v3.6.0 h1:jW20qS6Tm38KVDqLHq9KWSvyjNl00FbhbD8rIAnHBw
 github.com/gdamore/tcell/v3 v3.6.0/go.mod h1:CBZxkl2T+XxEyuBfOh4zaahqm27dngvhfBfCCZxJsgc=
 github.com/geoffgarside/ber v1.1.0 h1:qTmFG4jJbwiSzSXoNJeHcOprVzZ8Ulde2Rrrifu5U9w=
 github.com/geoffgarside/ber v1.1.0/go.mod h1:jVPKeCbj6MvQZhwLYsGwaGI52oUorHoHKNecGT85ZCc=
-github.com/go-ego/gse v1.3.1 h1:/UkeL8Gu48SNvBDDhHKdFYjWqxaf6FlqXR+wYQ6SWbU=
-github.com/go-ego/gse v1.3.1/go.mod h1:K3EACmEtMgNNog8Rp7uY5FaY++yjFcWDWQUnDT3zk4w=
+github.com/go-ego/gse v1.3.3 h1:59991o7IqY/wxggLkgJTotMJKg67lNbAUMRvnEcWYq8=
+github.com/go-ego/gse v1.3.3/go.mod h1:K3EACmEtMgNNog8Rp7uY5FaY++yjFcWDWQUnDT3zk4w=
 github.com/go-sourcemap/sourcemap v2.1.4+incompatible h1:a+iTbH5auLKxaNwQFg0B+TCYl6lbukKPc7b5x0n1s6Q=
 github.com/go-sourcemap/sourcemap v2.1.4+incompatible/go.mod h1:F8jJfvm2KbVjc5NqelyYJmf/v5J0dwNLS2mL4sNA1Jg=
 github.com/go-text/typesetting v0.3.5 h1:XZPUooClHY0Vf/rFyUyuPRNEkawARaFzLMQcXLSEyPk=

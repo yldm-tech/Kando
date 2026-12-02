@@ -3,7 +3,7 @@ module kando/packages/core
 go 1.27.4
 
 require (
-	github.com/go-ego/gse v1.3.1
+	github.com/go-ego/gse v1.3.3
 	github.com/ikawaha/kagome-dict/ipa v1.2.7
 	github.com/ikawaha/kagome/v2 v2.11.1
 )
