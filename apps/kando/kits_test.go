@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -14,6 +15,14 @@ import (
 )
 
 // fakeKits points Kando's own folder at a temporary one and replaces the download with one that writes a placeholder program there, after release says so. fail names programs whose download fails instead.
+// kitFile is where Kando keeps program from the kit id under dir: with .exe on Windows, as media.OwnTool looks for it.
+func kitFile(dir, id, program string) string {
+	if runtime.GOOS == "windows" {
+		program += ".exe"
+	}
+	return filepath.Join(dir, id, program)
+}
+
 func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) string {
 	t.Helper()
 	if _, ok := media.KitFor("ffmpeg"); !ok {
@@ -37,7 +46,7 @@ func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) str
 				return "", rejected(503)
 			}
 		}
-		path := filepath.Join(dir, kit.ID, kit.Program)
+		path := kitFile(dir, kit.ID, kit.Program)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return "", err
 		}
@@ -146,7 +155,7 @@ func TestKitsRetryFromSettings(t *testing.T) {
 	}
 	// It works the second time.
 	a.kits.install = func(ctx context.Context, kit media.Kit, dir string, progress func(written, total int64)) (string, error) {
-		path := filepath.Join(dir, kit.ID, kit.Program)
+		path := kitFile(dir, kit.ID, kit.Program)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return "", err
 		}
