@@ -96,7 +96,6 @@
   "dlWinBody": "Windows tab, before its button. The installers are signed with a code signing certificate (as the release notes say), so keep it saying they are signed. x64 and arm64 are in the files' names and stay as they are. SmartScreen is Windows' check of downloaded programs; More info and Run anyway are the buttons of its warning, so use their names in your language's Windows.",
   "dlWinButton": "Windows tab's main button, which downloads the installer for x86-64 PCs, which most are.",
   "dlWinArm": "Windows tab's second button, which downloads the installer for Windows on Arm PCs.",
-  "dlWinNote": "Note in the Windows tab. PATH is an environment variable and stays as it is.",
   "dlPhoneTab": "Label of the download panel's tab for the phone app (iPhone and Android), beside macOS, Linux and Windows; keep it short, as the five tabs share a phone's width.",
   "dlPhoneBody": "Phone tab. Google Play, TestFlight and NAS stay as they are.",
   "dlIosNote": "Phone tab's note for iPhone. TestFlight and App Store stay as they are; the button's name is dlIosButton's.",

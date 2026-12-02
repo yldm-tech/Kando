@@ -96,7 +96,6 @@
   "dlWinBody": "大多數電腦下載 x64 的安裝程式，ARM 處理器的 Windows 電腦下載 arm64 的，下載後執行即可。安裝程式已簽署，但憑證剛開始使用、尚未累積信譽時，SmartScreen 仍可能在執行前跳出警告：按「其他資訊」，再按「仍要執行」。",
   "dlWinButton": "下載 Windows 版",
   "dlWinArm": "ARM 版",
-  "dlWinNote": "在 Windows 上，yt-dlp、ffmpeg 和 whisper-cli 暫時不會自動下載，請用套件管理工具裝好，並放進 PATH。",
   "dlPhoneTab": "手機",
   "dlPhoneBody": "手機版能看電腦上看懂裡的影片，也能直接連 NAS 播放。Android 版已在 Google Play 上架，iPhone 版正在 TestFlight 公開測試。",
   "dlIosNote": "iPhone 先從 App Store 安裝 TestFlight，再在 iPhone 上打開本頁，點「加入 TestFlight 測試」。",

@@ -95,7 +95,7 @@ make build
 
 ## 系統需求
 
-看懂會執行 `yt-dlp`、`ffmpeg` 和 `whisper-cli`（whisper.cpp）。在 macOS 和 Linux 上不必自己安裝：看懂開啟時若缺少其中任何一個，會自動下載，入門導覽中會顯示下載進度。在 macOS 上，即使你自己安裝過（例如用 Homebrew），看懂也優先使用自己下載的那份，這樣那些程式依賴的函式庫被升級時也不會影響看懂：內建的下載完成之前先用你安裝的，在「設定 › 一般」裡也可以改回用你安裝的。在 Linux 上，yt-dlp 用看懂內建的，`ffmpeg` 和 `whisper-cli` 只要系統裡裝的能執行就用裝的。看懂會把每個程式執行一次，確認它能啟動；啟動不了的，「設定 › 一般」、側欄和被它卡住的影片卡片上都會寫明原因，並提供改用看懂內建的。看懂內建的 yt-dlp 每天檢查一次更新。
+看懂會執行 `yt-dlp`、`ffmpeg` 和 `whisper-cli`（whisper.cpp）。不必自己安裝：看懂開啟時若缺少其中任何一個，會自動下載，入門導覽中會顯示下載進度。在 macOS 和 Windows 上，即使你自己安裝過（例如用 Homebrew 或 Scoop），看懂也優先使用自己下載的那份，這樣那些程式依賴的函式庫被升級時也不會影響看懂：內建的下載完成之前先用你安裝的，在「設定 › 一般」裡也可以改回用你安裝的。在 Linux 上，yt-dlp 用看懂內建的，`ffmpeg` 和 `whisper-cli` 只要系統裡裝的能執行就用裝的。看懂會把每個程式執行一次，確認它能啟動；啟動不了的，「設定 › 一般」、側欄和被它卡住的影片卡片上都會寫明原因，並提供改用看懂內建的。看懂內建的 yt-dlp 每天檢查一次更新。
 
 | 程式 | 用途 | 看懂下載的版本 |
 | --- | --- | --- |
@@ -104,9 +104,9 @@ make build
 | `whisper-cli`（whisper.cpp） | 語音辨識。 | whisper.cpp 1.9.5（macOS 版啟用 Metal），來自同一個發佈。 |
 | 一個 whisper.cpp ggml 模型 | 在入門導覽或「設定 › 語音辨識」中下載一個，或把 `KANDO_WHISPER_MODEL` 指向一個模型檔。 | |
 
-tools 發佈由 Tools 工作流程（`.github/workflows/tools.yml`）依 `.github/tools.env` 中固定的原始碼建置，看懂使用每個下載前都會以內建的 SHA-256 驗證。下載的程式放在 `settings.json` 旁的 `tools` 資料夾（macOS 上是 `~/Library/Application Support/Kando/tools`，Linux 上是 `~/.config/Kando/tools`）。看懂會先在這裡找，再找 `PATH` 以及 `/opt/homebrew/bin`、`/usr/local/bin` 和 `/home/linuxbrew/.linuxbrew/bin`，因為從 Finder 或桌面啟動器開啟的應用程式只會拿到精簡的 `PATH`。「設定 › 一般」會顯示使用的是哪個程式，缺少的可以按「下載」或「重試」，按「重新偵測」會再找一次。若因 `yt-dlp` 版本過舊而下載失敗，看懂會提供「更新並重試」，依原本的安裝方式更新它並重試。
+tools 發佈由 Tools 工作流程（`.github/workflows/tools.yml`）依 `.github/tools.env` 中固定的原始碼建置，看懂使用每個下載前都會以內建的 SHA-256 驗證。下載的程式放在 `settings.json` 旁的 `tools` 資料夾（macOS 上是 `~/Library/Application Support/Kando/tools`，Windows 上是 `%AppData%\Kando\tools`，Linux 上是 `~/.config/Kando/tools`）。看懂會先在這裡找，再找 `PATH` 以及 `/opt/homebrew/bin`、`/usr/local/bin` 和 `/home/linuxbrew/.linuxbrew/bin`，因為從 Finder 或桌面啟動器開啟的應用程式只會拿到精簡的 `PATH`。「設定 › 一般」會顯示使用的是哪個程式，缺少的可以按「下載」或「重試」，按「重新偵測」會再找一次。若因 `yt-dlp` 版本過舊而下載失敗，看懂會提供「更新並重試」，依原本的安裝方式更新它並重試。
 
-在 Windows 上看懂暫時還不會自動下載。可以用 [Scoop](https://scoop.sh) 執行 `scoop install yt-dlp ffmpeg whisper-cpp` 安裝；或下載各程式自己的版本（[yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases/latest)、[gyan.dev 的 FFmpeg](https://www.gyan.dev/ffmpeg/builds/)、[whisper.cpp 發行版](https://github.com/ggml-org/whisper.cpp/releases)中的 `whisper-bin-x64.zip`），並把所在資料夾加入 `PATH`。「設定 › 一般」和入門導覽會為每個缺少的程式附上它的下載頁面連結。除了 `PATH`，看懂也會在 winget（`%LocalAppData%\Microsoft\WinGet\Links`）、Scoop（`~\scoop\shims`）和 Chocolatey（`%ProgramData%\chocolatey\bin`）放置程式的資料夾中尋找，所以看懂開啟後才安裝的程式，按「重新偵測」也能找到。
+在 Windows 上，除了 `PATH`，看懂也會在 winget（`%LocalAppData%\Microsoft\WinGet\Links`）、Scoop（`~\scoop\shims`）和 Chocolatey（`%ProgramData%\chocolatey\bin`）放置程式的資料夾中尋找，所以看懂開啟後才安裝的程式，按「重新偵測」也能找到。
 
 ## 開始使用
 

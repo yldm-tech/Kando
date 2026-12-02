@@ -186,7 +186,7 @@ export function newAgentContent(l: Language, strs: Strings, version: string, tot
           number: 3,
           title: "Windows",
           text: [t("dlWinBody")],
-          notes: [t("dlWinNote")],
+          notes: [t("dlFirstRun")],
           link: { text: t("dlWinButton"), url: releaseFileURL(version, windowsSetup(version, "amd64")) },
         },
         {

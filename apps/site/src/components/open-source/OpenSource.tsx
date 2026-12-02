@@ -120,7 +120,7 @@ export function OpenSource() {
                     {t("dlWinArm")}
                   </a>
                 </p>
-                <p className="fine">{t("dlWinNote")}</p>
+                <p className="fine">{t("dlFirstRun")}</p>
               </div>
               <div className="dl-panel" {...tabs.panel(3)}>
                 <p>{t("dlPhoneBody")}</p>
