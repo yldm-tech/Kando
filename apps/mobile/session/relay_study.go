@@ -51,6 +51,8 @@ func (s *Session) relayFollowStudy(desktop string, state sync.RelayState) {
 	}
 	rs.hello, rs.changed = state.Hello, state.Learning
 	s.renameDesktop(desktop, cmp.Or(state.Hello.Desktop, state.Desktop))
+	// Away from its network, the phone learns where the computer is on it now, so back there it finds it at once.
+	s.locateDesktop(desktop, state.Hello.Host, state.Hello.Addrs)
 	s.learn.watchedKind[desktop] = slices.Contains(state.Hello.State, sync.KindWatched) && !state.Hello.ReadOnly
 }
 

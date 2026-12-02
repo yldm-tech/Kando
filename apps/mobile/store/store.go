@@ -21,8 +21,11 @@ type Desktop struct {
 	// ID names the desktop on the phone: its certificate's fingerprint in short (DesktopID), so pairing again with the same desktop replaces it.
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// Addr is where it answered at pairing.
+	// Addr is where it answered at pairing, or last answered once it moved (sync.Client.Moved).
 	Addr netip.AddrPort `json:"addr"`
+	// Host is its name on the local network and Addrs where it listened, as it last said (sync.Hello.Host, sync.Hello.Addrs, sync.PairURL.Host), which the phone looks for it at once Addr does not answer, as after the router gave the computer another address; empty for a computer that did not say, and in desktops.json written before them.
+	Host  string           `json:"host,omitempty"`
+	Addrs []netip.AddrPort `json:"addrs,omitempty"`
 	// Fingerprint is its certificate's SHA-256, which every request pins.
 	Fingerprint []byte `json:"fingerprint"`
 	// Token is the device token it gave, which the session keeps in the platform's secure store under TokenAccount, never in desktops.json.

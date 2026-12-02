@@ -8,6 +8,7 @@ import (
 	"log"
 	"maps"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -422,6 +423,8 @@ func (s *Session) Client(id string) *sync.Client {
 		return nil
 	}
 	c := sync.NewClient(d.Addr, d.Fingerprint, d.Token)
+	c.SetReach(d.Host, d.Addrs)
+	c.Moved = func(at netip.AddrPort) { s.cx.Post(func() { s.readdressDesktop(id, at) }) }
 	s.clients[id] = c
 	return c
 }
@@ -458,6 +461,45 @@ func (s *Session) AddDesktop(d store.Desktop) {
 	}
 	s.RefreshDesktop(d.ID)
 	s.follow(d.ID)
+}
+
+// locateDesktop keeps where desktop id says it is now (sync.Hello.Host, sync.Hello.Addrs), and hands it to its client, so that once the router gives the computer another address the phone finds it again by its name or another of its addresses, without pairing again. What the computer does not say, as one from before them, keeps what was kept. Engine goroutine only.
+func (s *Session) locateDesktop(id, host string, addrs []netip.AddrPort) {
+	if !sync.ValidLocalHost(host) {
+		host = ""
+	}
+	list := s.desktops.Get()
+	i := slices.IndexFunc(list, func(d store.Desktop) bool { return d.ID == id })
+	if i < 0 {
+		return
+	}
+	if host == "" {
+		host = list[i].Host
+	}
+	if len(addrs) == 0 {
+		addrs = list[i].Addrs
+	}
+	if list[i].Host == host && slices.Equal(list[i].Addrs, addrs) {
+		return
+	}
+	list = slices.Clone(list)
+	list[i].Host, list[i].Addrs = host, slices.Clone(addrs)
+	s.setDesktops(list)
+	if c, ok := s.clients[id]; ok {
+		c.SetReach(host, addrs)
+	}
+}
+
+// readdressDesktop keeps at as where desktop id answers, as its client reached it at another address than the one kept (sync.Client.Moved), so the phone tries there first from then on, after the app starts again too. Engine goroutine only.
+func (s *Session) readdressDesktop(id string, at netip.AddrPort) {
+	list := s.desktops.Get()
+	i := slices.IndexFunc(list, func(d store.Desktop) bool { return d.ID == id })
+	if i < 0 || list[i].Addr == at {
+		return
+	}
+	list = slices.Clone(list)
+	list[i].Addr = at
+	s.setDesktops(list)
 }
 
 // renameDesktop keeps name as desktop id's, as the computer names itself now (sync.Hello.Desktop): the phone keeps the name pairing gave it, which the computer's user may have changed since, or which was its host name before it named itself as its user does. An empty name, as from a computer that does not say, keeps the one kept. Engine goroutine only.

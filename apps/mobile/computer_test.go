@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -195,5 +197,48 @@ func TestAPairedComputerTakesTheNameItsHelloGives(t *testing.T) {
 	p.app.WaitUntil(wait, func() bool {
 		desks, err := store.Open(dir).Desktops()
 		return err == nil && len(desks) == 1 && desks[0].Name == "Studio"
+	})
+}
+
+// A computer the router gave another address while it kept its port is found where it last said it listens, without pairing again: the phone reaches it there and keeps that address from then on.
+func TestAPairedComputerIsFoundAtItsNewAddress(t *testing.T) {
+	d := newDesktop(t)
+	dir := t.TempDir()
+	secrets := pairedWith(t, d, dir)
+	st := store.Open(dir)
+	desks, err := st.Desktops()
+	if err != nil || len(desks) != 1 {
+		t.Fatalf("paired %+v, %v", desks, err)
+	}
+	// The address paired with answers no more; the computer said where it listens now when it last answered.
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := netip.MustParseAddrPort(l.Addr().String())
+	l.Close()
+	desks[0].Addr, desks[0].Addrs = old, []netip.AddrPort{d.Addr}
+	if err := st.SaveDesktops(desks); err != nil {
+		t.Fatal(err)
+	}
+	p := startPhone(t, dir, secrets)
+	id := store.DesktopID(d.Fingerprint)
+	p.waitLearned(id)
+	p.app.WaitUntil(wait, func() bool {
+		desks, err := store.Open(dir).Desktops()
+		return err == nil && len(desks) == 1 && desks[0].Addr == d.Addr
+	})
+}
+
+// A paired computer's hello tells its name on the local network and where it listens, which the phone keeps for when its address changes; a phone paired before it kept neither learns them without pairing again.
+func TestAPairedComputerTellsWhereItIs(t *testing.T) {
+	d := newDesktop(t)
+	d.SetHost("Studio.local")
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	p.waitLearned(store.DesktopID(d.Fingerprint))
+	p.app.WaitUntil(wait, func() bool {
+		desks, err := store.Open(dir).Desktops()
+		return err == nil && len(desks) == 1 && desks[0].Host == "Studio.local" && len(desks[0].Addrs) == 1 && desks[0].Addrs[0] == d.Addr
 	})
 }
