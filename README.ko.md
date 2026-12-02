@@ -95,7 +95,7 @@ make build
 
 ## 요구 사항
 
-Kando는 `yt-dlp`, `ffmpeg`, `whisper-cli`(whisper.cpp)를 실행합니다. macOS와 Linux에서는 직접 설치할 필요가 없습니다. Kando를 열 때 없는 프로그램이 있으면 자동으로 내려받고, 시작 가이드에 진행 상황이 표시됩니다. macOS에서는 직접 설치한 프로그램(Homebrew로 설치한 것 등)이 있어도 Kando 내장 버전을 우선 사용하므로, 그 프로그램이 의존하는 라이브러리가 업데이트되어도 Kando는 영향을 받지 않습니다. 내장 버전 다운로드가 끝나기 전에는 설치된 것을 사용하며, 설정 › 일반에서 설치된 것을 쓰도록 바꿀 수도 있습니다. Linux에서는 yt-dlp는 Kando 내장 버전을, `ffmpeg`와 `whisper-cli`는 시스템에 설치된 것이 실행되면 그것을 사용합니다. Kando는 각 프로그램을 한 번 실행해 시작되는지 확인하고, 시작되지 않는 프로그램은 설정 › 일반, 사이드바, 그 때문에 멈춘 동영상 카드에 이유를 표시하고 Kando 내장 버전을 쓸 수 있게 합니다. Kando 내장 yt-dlp는 하루에 한 번 업데이트를 확인합니다.
+Kando는 `yt-dlp`, `ffmpeg`, `whisper-cli`(whisper.cpp)를 실행합니다. 직접 설치할 필요가 없습니다. Kando를 열 때 없는 프로그램이 있으면 자동으로 내려받고, 시작 가이드에 진행 상황이 표시됩니다. macOS와 Windows에서는 직접 설치한 프로그램(Homebrew나 Scoop으로 설치한 것 등)이 있어도 Kando 내장 버전을 우선 사용하므로, 그 프로그램이 의존하는 라이브러리가 업데이트되어도 Kando는 영향을 받지 않습니다. 내장 버전 다운로드가 끝나기 전에는 설치된 것을 사용하며, 설정 › 일반에서 설치된 것을 쓰도록 바꿀 수도 있습니다. Linux에서는 yt-dlp는 Kando 내장 버전을, `ffmpeg`와 `whisper-cli`는 시스템에 설치된 것이 실행되면 그것을 사용합니다. Kando는 각 프로그램을 한 번 실행해 시작되는지 확인하고, 시작되지 않는 프로그램은 설정 › 일반, 사이드바, 그 때문에 멈춘 동영상 카드에 이유를 표시하고 Kando 내장 버전을 쓸 수 있게 합니다. Kando 내장 yt-dlp는 하루에 한 번 업데이트를 확인합니다.
 
 | 프로그램 | 용도 | Kando가 내려받는 것 |
 | --- | --- | --- |
@@ -104,9 +104,9 @@ Kando는 `yt-dlp`, `ffmpeg`, `whisper-cli`(whisper.cpp)를 실행합니다. macO
 | `whisper-cli` (whisper.cpp) | 음성 인식. | whisper.cpp 1.9.5(macOS용은 Metal 사용). 같은 릴리스에서. |
 | whisper.cpp ggml 모델 | 시작 가이드나 설정 › 음성 인식에서 내려받거나, `KANDO_WHISPER_MODEL`로 모델 파일을 지정합니다. | |
 
-tools 릴리스는 Tools 워크플로(`.github/workflows/tools.yml`)가 `.github/tools.env`에 고정된 소스로 빌드하며, Kando는 내려받은 파일을 앱에 들어 있는 SHA-256으로 검증한 뒤에 사용합니다. 내려받은 프로그램은 `settings.json` 옆의 `tools` 폴더(macOS에서는 `~/Library/Application Support/Kando/tools`, Linux에서는 `~/.config/Kando/tools`)에 저장됩니다. Kando는 먼저 이곳을 찾고, 그다음 `PATH`와 `/opt/homebrew/bin`, `/usr/local/bin`, `/home/linuxbrew/.linuxbrew/bin`을 찾습니다. Finder나 데스크톱 런처에서 연 앱은 최소한의 `PATH`만 받기 때문입니다. 설정 › 일반에는 어떤 프로그램을 사용하는지 표시되고, 없는 프로그램은 다운로드나 다시 시도로 받을 수 있으며, 다시 감지를 누르면 다시 찾습니다. `yt-dlp`가 오래되어 다운로드에 실패하면 업데이트 후 다시 시도가 표시되며, 설치한 방식대로 업데이트한 뒤 다시 시도합니다.
+tools 릴리스는 Tools 워크플로(`.github/workflows/tools.yml`)가 `.github/tools.env`에 고정된 소스로 빌드하며, Kando는 내려받은 파일을 앱에 들어 있는 SHA-256으로 검증한 뒤에 사용합니다. 내려받은 프로그램은 `settings.json` 옆의 `tools` 폴더(macOS에서는 `~/Library/Application Support/Kando/tools`, Windows에서는 `%AppData%\Kando\tools`, Linux에서는 `~/.config/Kando/tools`)에 저장됩니다. Kando는 먼저 이곳을 찾고, 그다음 `PATH`와 `/opt/homebrew/bin`, `/usr/local/bin`, `/home/linuxbrew/.linuxbrew/bin`을 찾습니다. Finder나 데스크톱 런처에서 연 앱은 최소한의 `PATH`만 받기 때문입니다. 설정 › 일반에는 어떤 프로그램을 사용하는지 표시되고, 없는 프로그램은 다운로드나 다시 시도로 받을 수 있으며, 다시 감지를 누르면 다시 찾습니다. `yt-dlp`가 오래되어 다운로드에 실패하면 업데이트 후 다시 시도가 표시되며, 설치한 방식대로 업데이트한 뒤 다시 시도합니다.
 
-Windows에서는 아직 자동으로 내려받지 않습니다. [Scoop](https://scoop.sh)으로 `scoop install yt-dlp ffmpeg whisper-cpp`를 실행해 설치하거나, 각 프로그램의 빌드([yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases/latest), [gyan.dev의 FFmpeg](https://www.gyan.dev/ffmpeg/builds/), [whisper.cpp 릴리스](https://github.com/ggml-org/whisper.cpp/releases)의 `whisper-bin-x64.zip`)를 받아 그 폴더를 `PATH`에 추가하세요. 설정 › 일반과 시작 가이드는 없는 프로그램마다 그 페이지 링크를 보여 줍니다. Kando는 `PATH` 외에도 winget(`%LocalAppData%\Microsoft\WinGet\Links`), Scoop(`~\scoop\shims`), Chocolatey(`%ProgramData%\chocolatey\bin`)가 프로그램을 두는 폴더를 찾으므로, Kando를 연 뒤에 설치한 프로그램도 ‘다시 감지’로 찾습니다.
+Windows에서 Kando는 `PATH` 외에도 winget(`%LocalAppData%\Microsoft\WinGet\Links`), Scoop(`~\scoop\shims`), Chocolatey(`%ProgramData%\chocolatey\bin`)가 프로그램을 두는 폴더를 찾으므로, Kando를 연 뒤에 설치한 프로그램도 ‘다시 감지’로 찾습니다.
 
 ## 시작하기
 

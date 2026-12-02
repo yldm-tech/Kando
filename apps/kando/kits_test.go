@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -14,6 +15,14 @@ import (
 )
 
 // fakeKits points Kando's own folder at a temporary one and replaces the download with one that writes a placeholder program there, after release says so. fail names programs whose download fails instead.
+// kitFile is where Kando keeps program from the kit id under dir: with .exe on Windows, as media.OwnTool looks for it.
+func kitFile(dir, id, program string) string {
+	if runtime.GOOS == "windows" {
+		program += ".exe"
+	}
+	return filepath.Join(dir, id, program)
+}
+
 func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) string {
 	t.Helper()
 	if _, ok := media.KitFor("ffmpeg"); !ok {
@@ -26,7 +35,9 @@ func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) str
 	// Programs on PATH or in Homebrew's folder would be found in place of the downloads.
 	t.Setenv("PATH", t.TempDir())
 	a.kits.install = func(ctx context.Context, kit media.Kit, dir string, progress func(written, total int64)) (string, error) {
-		progress(kit.Size/2, kit.Size)
+		// Exactly half of an even total, so the progress is 0.5 even for a kit of an odd size (yt-dlp.exe on Windows).
+		half := kit.Size / 2
+		progress(half, 2*half)
 		select {
 		case <-release:
 		case <-ctx.Done():
@@ -37,7 +48,7 @@ func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) str
 				return "", rejected(503)
 			}
 		}
-		path := filepath.Join(dir, kit.ID, kit.Program)
+		path := kitFile(dir, kit.ID, kit.Program)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return "", err
 		}
@@ -73,7 +84,7 @@ func TestKitsDownloadWhatIsMissingWhenReady(t *testing.T) {
 	tools := a.pipeline.(media.Tools)
 	for program, path := range map[string]string{"yt-dlp": tools.YTDLP, "ffmpeg": tools.FFmpeg, "whisper-cli": tools.Whisper} {
 		kit, _ := media.KitFor(program)
-		if want := filepath.Join(dir, kit.ID, program); path != want {
+		if want := kitFile(dir, kit.ID, program); path != want {
 			t.Errorf("%s at %q, want the download %q", program, path, want)
 		}
 	}
@@ -146,7 +157,7 @@ func TestKitsRetryFromSettings(t *testing.T) {
 	}
 	// It works the second time.
 	a.kits.install = func(ctx context.Context, kit media.Kit, dir string, progress func(written, total int64)) (string, error) {
-		path := filepath.Join(dir, kit.ID, kit.Program)
+		path := kitFile(dir, kit.ID, kit.Program)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return "", err
 		}

@@ -161,7 +161,7 @@ func TestToolRemedyDownloadsKandosOwnAndRetries(t *testing.T) {
 	}
 	close(release)
 	kit, _ := media.KitFor("ffmpeg")
-	own := filepath.Join(dir, kit.ID, "ffmpeg")
+	own := kitFile(dir, kit.ID, "ffmpeg")
 	waitUntil(t, tt, a, updates, func() bool { return len(a.tools.retry) == 0 })
 	if got := a.pipeline.(media.Tools).FFmpeg; got != own {
 		t.Fatalf("ffmpeg = %q, want Kando's own %q", got, own)
@@ -178,7 +178,7 @@ func TestToolsChooseTheComputersCopy(t *testing.T) {
 	a, tt, updates := newTestApp(t, media.Tools{YTDLP: testYTDLP, FFmpeg: testFFmpeg, Whisper: testWhisper})
 	dir := fakeKits(t, a, make(chan struct{}))
 	kit, _ := media.KitFor("ffmpeg")
-	own := filepath.Join(dir, kit.ID, "ffmpeg")
+	own := kitFile(dir, kit.ID, "ffmpeg")
 	if err := os.MkdirAll(filepath.Dir(own), 0o755); err != nil {
 		t.Fatal(err)
 	}

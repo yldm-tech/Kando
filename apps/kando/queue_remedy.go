@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -581,9 +580,9 @@ func (a *app) queueRetryWithKit() {
 	if _, downloading := a.kitsProgress("yt-dlp"); downloading {
 		return
 	}
-	kit, ok := media.KitFor("yt-dlp")
+	own := media.OwnTool("yt-dlp")
 	tools, isTools := a.pipeline.(media.Tools)
-	if !ok || !isTools || media.OwnToolsDir == "" || tools.YTDLP != filepath.Join(media.OwnToolsDir, kit.ID, kit.Program) {
+	if own == "" || !isTools || tools.YTDLP != own {
 		return
 	}
 	a.queue.ytdlp.kitRetry = false

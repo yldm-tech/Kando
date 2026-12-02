@@ -35,7 +35,7 @@ func (g general) Render(cx *core.Scope) core.Node {
 	if kit, ok := media.KitFor("ffmpeg"); ok && kit.Fallback {
 		note = func() string { return locales.SettingsGeneralToolsNoteFallback(cx) }
 	}
-	// Where Kando downloads no programs, as on Windows, they are the user's to install: from each one's page, which its row links to, or on Windows all at once with Scoop, whose folder 重新检测 looks in.
+	// Where Kando downloads no ffmpeg, the programs it downloads none of are the user's to install: from each one's page, which its row links to, or on Windows all at once with Scoop, whose folder 重新检测 looks in.
 	if _, ok := media.KitFor("ffmpeg"); !ok {
 		note = func() string {
 			if command := scoopCommand(); command != "" {
@@ -68,10 +68,13 @@ func (g general) Render(cx *core.Scope) core.Node {
 	)
 }
 
-// scoopCommand is the command that installs every program Kando runs with Scoop, "" where Scoop names none of them, off Windows.
+// scoopCommand is the command that installs with Scoop every program Kando runs and downloads no kit of (media.KitFor), "" where Scoop names none of them, off Windows.
 func scoopCommand() string {
 	var names []string
 	for _, program := range []string{"yt-dlp", "ffmpeg", "whisper-cli"} {
+		if _, kit := media.KitFor(program); kit {
+			continue
+		}
 		if src, ok := media.SourceFor(program); ok && src.Scoop != "" {
 			names = append(names, src.Scoop)
 		}
