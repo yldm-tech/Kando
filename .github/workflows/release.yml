@@ -164,7 +164,7 @@ jobs:
           EOF
           cat >> "$RUNNER_TEMP/notes.md" <<'EOF'
           > [!NOTE]
-          > The macOS disk images are signed with a Developer ID and notarized by Apple. The Windows installers and the app are signed with a Certum code signing certificate; while the certificate is new to SmartScreen, it may still warn before the first run: choose More info, then Run anyway. On Windows, Kando does not download yt-dlp, ffmpeg and whisper-cli yet; install them with a package manager and put them on your PATH. The Android APK is signed with the same upload key as Google Play builds. `checksums.txt` lists the SHA-256 of every file, and `gh attestation verify <file> --repo ${{ github.repository }}` checks that a file was built by this repository's Release workflow.
+          > The macOS disk images are signed with a Developer ID and notarized by Apple. The Windows installers and the app are signed with a Certum code signing certificate; while the certificate is new to SmartScreen, it may still warn before the first run: choose More info, then Run anyway. The Android APK is signed with the same upload key as Google Play builds. `checksums.txt` lists the SHA-256 of every file, and `gh attestation verify <file> --repo ${{ github.repository }}` checks that a file was built by this repository's Release workflow.
           EOF
           {
             echo
