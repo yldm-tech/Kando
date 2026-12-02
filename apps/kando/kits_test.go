@@ -35,7 +35,9 @@ func fakeKits(t *testing.T, a *app, release <-chan struct{}, fail ...string) str
 	// Programs on PATH or in Homebrew's folder would be found in place of the downloads.
 	t.Setenv("PATH", t.TempDir())
 	a.kits.install = func(ctx context.Context, kit media.Kit, dir string, progress func(written, total int64)) (string, error) {
-		progress(kit.Size/2, kit.Size)
+		// Exactly half of an even total, so the progress is 0.5 even for a kit of an odd size (yt-dlp.exe on Windows).
+		half := kit.Size / 2
+		progress(half, 2*half)
 		select {
 		case <-release:
 		case <-ctx.Done():
