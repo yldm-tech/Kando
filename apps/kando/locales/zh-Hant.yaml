@@ -2902,6 +2902,7 @@ plusSubscribePrice: "{period, select, year {訂閱（{price}/年）…} other {�
 plusMonthlyAI: "{period, select, year {訂閱後每年 {amount}} other {訂閱後每月 {amount}}}"
 plusCompareMonthly: "月付"
 plusCompareLifetime: "買斷"
+plusLifetimeNoAI: "買斷不含 AI 額度，可另訂月付取得。"
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "依{column}排序"
   diffUnchangedLines: "{n} 行未修改"

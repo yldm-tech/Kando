@@ -185,7 +185,7 @@ func TestPlusPageStates(t *testing.T) {
 	}
 }
 
-// Kando Plus lifetime on the 会员 page: without Kando Plus, 买断 beside 订阅, which now names the monthly plan, and the compare card in two columns, 月付 and 买断, lifetime without an AI allowance; a lifetime member is 永久会员 with no end date, Kando Hosted, and the monthly plan offered for the AI allowance with 订阅; one with the monthly plan too has the allowance as a subscriber does, and nothing offered.
+// Kando Plus lifetime on the 会员 page: without Kando Plus, 买断 beside 订阅, which now names the monthly plan, and the compare card in two columns, 月付 and 买断, lifetime without an AI allowance, which a note right below 买断 says while the monthly plan is on sale beside it; a lifetime member is 永久会员 with no end date, Kando Hosted, and the monthly plan offered for the AI allowance with 订阅; one with the monthly plan too has the allowance as a subscriber does, and nothing offered.
 func TestPlusPageLifetime(t *testing.T) {
 	a := newFakeApp()
 	a.section = SectionPlus
@@ -200,17 +200,23 @@ func TestPlusPageLifetime(t *testing.T) {
 	if app.Exists(whole(msgs.PlusPurchasePrice("$4.99", "month"))) || !app.Exists("id:settings-plus-compare-ai-value-lifetime") || !app.Exists("id:settings-plus-compare-relay-value-lifetime") {
 		t.Fatalf("free with both offers: %q", app.Texts())
 	}
+	// That lifetime includes no AI allowance is said right below 买断, before the compare card.
+	texts := app.Texts()
+	buy, note, compare := slices.Index(texts, msgs.PlusBuyLifetimePrice("$49.99")), slices.Index(texts, msgs.PlusLifetimeNoAI()), slices.Index(texts, msgs.PlusCompare())
+	if buy < 0 || note < buy || compare < note {
+		t.Fatalf("free with both offers: no %q between 买断 and the compare card in %q", msgs.PlusLifetimeNoAI(), texts)
+	}
 	app.Press("id:settings-plus-lifetime")
 	app.Press("id:settings-plus-subscribe")
 	if !slices.Equal(a.calls, []string{"plus buy lifetime", "plus subscribe"}) {
 		t.Fatalf("calls %q", a.calls)
 	}
 	change(app, a, func() { a.plus.Plus.Offer = nil })
-	if !app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-subscribe") || !app.Exists("id:settings-plus-compare-price") || app.Exists(whole(msgs.PlusNotOnSale())) {
+	if !app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-subscribe") || !app.Exists("id:settings-plus-compare-price") || app.Exists(whole(msgs.PlusNotOnSale())) || app.Exists(whole(msgs.PlusLifetimeNoAI())) {
 		t.Fatalf("free with lifetime alone on sale: %q", app.Texts())
 	}
 	change(app, a, func() { a.plus.Plus.Offer, a.plus.Plus.LifetimeOffer = plusOffer(), nil })
-	if !app.Exists(whole(msgs.PlusPurchasePrice("$4.99", "month"))) || app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-compare-plans") || app.Exists("id:settings-plus-compare-ai-value-lifetime") {
+	if !app.Exists(whole(msgs.PlusPurchasePrice("$4.99", "month"))) || app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-compare-plans") || app.Exists("id:settings-plus-compare-ai-value-lifetime") || app.Exists(whole(msgs.PlusLifetimeNoAI())) {
 		t.Fatalf("free with the monthly plan alone on sale, as an older Kando Cloud offers it: %q", app.Texts())
 	}
 
@@ -222,7 +228,7 @@ func TestPlusPageLifetime(t *testing.T) {
 			t.Fatalf("lifetime: no %q in %q", text, app.Texts())
 		}
 	}
-	if app.Exists("id:settings-plus-allowance") || app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-compare-ai") || app.Exists("id:settings-plus-manage") || app.Exists("id:settings-plus-pay") {
+	if app.Exists("id:settings-plus-allowance") || app.Exists("id:settings-plus-lifetime") || app.Exists("id:settings-plus-compare-ai") || app.Exists("id:settings-plus-manage") || app.Exists("id:settings-plus-pay") || app.Exists(whole(msgs.PlusLifetimeNoAI())) {
 		t.Fatalf("lifetime: %q", app.Texts())
 	}
 	app.Press("id:settings-plus-subscribe")
