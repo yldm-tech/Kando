@@ -309,7 +309,7 @@ func TestReadLinkTakesOnlyTheWidgetsLinks(t *testing.T) {
 			t.Errorf("%q reads as %+v, %v, want %+v", l.URL(), got, ok, l)
 		}
 	}
-	for _, link := range []string{"kando://review", "https://kando.yldm.ai/review", "kando-mobile://continue", "kando-mobile://continue?film=", "kando-mobile://settings", "kando-mobile:review", "%"} {
+	for _, link := range []string{"kando://review", "https://kando.yldm.ai/review", "kando-mobile://continue", "kando-mobile://continue?film=", "kando-mobile://settings", "kando-mobile://nsgo-share", "kando-mobile:review", "%"} {
 		if l, ok := ReadLink(link); ok {
 			t.Errorf("%q reads as %+v", link, l)
 		}

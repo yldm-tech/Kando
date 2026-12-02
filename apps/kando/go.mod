@@ -11,7 +11,7 @@ require (
 	github.com/aws/smithy-go v1.28.9
 	github.com/cloudsoda/go-smb2 v0.0.0-20261105190815-95be04a983b8
 	github.com/modelcontextprotocol/go-sdk v1.8.0
-	github.com/nsgo-dev/nsgo v0.4.1-0.20261201023440-a10710d3c89c
+	github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261202004729-14ea5f392c8f
 	github.com/pkg/sftp v1.13.12
 	github.com/yldm-tech/ai-logo/nsgo v1.22.0
 	github.com/yldm-tech/nodra v1.6.0
