@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1009,5 +1010,48 @@ func TestSidebarDropsALanguageNoLongerListed(t *testing.T) {
 	refresh(tt, a)
 	if a.SpokenFilter() != sidebar.SpokenAll || !tt.Exists("id:film-ja") {
 		t.Fatalf("a film heard in English brought back the filter %q: %q", a.SpokenFilter(), tt.Texts())
+	}
+}
+
+// TestMissingAPIKeyIsNotConfigured checks that a cloud service that needs an API Key, chosen without one, counts as not set up wherever the guide already says so: the status line asks for the key, a job added is untranslatable, and a job's pipeline skips translating rather than send requests the service refuses (media.ErrNoAPIKey); a service on this computer needs no key.
+func TestMissingAPIKeyIsNotConfigured(t *testing.T) {
+	model := filepath.Join(t.TempDir(), "ggml-base.bin")
+	if err := os.WriteFile(model, []byte("model"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	msgs := testlocale.Messages()
+	for _, c := range []struct {
+		name        string
+		translator  media.ChatTranslator
+		wantMissing bool
+	}{
+		{"deepseek without a key", media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat"}, true},
+		{"deepseek with a key", media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat", APIKey: "sk"}, false},
+		{"ollama without a key", media.ChatTranslator{BaseURL: "http://127.0.0.1:11434/v1", Model: "llama"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tools := media.Tools{YTDLP: "/bin/yt-dlp", FFmpeg: "/bin/ffmpeg", Whisper: "/bin/whisper-cli", WhisperModel: model, Translator: c.translator}
+			a, tt, _ := newTestApp(t, tools)
+			a.prefs.llmProvider = settings.ProviderID(a.llmPresets(a.messages()), c.translator.BaseURL)
+			a.checkReadiness(true)
+			refresh(tt, a)
+			want := msgs.ReadinessReady()
+			if c.wantMissing {
+				want = msgs.PrecheckNoAPIKey()
+			}
+			if got := sidebarStatusLine(tt); got != want {
+				t.Fatalf("status %q, want %q", got, want)
+			}
+			if got := a.untranslatable(); got != c.wantMissing {
+				t.Fatalf("untranslatable %v, want %v", got, c.wantMissing)
+			}
+			p, ok := a.queuePipeline(core.Job{}).(media.TranslateChecker)
+			if !ok {
+				t.Fatal("the job's pipeline checks no translator")
+			}
+			if err := p.CheckTranslate(); errors.Is(err, media.ErrNoAPIKey) != c.wantMissing {
+				t.Fatalf("CheckTranslate = %v, want ErrNoAPIKey %v", err, c.wantMissing)
+			}
+		})
 	}
 }

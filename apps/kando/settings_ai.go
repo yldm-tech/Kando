@@ -123,6 +123,13 @@ func (a *app) llmPresets(m locales.Messages) []settings.Preset {
 	return append(settings.Presets(m), a.pluginPresets(m)...)
 }
 
+// llmTranslator is t as the AI service chosen needs it: KeyRequired when the service cannot be reached without an API Key (settings.Preset.NeedsKey), so the guide, the sidebar, a job added and the job itself all count a missing key as missing (media.ChatTranslator.KeyMissing) rather than send requests the service refuses.
+func (a *app) llmTranslator(t media.ChatTranslator) media.ChatTranslator {
+	preset, _ := settings.PresetByID(a.llmPresets(a.messages()), a.prefs.llmProvider)
+	t.KeyRequired = preset.NeedsKey()
+	return t
+}
+
 // syncLLM shows the tools' AI service in the settings, its key as the key of its endpoint (llmKeyOwner).
 func (a *app) syncLLM(tools media.Tools) {
 	a.pipeline = tools

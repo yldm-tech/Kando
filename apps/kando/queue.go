@@ -1006,6 +1006,8 @@ func (a *app) queuePipeline(job core.Job) media.Pipeline {
 		tools.OutputDir = job.LibraryDir
 	}
 	tools.Sources = a.mediaSourceCopier()
+	// A service that needs an API Key and has none is not asked to translate or proofread (media.ErrNoAPIKey).
+	tools.Translator = a.llmTranslator(tools.Translator)
 	// A script plugin's translator chosen in Settings › 翻译 translates the film in place of the AI service (state_plugins_translate.go).
 	return a.pluginsTranslateTools(tools, job.SpokenLanguage)
 }
