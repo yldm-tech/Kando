@@ -175,9 +175,9 @@ func TestParseTargetTakesAnAddressOrALink(t *testing.T) {
 	if !ok || len(got.Addrs) != 1 || got.Addrs[0].String() != "192.168.1.20:47123" || got.Code != "123456" || got.Expected != nil {
 		t.Errorf("typed: %+v %v", got, ok)
 	}
-	link := sync.PairURL{Addrs: []netip.AddrPort{netip.MustParseAddrPort("10.0.0.2:1"), netip.MustParseAddrPort("192.168.1.20:47123")}, Code: "000111", Fingerprint: sync.Fingerprint([]byte("c")), Name: "Mac"}.String()
+	link := sync.PairURL{Addrs: []netip.AddrPort{netip.MustParseAddrPort("10.0.0.2:1"), netip.MustParseAddrPort("192.168.1.20:47123")}, Code: "000111", Fingerprint: sync.Fingerprint([]byte("c")), Name: "Mac", Host: "Mac.local"}.String()
 	got, ok = pair.ParseTarget(link, "")
-	if !ok || len(got.Addrs) != 2 || got.Code != "000111" || got.Expected == nil {
+	if !ok || len(got.Addrs) != 2 || got.Code != "000111" || got.Expected == nil || got.Host != "Mac.local" {
 		t.Errorf("link: %+v %v", got, ok)
 	}
 }

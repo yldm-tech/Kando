@@ -3,6 +3,7 @@ package sync
 import (
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"time"
 )
 
@@ -89,6 +90,9 @@ type Hello struct {
 	ReadOnly bool `json:"read_only,omitempty"`
 	// Epoch names the desktop's run, which the revisions of its events count in.
 	Epoch string `json:"epoch"`
+	// Host is the desktop's name on the local network (PairURL.Host, ValidLocalHost), and Addrs where it listens now, each an IP address and a port: a phone keeps them, so that once the network gives the desktop another address it finds it again by its name or another of its addresses, without pairing again. Both are additions, left out of the JSON when empty: a desktop from before them says neither, and a phone from before them reads the rest as before.
+	Host  string           `json:"host,omitzero"`
+	Addrs []netip.AddrPort `json:"addrs,omitzero"`
 }
 
 // What the desktop does with a link a phone sends (Hello.Receive).

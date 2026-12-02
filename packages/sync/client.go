@@ -15,17 +15,25 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	gosync "sync"
 	"sync/atomic"
 	"time"
 )
 
-// Client talks to Kando on a desktop at one address, trusting only the certificate whose SHA-256 is Fingerprint. Token is the device token the desktop gave at pairing, which Pair sets.
+// Client talks to Kando on a desktop at Addr, trusting only the certificate whose SHA-256 is Fingerprint, and at the other addresses SetReach gives it once Addr does not answer (client_addrs.go). Token is the device token the desktop gave at pairing, which Pair sets.
 type Client struct {
 	Addr        netip.AddrPort
 	Fingerprint []byte
 	Token       string
+	// Moved, when set, is told of each connection opened at another address than the one the client last reached the desktop at (Reached), as one it found by its host name once the network gave the desktop another address, on the goroutine that opened it. Set it before the first request.
+	Moved func(netip.AddrPort)
 	// http is swapped for a new one by Reconnect, from any goroutine.
 	http atomic.Pointer[http.Client]
+	// mu guards reached, where the last connection opened, and host and addrs, where else the desktop may answer (SetReach).
+	mu      gosync.Mutex
+	reached netip.AddrPort
+	host    string
+	addrs   []netip.AddrPort
 }
 
 // ErrFingerprint is the error of a request to a desktop whose certificate is not the one the client pins.
@@ -47,8 +55,8 @@ func (e *Error) Error() string {
 // NewClient is a client of the desktop at addr whose certificate's fingerprint is fingerprint, with the device token token, "" before pairing.
 func NewClient(addr netip.AddrPort, fingerprint []byte, token string) *Client {
 	pinned := append([]byte(nil), fingerprint...)
-	c := &Client{Addr: addr, Fingerprint: pinned, Token: token}
-	c.http.Store(newHTTPClient(pinned))
+	c := &Client{Addr: addr, Fingerprint: pinned, Token: token, reached: addr}
+	c.http.Store(c.pinnedHTTP())
 	return c
 }
 
@@ -86,6 +94,16 @@ func newHTTPClient(pinned []byte) *http.Client {
 	return &http.Client{Transport: transport}
 }
 
+// pinnedHTTP is newHTTPClient opening its connections where c reaches the desktop (dialTLS, client_addrs.go), with newHTTPClient's TLS configuration: whatever host a request's URL names, it goes to the desktop the certificate is of.
+func (c *Client) pinnedHTTP() *http.Client {
+	hc := newHTTPClient(c.Fingerprint)
+	t := hc.Transport.(*http.Transport)
+	t.DialTLSContext = func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return c.dialTLS(ctx, t.TLSClientConfig)
+	}
+	return hc
+}
+
 // FetchFingerprint connects to the desktop at addr without pinning its certificate and returns the certificate's fingerprint, for a phone paired by hand to show its short form (ShortFingerprint) before it trusts it.
 func FetchFingerprint(ctx context.Context, addr netip.AddrPort) ([]byte, error) {
 	dialer := &tls.Dialer{Config: &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS13}}
@@ -106,7 +124,7 @@ func (c *Client) Close() { c.http.Load().CloseIdleConnections() }
 
 // Reconnect has the requests sent from now on go over new connections, leaving the requests under way where they are: a connection kept from before, which the desktop may no longer answer on, takes no more of them. The phone calls it as the app comes back from the background, when a connection may have been left half-open while it slept.
 func (c *Client) Reconnect() {
-	c.http.Swap(newHTTPClient(c.Fingerprint)).CloseIdleConnections()
+	c.http.Swap(c.pinnedHTTP()).CloseIdleConnections()
 }
 
 // Pair pairs the phone with the desktop with the code it shows, and keeps the device token it answers in Token.

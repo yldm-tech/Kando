@@ -97,11 +97,17 @@ func newLearn(s *Session) *learn {
 	})
 	// The phone catches up with the computers once what it kept is read, each time the app shows again after it was in the background, and as a computer is paired.
 	shown := core.NewMemo(s.cx, func() bool { return s.cx.Env().Lifecycle() != core.LifecycleBackground })
+	// paired is the computers paired and as what, but not where they are (store.Desktop's Addr, Host and Addrs), which their hellos move as the network does: a computer found at another address is no new one to catch up with.
+	paired := core.NewMemoFunc(s.cx, s.desktops.Get, func(a, b []store.Desktop) bool {
+		return slices.EqualFunc(a, b, func(x, y store.Desktop) bool {
+			return x.ID == y.ID && x.Name == y.Name && x.DeviceID == y.DeviceID && x.Paired.Equal(y.Paired) && slices.Equal(x.Former, y.Former)
+		})
+	})
 	s.cx.Effect(func() {
 		if !l.ready.Get() || !s.loaded.Get() || !shown.Get() {
 			return
 		}
-		_ = len(s.desktops.Get())
+		_ = len(paired.Get())
 		s.cx.Post(func() {
 			s.SyncLearning()
 			s.scheduleReminder()

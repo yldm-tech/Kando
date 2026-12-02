@@ -205,3 +205,31 @@ func TestMarksSavedWhileTheirFilmIsDeletedLeaveNoFolder(t *testing.T) {
 		}
 	}
 }
+
+// Where a computer last said it is, its host name and addresses, is an addition to desktops.json: one written before it reads as before, with neither, and one written now keeps them, leaving them out while empty.
+func TestDesktopsKeepWhereTheComputerIs(t *testing.T) {
+	dir := t.TempDir()
+	before := `[{"id":"mzxw6ytbojuwu3dp","name":"Mac","addr":"192.168.88.199:64315","fingerprint":"AQID","device_id":"d1","paired":"2026-11-17T09:00:00Z"}]`
+	if err := os.WriteFile(filepath.Join(dir, desktopsFile), []byte(before), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st := Open(dir)
+	got, err := st.Desktops()
+	if err != nil || len(got) != 1 || got[0].Addr != netip.MustParseAddrPort("192.168.88.199:64315") || got[0].Host != "" || got[0].Addrs != nil {
+		t.Fatalf("desktops.json of before: %+v, %v", got, err)
+	}
+	if err := st.SaveDesktops(got); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(dir, desktopsFile)); bytes.Contains(data, []byte(`"host"`)) || bytes.Contains(data, []byte(`"addrs"`)) {
+		t.Fatalf("empty host and addresses written: %s", data)
+	}
+	got[0].Host, got[0].Addrs = "Evans-MacBook-Pro.local", []netip.AddrPort{netip.MustParseAddrPort("192.168.88.168:64315")}
+	if err := st.SaveDesktops(got); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Open(dir).Desktops()
+	if err != nil || len(again) != 1 || again[0].Host != "Evans-MacBook-Pro.local" || len(again[0].Addrs) != 1 || again[0].Addrs[0] != got[0].Addrs[0] {
+		t.Fatalf("kept %+v, %v", again, err)
+	}
+}

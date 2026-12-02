@@ -426,3 +426,19 @@ func (f *fakeState) ResolveConflict(context.Context, Caller, ConflictResolve) (S
 	f.resolves++
 	return StatePutResult{Records: []Record{}, Conflicts: []Conflict{}}, nil
 }
+
+// Hello tells the desktop's host name and where it listens when the desk knows them, and leaves both out of the JSON when it does not, so a phone of before them reads the rest as before.
+func TestHelloTellsWhereTheDesktopIs(t *testing.T) {
+	ctx := context.Background()
+	desk := newDesk(&fakeService{receive: ReceiveAsk})
+	if r := desk.Answer(ctx, Caller{DeviceID: "d1"}, Call{V: CallVersion, Op: OpHello}); r.Error != nil || strings.Contains(string(r.Result), `"host"`) || strings.Contains(string(r.Result), `"addrs"`) {
+		t.Fatalf("hello of a desk that does not know where it is: %s, %v", r.Result, r.Error)
+	}
+	addrs := []netip.AddrPort{netip.MustParseAddrPort("192.168.88.168:64315")}
+	desk.Reach = func() (string, []netip.AddrPort) { return "Evans-MacBook-Pro.local", addrs }
+	c := v2Desktop(t, desk)
+	h, err := c.Hello(ctx)
+	if err != nil || h.Host != "Evans-MacBook-Pro.local" || len(h.Addrs) != 1 || h.Addrs[0] != addrs[0] {
+		t.Fatalf("hello %+v, %v", h, err)
+	}
+}

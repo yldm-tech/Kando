@@ -54,11 +54,14 @@ type phoneUI struct {
 	qrModules int
 	qrText    string
 	addrs     []netip.AddrPort
+	localHost string
 	devices   []phonesync.Device
 	revokeErr string
 	// listen gives the addresses the server listens on, nil for the computer's local network ones (phonesync.LANAddrs); tests give loopback, and a clock of their own as now, nil for time.Now.
 	listen func() []netip.Addr
 	now    func() time.Time
+	// hostName gives the computer's name on the local network the pairing code and hello tell phones; nil is phonesync.LocalHost, but for tests that give listen, which tell none unless they give it too.
+	hostName func() string
 	// portWait and portRetry are phonesync.Config's, 0 for its own; tests shorten them.
 	portWait, portRetry time.Duration
 	// receiveOff is 接收手机发来的链接 turned off, and receiveAsk 收到后 set to 先问我, which settings.json keeps (state_phonesync_jobs.go).
@@ -192,6 +195,14 @@ func (a *app) phoneSyncSet(on bool) {
 	a.Save()
 }
 
+// phoneHostName is what gives the server the computer's name on the local network (phonesync.Config.Host): phonesync.LocalHost, but nothing for a test that gives the addresses to listen on and no name, so its pairing code holds none of the machine it runs on.
+func (a *app) phoneHostName() func() string {
+	if a.phone.hostName != nil || a.phone.listen != nil {
+		return a.phone.hostName
+	}
+	return phonesync.LocalHost
+}
+
 // phoneSyncStart starts the server off the UI thread: reading or making the certificate, and listening, touch the disk and the network.
 func (a *app) phoneSyncStart() {
 	if a.phone.server != nil || a.phone.starting {
@@ -227,6 +238,7 @@ func (a *app) phoneSyncStart() {
 		RelayHealth:     a.phoneRelayHealth(gen),
 		Films:           a.phoneFilmsConfig(gen, a.currentStore()),
 		Addrs:           a.phone.listen,
+		Host:            a.phoneHostName(),
 		Changed:         func() { update(a.phoneSyncPull) },
 		Now:             a.phone.now,
 	}
@@ -274,7 +286,7 @@ func (a *app) phoneSyncStop() {
 	clear(a.phone.unlockFails)
 	a.lockSettle()
 	a.phone.running, a.phone.fingerprint, a.phone.shown, a.phone.watchedSign, a.phone.lockSign = false, nil, false, 0, 0
-	a.phone.offer, a.phone.addrs, a.phone.devices, a.phone.revokeErr = phonesync.Offer{}, nil, nil, ""
+	a.phone.offer, a.phone.addrs, a.phone.localHost, a.phone.devices, a.phone.revokeErr = phonesync.Offer{}, nil, "", nil, ""
 	a.phone.readOnlyErr, a.phone.resolveErr = "", ""
 	a.phone.relaySig, a.phone.relayOK, a.phone.relayErr = "", false, nil
 	a.phoneSyncQR()
@@ -329,6 +341,7 @@ func (a *app) phoneSyncPull() {
 	}
 	a.phone.offer = srv.Offer()
 	a.phone.addrs = srv.Addrs()
+	a.phone.localHost = srv.Host()
 	devices := srv.Devices()
 	// A phone listed now that was not is one that just paired. The first pull after a start lists those paired before.
 	if a.phone.devices != nil {
@@ -351,7 +364,7 @@ func (a *app) phoneSyncQR() {
 		a.phone.qr, a.phone.qrModules, a.phone.qrText = nil, 0, ""
 		return
 	}
-	text := psync.PairURL{Addrs: a.phone.addrs, Code: a.phone.offer.Code, Fingerprint: a.phone.fingerprint, Name: a.phone.name, Relay: a.phone.offer.Relay}.String()
+	text := psync.PairURL{Addrs: a.phone.addrs, Code: a.phone.offer.Code, Fingerprint: a.phone.fingerprint, Name: a.phone.name, Host: a.phone.localHost, Relay: a.phone.offer.Relay}.String()
 	if text == a.phone.qrText {
 		return
 	}

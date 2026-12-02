@@ -144,6 +144,7 @@ func phoneWrongCode(code string) string {
 
 func TestPhoneSyncPairsWithTheCodeShownAndServesTheLibrary(t *testing.T) {
 	a, tt, updates, dir, _ := phoneSyncApp(t)
+	a.phone.hostName = func() string { return "Test-Mac.local" }
 	phoneSyncOn(t, a, tt, updates)
 	m := testlocale.Messages()
 
@@ -169,7 +170,7 @@ func TestPhoneSyncPairsWithTheCodeShownAndServesTheLibrary(t *testing.T) {
 	}
 	// What the QR code holds is the pairing URL a phone reads.
 	pairURL, err := psync.ParsePairURL(a.phone.qrText)
-	if err != nil || pairURL.Code != code || len(pairURL.Addrs) != 1 || string(pairURL.Fingerprint) != string(a.phone.server.Fingerprint()) {
+	if err != nil || pairURL.Code != code || len(pairURL.Addrs) != 1 || string(pairURL.Fingerprint) != string(a.phone.server.Fingerprint()) || pairURL.Host != "Test-Mac.local" {
 		t.Fatalf("pairing URL %q: %+v, %v", a.phone.qrText, pairURL, err)
 	}
 

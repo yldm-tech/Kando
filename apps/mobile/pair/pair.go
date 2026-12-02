@@ -46,11 +46,12 @@ const relayTimeout = 2 * time.Minute
 // RelayEvery is how often the phone reads the answer to a pairing through the relay, 0 for sync.RelayPairEvery. Tests shorten it.
 var RelayEvery time.Duration
 
-// Target is what the address field says to pair with: the addresses to try, the code, and the fingerprint a pasted link names, nil for an address typed by hand; Relay is the link's pairing mailbox, nil for none.
+// Target is what the address field says to pair with: the addresses to try, the code, and the fingerprint a pasted link names, nil for an address typed by hand; Host is the computer's name on the local network a link names, "" for none; Relay is the link's pairing mailbox, nil for none.
 type Target struct {
 	Addrs    []netip.AddrPort
 	Code     string
 	Expected []byte
+	Host     string
 	Relay    *sync.PairRelay
 }
 
@@ -58,7 +59,7 @@ type Target struct {
 func ParseTarget(address, code string) (Target, bool) {
 	address = strings.TrimSpace(address)
 	if u, err := sync.ParsePairURL(address); err == nil {
-		return Target{Addrs: u.Addrs, Code: u.Code, Expected: u.Fingerprint, Relay: u.Relay}, true
+		return Target{Addrs: u.Addrs, Code: u.Code, Expected: u.Fingerprint, Host: u.Host, Relay: u.Relay}, true
 	}
 	addr, err := netip.ParseAddrPort(address)
 	if err != nil || addr.Port() == 0 {
@@ -119,7 +120,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 					at.Set(editing)
 					return
 				}
-				d := store.Desktop{ID: store.DesktopID(f.fingerprint), Name: resp.Desktop, Addr: f.addr, Fingerprint: f.fingerprint, Token: resp.Token, DeviceID: resp.DeviceID, Former: resp.Replaces}
+				d := store.Desktop{ID: store.DesktopID(f.fingerprint), Name: resp.Desktop, Addr: f.addr, Host: target.Host, Addrs: target.Addrs, Fingerprint: f.fingerprint, Token: resp.Token, DeviceID: resp.DeviceID, Former: resp.Replaces}
 				s.AddDesktop(d)
 				done(d)
 			})
@@ -140,7 +141,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 					at.Set(editing)
 					return
 				}
-				d := store.Desktop{ID: store.DesktopID(target.Expected), Name: resp.Desktop, Addr: target.Addrs[0], Fingerprint: target.Expected, Token: resp.Token, DeviceID: resp.DeviceID, Former: resp.Replaces}
+				d := store.Desktop{ID: store.DesktopID(target.Expected), Name: resp.Desktop, Addr: target.Addrs[0], Host: target.Host, Addrs: target.Addrs, Fingerprint: target.Expected, Token: resp.Token, DeviceID: resp.DeviceID, Former: resp.Replaces}
 				if err := s.AdoptRelay(d.ID, resp.DeviceID, joined); err != nil {
 					problem.Set(locales.PairErrFailed(cx))
 					at.Set(editing)
