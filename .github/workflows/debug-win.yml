@@ -37,11 +37,17 @@ jobs:
           PKGS: ./apps/kando/... ./apps/mobile/... ./packages/core/... ./packages/media/... ./packages/remotefs/... ./packages/study/... ./packages/sync/... ./packages/track/...
         run: |
           wrap="$(cygpath -w "$PWD/.github/wrap.ps1")"
-          for i in 1 2 3 4; do
+          for i in 1 2 3 4 5; do
             echo "=== round $i"
             go test -count=1 -timeout 10m -exec "pwsh -NoProfile -File $wrap" $PKGS > out$i.txt 2>&1 || true
-            grep -E 'WRAP|^(FAIL|ok) +kando/apps/kando\s|--- FAIL' out$i.txt | head -20
+            grep -E 'WRAP|kando/apps/kando[[:space:]]' out$i.txt || true
+            grep -B2 -A12 -- '--- FAIL' out$i.txt || true
           done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outputs
+          path: out*.txt
       - name: Analyze dumps
         if: always()
         shell: pwsh
