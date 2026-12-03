@@ -348,6 +348,39 @@ func TestAStreamedFilmOpensWhereTheComputerLeftIt(t *testing.T) {
 	p.app.WaitUntil(wait, func() bool { return p.keptPosition() == 9500 && positionAt(d) == 9500 })
 }
 
+// A streamed film whose link changes as it plays, as its computer goes out of reach and back, opens the new link where it was: the new link reports the start of the file before it loads, which neither moves the playhead nor is kept as the film's place.
+func TestAStreamedFilmKeepsItsPlaceAsItsLinkChanges(t *testing.T) {
+	d := newDesktop(t)
+	d.SetState("lib", now().Add(-time.Hour), sync.Record{Kind: sync.KindPosition, ID: "f1", Film: "f1",
+		Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: sync.Value(5000)}}})
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	id := store.DesktopID(d.Fingerprint)
+	p.app.WaitFor("id:films-continue-"+id+"-f1", wait)
+	p.app.Press(talkRow(id))
+	p.app.WaitFor("id:film-stream", wait)
+	p.app.Press("id:film-stream")
+	p.app.WaitFor("id:player-video", wait)
+	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec})
+	p.at(5200 * time.Millisecond)
+	p.at(6 * sec)
+
+	// The system's player opens the new link (OnLoadStart), reports its start, then loads it.
+	v := p.app.FindMounted("id:player-video")
+	p.app.Report(nsgotest.Event{Kind: nsgotest.EventLoadStart, ID: v.ID})
+	p.at(0)
+	if got := p.texts("id:player-at"); got != "0:06" {
+		t.Fatalf("as the new link opens the playhead says %q, want 0:06", got)
+	}
+	p.app.Report(nsgotest.Event{Kind: nsgotest.EventLoad, ID: v.ID, Duration: 10 * sec})
+	if s := p.seeks(); len(s) == 0 || s[len(s)-1] != 6*sec {
+		t.Fatalf("the new link went to %v, want where the film was, 6s", s)
+	}
+	p.at(6100 * time.Millisecond)
+	p.app.Press("id:player-minimize")
+	p.app.WaitUntil(wait, func() bool { return p.keptPosition() == 6100 && positionAt(d) == 6100 })
+}
+
 // A place the phone left the film at later than the computer's is where it opens.
 func TestTheNewerPlaceOnThePhoneWins(t *testing.T) {
 	d := newDesktop(t)
