@@ -347,6 +347,15 @@ func writeCover(dest string, data []byte) error {
 	return os.Rename(tmp, dest)
 }
 
+// libraryForgetPoster drops what the shelf knows of the poster of the video at video, the poster it read and a miss, so ensurePoster looks for it again: a job has just made a new video there, as a link downloaded again into the folder of a film that was removed (`kando remove`, then `kando add`), whose poster in memory is the removed film's and whose cover.jpg may be gone with its folder.
+func (a *app) libraryForgetPoster(video string) {
+	if video == "" {
+		return
+	}
+	delete(a.lib.posters, video)
+	delete(a.lib.posterMiss, video)
+}
+
 func (a *app) markPosterMiss(video string) {
 	if a.lib.posterMiss == nil {
 		a.lib.posterMiss = map[string]bool{}
