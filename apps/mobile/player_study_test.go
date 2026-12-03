@@ -1026,12 +1026,13 @@ func TestTheMiniPlayerShowsALineOfTwoOnOne(t *testing.T) {
 	p.app.Press(talkRow(f.Desktop))
 	p.app.WaitFor("id:player-video", wait)
 	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: core.Size{Width: 1920, Height: 1080}})
-	p.at(2 * sec)
 	p.app.Press("id:player-minimize")
 	p.app.WaitFor("id:player-mini", wait)
-	if got := p.app.Find("id:player-mini-line").Text; got != "大概就这些可说的了" {
-		t.Fatalf("the mini player shows %q", got)
-	}
+	// The film's lines are read after the player opens, so the line playing shows once they are in.
+	p.app.WaitUntil(wait, func() bool {
+		p.at(2 * sec)
+		return p.app.Find("id:player-mini-line").Text == "大概就这些可说的了"
+	})
 	if got := p.app.Find("id:player-mini-original").Text; got != "and that's pretty much all there is to say" {
 		t.Fatalf("the mini player's original reads %q", got)
 	}
