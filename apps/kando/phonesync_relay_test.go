@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"kando/apps/kando/cloud"
+	"kando/apps/kando/locales/testlocale"
+	"kando/apps/kando/settings"
 	psync "kando/packages/sync"
 
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -179,4 +181,62 @@ func TestPhoneRelayFollowsTheSwitchAndTheStore(t *testing.T) {
 	if relayJoinable(t, a, tt, updates, c) || a.PhoneSync().Relay.On {
 		t.Fatal("the switch did not stop the relay")
 	}
+}
+
+// With the storage relay on, each code has a pairing mailbox, but the QR code pairs on the local network alone until 手机不在这个网络？ asks for the one that carries it: a phone paired on the local network joins the relay over it, and the mailbox's presigned link makes the code about twice as dense. The link goes back, and a new code, as 新配对码 or the page opening again gives, starts on the local network's.
+func TestPhonePairingQROffersTheRelaysMailboxOnRequest(t *testing.T) {
+	a, tt, updates, _, _ := phoneSyncApp(t)
+	phoneRelayStore(t, a)
+	a.phone.relay = true
+	phoneSyncOn(t, a, tt, updates)
+	m := testlocale.Messages()
+	mailbox := a.phone.offer.Relay
+	if mailbox == nil {
+		t.Fatal("no pairing mailbox with the relay on")
+	}
+	lan := func(when string) int {
+		t.Helper()
+		u, err := psync.ParsePairURL(a.phone.qrText)
+		if err != nil || u.Relay != nil || u.Code != a.phone.offer.Code || len(u.Addrs) != 1 || !tt.Exists("id:settings-phone-qr") {
+			t.Fatalf("%s: the QR code holds %q (%+v, %v), want the local network's alone", when, a.phone.qrText, u, err)
+		}
+		if !hasText(tt, m.SettingsPhonePairAwayShow()) || tt.Exists("id:settings-phone-pair-away") {
+			t.Fatalf("%s: texts %q", when, tt.Texts())
+		}
+		return a.phone.qrModules
+	}
+	lanModules := lan("as the page opens")
+
+	tt.Press("id:settings-phone-pair-away-toggle")
+	refresh(tt, a)
+	u, err := psync.ParsePairURL(a.phone.qrText)
+	if err != nil || u.Relay == nil || u.Relay.Box != mailbox.Box || u.Code != a.phone.offer.Code {
+		t.Fatalf("asked for the mailbox, the QR code holds %q (%+v, %v)", a.phone.qrText, u, err)
+	}
+	if !hasText(tt, m.SettingsPhonePairAway()) || !hasText(tt, m.SettingsPhonePairLocal()) || hasText(tt, m.SettingsPhonePairAwayShow()) {
+		t.Fatalf("texts %q with the mailbox's QR code", tt.Texts())
+	}
+	if a.phone.qrModules <= lanModules {
+		t.Fatalf("the mailbox's QR code is %d modules across, the local network's %d", a.phone.qrModules, lanModules)
+	}
+	t.Logf("QR code: %d modules on the local network, %d with the relay's mailbox", lanModules, a.phone.qrModules)
+
+	tt.Press("id:settings-phone-pair-away-toggle")
+	refresh(tt, a)
+	lan("going back")
+
+	tt.Press("id:settings-phone-pair-away-toggle")
+	refresh(tt, a)
+	code := a.phone.offer.Code
+	tt.Press("id:settings-phone-new-code")
+	refresh(tt, a)
+	if a.phone.offer.Code == code {
+		t.Fatal("新配对码 kept the code")
+	}
+	lan("after 新配对码")
+
+	tt.Press("id:settings-phone-pair-away-toggle")
+	settingsOpenAt(a, tt, settings.SectionGeneral)
+	settingsOpenAt(a, tt, settings.SectionPhone)
+	lan("as the page opens again")
 }

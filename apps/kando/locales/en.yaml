@@ -6357,15 +6357,21 @@ settingsPhoneNoNetwork:
 settingsPhonePair:
   message: "Pair a Phone"
   description: "Heading of the Phone Sync card with the pairing QR code, address, code and fingerprint."
+settingsPhonePairAwayShow:
+  message: "Phone on another network?"
+  description: "Link-style button under the pairing hint on the Phone Sync settings page while the storage relay is on: shows the QR code that also pairs a phone that is not on this computer's network, through cloud storage, in place of the smaller one that pairs on the local network."
 settingsPhonePairHint:
   message: "In Kando on your phone, scan this code, or enter the address and code."
   description: "Line beside the pairing QR code saying how a phone pairs."
 settingsPhonePairAway:
   message: "Phones on another network can scan it too: they pair through cloud storage."
-  description: "Line under the pairing hint on the Phone Sync settings page while the storage relay is on, so the QR code also pairs a phone that is not on this computer's network."
+  description: "Line under the pairing hint on the Phone Sync settings page while it shows the QR code that carries the storage relay's pairing mailbox (after Phone on another network?), so it also pairs a phone that is not on this computer's network."
 settingsPhonePairLANOnly:
   message: "To pair a phone on another network, turn on Sync through cloud storage below."
   description: "Line under the pairing hint on the Phone Sync settings page while the storage relay is off: only a phone on this computer's network can pair."
+settingsPhonePairLocal:
+  message: "Back to the local network code"
+  description: "Link-style button on the Phone Sync settings page while it shows the QR code that pairs through cloud storage: goes back to the smaller QR code that pairs a phone on this computer's network."
 settingsPhoneReceive:
   message: "Receive Links from Phones"
   description: "Switch in Settings › Phone Sync: whether this computer takes the video links paired phones send it."

@@ -3726,9 +3726,11 @@ const (
 	textSettingsPhoneNoDevices
 	textSettingsPhoneNoNetwork
 	textSettingsPhonePair
+	textSettingsPhonePairAwayShow
 	textSettingsPhonePairHint
 	textSettingsPhonePairAway
 	textSettingsPhonePairLANOnly
+	textSettingsPhonePairLocal
 	textSettingsPhoneReceive
 	textSettingsPhoneReceiveAsk
 	textSettingsPhoneReceiveHint
@@ -5799,9 +5801,11 @@ var keyOfText = [numTexts]string{
 	"settingsPhoneNoDevices",
 	"settingsPhoneNoNetwork",
 	"settingsPhonePair",
+	"settingsPhonePairAwayShow",
 	"settingsPhonePairHint",
 	"settingsPhonePairAway",
 	"settingsPhonePairLANOnly",
+	"settingsPhonePairLocal",
 	"settingsPhoneReceive",
 	"settingsPhoneReceiveAsk",
 	"settingsPhoneReceiveHint",
@@ -7870,9 +7874,11 @@ var textsEn = i18n.NewTexts(""+
 	"No phones paired yet"+
 	"This computer isn't on a local network."+
 	"Pair a Phone"+
+	"Phone on another network?"+
 	"In Kando on your phone, scan this code, or enter the address and code."+
 	"Phones on another network can scan it too: they pair through cloud storage."+
 	"To pair a phone on another network, turn on Sync through cloud storage below."+
+	"Back to the local network code"+
 	"Receive Links from Phones"+
 	"Ask Me First"+
 	"Share a video's link to Kando on a paired phone to process it on this computer."+
@@ -9938,9 +9944,11 @@ var textsEn = i18n.NewTexts(""+
 		20,
 		39,
 		12,
+		25,
 		70,
 		75,
 		77,
+		30,
 		25,
 		12,
 		79,
@@ -12009,9 +12017,11 @@ var textsJa = i18n.NewTexts(""+
 	"ペアリングしたスマートフォンはありません"+
 	"このコンピュータはローカルネットワークに接続されていません。"+
 	"スマートフォンをペアリング"+
+	"スマートフォンが別のネットワークにありますか？"+
 	"スマートフォンの Kando でこのコードを読み取るか、アドレスとコードを入力してください。"+
 	"別のネットワークにあるスマートフォンも読み取れます：クラウドストレージを経由してペアリングします。"+
 	"別のネットワークにあるスマートフォンとペアリングするには、下の「クラウドストレージ経由で同期」をオンにしてください。"+
+	"ローカルネットワーク用のコードに戻す"+
 	"スマートフォンからリンクを受け取る"+
 	"先に確認する"+
 	"ペアリングしたスマートフォンで動画のリンクを Kando に共有すると、このコンピュータで処理します。"+
@@ -14077,9 +14087,11 @@ var textsJa = i18n.NewTexts(""+
 		60,
 		90,
 		39,
+		69,
 		124,
 		147,
 		174,
+		54,
 		51,
 		18,
 		139,
@@ -16148,9 +16160,11 @@ var textsKo = i18n.NewTexts(""+
 	"페어링된 휴대폰이 없습니다"+
 	"이 컴퓨터는 로컬 네트워크에 연결되어 있지 않습니다."+
 	"휴대폰 페어링"+
+	"휴대폰이 다른 네트워크에 있나요?"+
 	"휴대폰의 Kando에서 이 코드를 스캔하거나 주소와 코드를 입력하세요."+
 	"다른 네트워크의 휴대폰도 스캔할 수 있습니다. 클라우드 스토리지를 거쳐 페어링합니다."+
 	"다른 네트워크의 휴대폰을 페어링하려면 아래의 ‘클라우드 스토리지를 거쳐 동기화’를 켜세요."+
+	"로컬 네트워크용 코드로 돌아가기"+
 	"휴대폰에서 보낸 링크 받기"+
 	"먼저 묻기"+
 	"페어링된 휴대폰에서 동영상 링크를 Kando로 공유하면 이 컴퓨터에서 처리합니다."+
@@ -18216,9 +18230,11 @@ var textsKo = i18n.NewTexts(""+
 		38,
 		73,
 		19,
+		46,
 		91,
 		119,
 		130,
+		45,
 		36,
 		13,
 		107,
@@ -20287,9 +20303,11 @@ var textsZhHans = i18n.NewTexts(""+
 	"尚未配对手机"+
 	"这台电脑未连接局域网。"+
 	"配对手机"+
+	"手机不在这个网络？"+
 	"在手机上的看懂里扫描此二维码，或输入地址和配对码。"+
 	"不在这个网络的手机也能扫码：经云存储配对。"+
 	"要让不在这个网络的手机配对，请先打开下面的「经云存储同步」。"+
+	"换回局域网的二维码"+
 	"接收手机发来的链接"+
 	"先问我"+
 	"在配对的手机上把视频链接分享给看懂，就会在这台电脑上处理。"+
@@ -22355,9 +22373,11 @@ var textsZhHans = i18n.NewTexts(""+
 		18,
 		33,
 		12,
+		27,
 		75,
 		63,
 		90,
+		27,
 		27,
 		9,
 		87,
@@ -24426,9 +24446,11 @@ var textsZhHant = i18n.NewTexts(""+
 	"尚未配對手機"+
 	"這台電腦未連上區域網路。"+
 	"配對手機"+
+	"手機不在這個網路？"+
 	"在手機上的看懂中掃描此 QR 碼，或輸入位址和配對碼。"+
 	"不在這個網路的手機也能掃碼：經雲端儲存空間配對。"+
 	"要讓不在這個網路的手機配對，請先開啟下方的「經雲端儲存空間同步」。"+
+	"換回區域網路的 QR 碼"+
 	"接收手機傳來的連結"+
 	"先問我"+
 	"在配對的手機上把影片連結分享給看懂，就會在這台電腦上處理。"+
@@ -26494,9 +26516,11 @@ var textsZhHant = i18n.NewTexts(""+
 		18,
 		36,
 		12,
+		27,
 		73,
 		72,
 		99,
+		28,
 		27,
 		9,
 		87,
@@ -58705,6 +58729,17 @@ func SettingsPhonePair(cx *core.Scope) string { return For(cx).SettingsPhonePair
 // SettingsPhonePair is the package's SettingsPhonePair in the language of msgs.
 func (msgs Messages) SettingsPhonePair() string { return msgs.text(textSettingsPhonePair) }
 
+// SettingsPhonePairAwayShow says "Phone on another network?"
+// in the language the app shows under cx.
+//
+// Link-style button under the pairing hint on the Phone Sync settings page while the storage relay is on: shows the QR code that also pairs a phone that is not on this computer's network, through cloud storage, in place of the smaller one that pairs on the local network.
+func SettingsPhonePairAwayShow(cx *core.Scope) string { return For(cx).SettingsPhonePairAwayShow() }
+
+// SettingsPhonePairAwayShow is the package's SettingsPhonePairAwayShow in the language of msgs.
+func (msgs Messages) SettingsPhonePairAwayShow() string {
+	return msgs.text(textSettingsPhonePairAwayShow)
+}
+
 // SettingsPhonePairHint says "In Kando on your phone, scan this code, or enter the address and code."
 // in the language the app shows under cx.
 //
@@ -58717,7 +58752,7 @@ func (msgs Messages) SettingsPhonePairHint() string { return msgs.text(textSetti
 // SettingsPhonePairAway says "Phones on another network can scan it too: they pair through cloud storage."
 // in the language the app shows under cx.
 //
-// Line under the pairing hint on the Phone Sync settings page while the storage relay is on, so the QR code also pairs a phone that is not on this computer's network.
+// Line under the pairing hint on the Phone Sync settings page while it shows the QR code that carries the storage relay's pairing mailbox (after Phone on another network?), so it also pairs a phone that is not on this computer's network.
 func SettingsPhonePairAway(cx *core.Scope) string { return For(cx).SettingsPhonePairAway() }
 
 // SettingsPhonePairAway is the package's SettingsPhonePairAway in the language of msgs.
@@ -58733,6 +58768,15 @@ func SettingsPhonePairLANOnly(cx *core.Scope) string { return For(cx).SettingsPh
 func (msgs Messages) SettingsPhonePairLANOnly() string {
 	return msgs.text(textSettingsPhonePairLANOnly)
 }
+
+// SettingsPhonePairLocal says "Back to the local network code"
+// in the language the app shows under cx.
+//
+// Link-style button on the Phone Sync settings page while it shows the QR code that pairs through cloud storage: goes back to the smaller QR code that pairs a phone on this computer's network.
+func SettingsPhonePairLocal(cx *core.Scope) string { return For(cx).SettingsPhonePairLocal() }
+
+// SettingsPhonePairLocal is the package's SettingsPhonePairLocal in the language of msgs.
+func (msgs Messages) SettingsPhonePairLocal() string { return msgs.text(textSettingsPhonePairLocal) }
 
 // SettingsPhoneReceive says "Receive Links from Phones"
 // in the language the app shows under cx.

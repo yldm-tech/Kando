@@ -180,7 +180,11 @@ func (f *fakeApp) SetPhoneSync(on bool) {
 	f.call("phone sync " + strconv.FormatBool(on))
 	f.phone.On = on
 }
-func (f *fakeApp) NewPhoneCode()         { f.call("new phone code") }
+func (f *fakeApp) NewPhoneCode() { f.call("new phone code") }
+func (f *fakeApp) SetPhonePairAway(on bool) {
+	f.call(fmt.Sprintf("pair away %v", on))
+	f.phone.PairAway = on
+}
 func (f *fakeApp) RevokePhone(id string) { f.call("revoke " + id) }
 func (f *fakeApp) SetPhoneReceive(on bool) {
 	f.phone.Receive = on
@@ -1178,6 +1182,32 @@ func TestPhonePageSaysWhereTheCodeStands(t *testing.T) {
 	change(app, a, func() { a.phone = PhoneSync{On: true, Err: "address already in use"} })
 	if !app.Exists(whole(msgs.SettingsPhoneStartFailed("address already in use"))) {
 		t.Fatalf("texts %q after a failed start", app.Texts())
+	}
+}
+
+// What the pairing card says of a phone on another network: with the storage relay off, how to pair from there; with it on, 手机不在这个网络？ asking for the QR code that carries the code's pairing mailbox, and once it shows, what it does and the link back.
+func TestPhonePageOffersTheRelaysCodeOnRequest(t *testing.T) {
+	a := newFakeApp()
+	a.section = SectionPhone
+	a.phone = PhoneSync{On: true, Running: true, Addrs: []string{"192.168.1.20:52817"}, Code: "482913", QR: []byte("png"), QRModules: 45}
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	if !app.Exists(whole(msgs.SettingsPhonePairLANOnly())) || app.Exists("id:settings-phone-pair-away-toggle") {
+		t.Fatalf("texts %q with the relay off", app.Texts())
+	}
+	change(app, a, func() { a.phone.Mailbox = true })
+	if app.Exists("id:settings-phone-pair-away") || !app.Exists(whole(msgs.SettingsPhonePairAwayShow())) {
+		t.Fatalf("texts %q with the local network's QR code and a mailbox", app.Texts())
+	}
+	app.Press("id:settings-phone-pair-away-toggle")
+	change(app, a, func() {})
+	if !slices.Contains(a.calls, "pair away true") || !app.Exists(whole(msgs.SettingsPhonePairAway())) || !app.Exists(whole(msgs.SettingsPhonePairLocal())) {
+		t.Fatalf("calls %q, texts %q with the mailbox's QR code", a.calls, app.Texts())
+	}
+	app.Press("id:settings-phone-pair-away-toggle")
+	change(app, a, func() {})
+	if !slices.Contains(a.calls, "pair away false") || app.Exists("id:settings-phone-pair-away") || !app.Exists(whole(msgs.SettingsPhonePairAwayShow())) {
+		t.Fatalf("calls %q, texts %q going back", a.calls, app.Texts())
 	}
 }
 
