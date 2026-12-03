@@ -281,7 +281,7 @@ func (t Tools) findSpeech(ctx context.Context, dir, silero, threshold string, pc
 			searched = true
 		}
 	}
-	args := append(t.whisperBase("auto"), "--vad", "-vm", silero, "-vt", threshold, "-vp", speechPadMs, "-vmsd", speechMaxSeconds, "-dl", "-f", path)
+	args := append(t.whisperBase("auto", WhisperPrompt(t.WhisperHints)), "--vad", "-vm", silero, "-vt", threshold, "-vp", speechPadMs, "-vmsd", speechMaxSeconds, "-dl", "-f", path)
 	if _, _, err := runFollowing(ctx, true, follow, t.Whisper, args...); err != nil {
 		if ctx.Err() != nil {
 			return nil, err
@@ -375,7 +375,7 @@ func (t Tools) tellLanguage(ctx context.Context, dir, silero, videoPath string, 
 		return "", nil
 	}
 	n := max(1, min(languageWindows, int(length/languageWindow)))
-	args := append(t.whisperBase("auto"), "-dl")
+	args := append(t.whisperBase("auto", WhisperPrompt(t.WhisperHints)), "-dl")
 	for i := range n {
 		at := length * time.Duration(i) / time.Duration(n)
 		path := filepath.Join(dir, fmt.Sprintf("language-%d.wav", i))
@@ -471,8 +471,9 @@ func (t Tools) decodeChunks(ctx context.Context, dir string, stage int, pcm []by
 		return 0, nil
 	}
 	byPath := map[string]int{}
+	words := t.hearingWords(ctx)
 	// -ojf writes each token's times, DTW's when preset is set and whisper's own always, which a line too long for a subtitle is cut by (timeLines).
-	args := append(t.whisperBase(cmpOr(language, "auto")), "-np", "-ojf")
+	args := append(t.whisperBase(cmpOr(language, "auto"), strings.Join(words, ", ")), "-np", "-ojf")
 	if preset != "" {
 		args = append(args, "-dtw", preset, "-nfa")
 	}
@@ -509,6 +510,9 @@ func (t Tools) decodeChunks(ctx context.Context, dir string, stage int, pcm []by
 			unsaid = noVoice()
 		}
 		for _, s := range timeLines(lines, chunks[i], preset != "", unsaid) {
+			if promptEcho(s.Text, words) {
+				continue
+			}
 			s.Start += from
 			s.End += from
 			heard(s)
@@ -541,15 +545,15 @@ const whisperSomeFilesFailed = 11
 // savedLine is what whisper-cli prints on stderr as it opens the file it saves what it heard in, before it writes it: "output_json: saving output to '/tmp/kando-1/chunk-0-0003.wav.json'".
 var savedLine = regexp.MustCompile(`saving output to '(.*)'$`)
 
-// whisperBase is the arguments every run of whisper-cli takes: the speech model, the threads, language, and the hints typed in the speech settings.
-func (t Tools) whisperBase(language string) []string {
+// whisperBase is the arguments every run of whisper-cli takes: the speech model, the threads, language, and prompt, the words it is to spell as written: the hints typed in the speech settings (WhisperPrompt), and for the runs that hear a film's lines its names and terms as well (hearingWords).
+func (t Tools) whisperBase(language, prompt string) []string {
 	threads := t.WhisperThreads
 	if threads <= 0 {
 		threads = WhisperThreadsAuto()
 	}
 	args := []string{"-m", t.WhisperModel, "-t", strconv.Itoa(threads), "-l", language}
-	if hints := WhisperPrompt(t.WhisperHints); hints != "" {
-		args = append(args, "--prompt", hints)
+	if prompt != "" {
+		args = append(args, "--prompt", prompt)
 	}
 	return args
 }

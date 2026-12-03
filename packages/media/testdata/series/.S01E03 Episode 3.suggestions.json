@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "terms": [
+    {"source": "キルア", "target": "奇犽", "scope": "film", "origin": "auto"},
+    {"source": "ヌメーレ湿原", "target": "努美湿地", "scope": "film", "origin": "auto"}
+  ],
+  "dismissed": ["試験管"]
+}

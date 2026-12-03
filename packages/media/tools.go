@@ -575,20 +575,66 @@ func NoAudioStream(ffmpegError string) bool {
 	return strings.Contains(ffmpegError, "does not contain any stream")
 }
 
-// WhisperArgs are the arguments whisper-cli is run with to recognize the speech of audio, a 16 kHz mono WAV file, in language, whisper's code or "auto", writing its lines as JSON to out.json: the model, the threads (WhisperThreads), the language, the hints (WhisperHints) and the progress on stderr (-pp), which -np leaves alone. Settings › 语音识别 shows them as the command it runs.
+// WhisperArgs are the arguments whisper-cli is run with to recognize the speech of audio, a 16 kHz mono WAV file, in language, whisper's code or "auto", writing its lines as JSON to out.json: the model, the threads (WhisperThreads), the language, the hints (WhisperHints) and the progress on stderr (-pp), which -np leaves alone. Settings › 语音识别 shows them as the command it runs; a film is heard with its names and terms added to the hints (hearingWords).
 func (t Tools) WhisperArgs(language, out, audio string) []string {
-	return append(t.whisperBase(language), "-np", "-pp", "-oj", "-of", out, "-f", audio)
+	return t.whisperArgs(WhisperPrompt(t.WhisperHints), language, out, audio)
+}
+
+// whisperArgs are WhisperArgs with prompt in place of the hints.
+func (t Tools) whisperArgs(prompt, language, out, audio string) []string {
+	return append(t.whisperBase(language, prompt), "-np", "-pp", "-oj", "-of", out, "-f", audio)
 }
 
 // WhisperPrompt is the hints typed in Settings › 语音识别 as whisper.cpp's --prompt takes them: one line of words separated by commas, the blank lines and the spaces around each dropped, "" for none. whisper reads the prompt as text said before the audio, so the words it lists are spelled as they are.
 func WhisperPrompt(hints string) string {
+	return strings.Join(whisperHints(hints), ", ")
+}
+
+// whisperHints are the words of the hints typed in Settings › 语音识别, as WhisperPrompt lists them.
+func whisperHints(hints string) []string {
 	var words []string
 	for _, line := range strings.FieldsFunc(hints, func(r rune) bool { return r == '\n' || r == ',' || r == '，' || r == '、' }) {
 		if word := strings.TrimSpace(line); word != "" {
 			words = append(words, word)
 		}
 	}
-	return strings.Join(words, ", ")
+	return words
+}
+
+// whisperPromptTokens bounds the prompt a film is heard with (hearingWords), in tokens as promptTokens counts them. whisper.cpp keeps only the last n_text_ctx/2 tokens of a prompt, 224, and drops its start, where the user's hints are; the bound is kept well below, as the count is only an estimate.
+const whisperPromptTokens = 160
+
+// promptTokens is how many of whisper's tokens text takes, estimated high: one for every two ASCII characters, as an English word of four or more letters is one token, and two for every other character, as a Chinese or Japanese character is one to three.
+func promptTokens(text string) int {
+	ascii, other := 0, 0
+	for _, r := range text {
+		if r < 0x80 {
+			ascii++
+		} else {
+			other++
+		}
+	}
+	return (ascii+1)/2 + 2*other
+}
+
+// hearingWords are the words whisper-cli is given to spell as written as it hears the film of ctx (--prompt, joined as WhisperPrompt joins them): the hints typed in Settings › 语音识别, then the film's names and terms (filmNames: its glossary, then the names its series says), each once whatever its case, as many as keep the prompt within whisperPromptTokens. The hints are kept whole even past it, as the user typed them; a name that does not fit is left out and a shorter one after it may still be given. The glossary packs' terms are not given: a pack holds thousands of a language's terms, few of which a film says.
+func (t Tools) hearingWords(ctx context.Context) []string {
+	words := whisperHints(t.WhisperHints)
+	tokens := promptTokens(strings.Join(words, ", "))
+	for _, name := range filmNames(ctx, false) {
+		if slices.ContainsFunc(words, func(w string) bool { return core.SameTerm(w, name) }) {
+			continue
+		}
+		cost := promptTokens(name)
+		if len(words) > 0 {
+			cost += promptTokens(", ")
+		}
+		if tokens+cost > whisperPromptTokens {
+			continue
+		}
+		words, tokens = append(words, name), tokens+cost
+	}
+	return words
 }
 
 // WhisperThreadChoices are the thread counts Settings › 语音识别 offers besides 0, as many as suit this computer.

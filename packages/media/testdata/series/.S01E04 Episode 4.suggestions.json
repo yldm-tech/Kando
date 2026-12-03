@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "terms": [
+    {"source": "キルア", "target": "奇犽", "scope": "film", "origin": "auto"},
+    {"source": "ハンター試験", "target": "猎人考试", "scope": "film", "origin": "auto"},
+    {"source": "トンパ", "target": "多马", "scope": "film", "origin": "auto"},
+    {"source": "試験管", "target": "试管", "scope": "film", "origin": "auto"}
+  ]
+}

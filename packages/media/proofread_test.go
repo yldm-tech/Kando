@@ -12,18 +12,23 @@ import (
 	"kando/packages/core"
 )
 
-// TestApplyFixesTakesOnlyWordsInPlace checks that a proofreader's reply corrects what whisper misheard in a line and cannot reword it: words it adds, leaves out or rewrites in a longer run are dropped, while the corrections in the same reply are kept.
+// TestApplyFixesTakesOnlyWordsInPlace checks that a proofreader's reply corrects what whisper misheard in a line and cannot reword it: words it adds, leaves out or rewrites in a longer run are dropped, while the corrections in the same reply are kept; a reply that changes only the punctuation, or the width of a character, corrects nothing, and the line keeps its punctuation as it was heard.
 func TestApplyFixesTakesOnlyWordsInPlace(t *testing.T) {
 	for _, tc := range []struct{ name, line, fixed, want string }{
 		{"a homophone", "今天讲神经网罗", "今天讲神经网络", "今天讲神经网络"},
-		{"two homophones, punctuation made full width", "先看输入层,再看神经网罗和梯度下将", "先看输入层：再看神经网络和梯度下降", "先看输入层，再看神经网络和梯度下降"},
+		{"two homophones, the line's punctuation kept", "先看输入层，再看神经网罗和梯度下将", "先看输入层：再看神经网络和梯度下降", "先看输入层，再看神经网络和梯度下降"},
 		{"a character for a letter", "这个点叫做碧", "这个点叫做B", "这个点叫做B"},
 		{"a correction inside a rewording", "再看神经网罗", "再来看看神经网络", "再看神经网络"},
-		{"an added word", "这一层,它是输出层", "这一层，它就是输出层", "这一层，它是输出层"},
-		{"a reworded run", "它呀,是数据教会的", "它是由数据教会的", "它呀，是数据教会的"},
+		{"an added word", "这一层，它是输出层", "这一层，它就是输出层", "这一层，它是输出层"},
+		{"a reworded run", "它呀，是数据教会的", "它是由数据教会的", "它呀，是数据教会的"},
 		{"a run too long to be a mishearing", "训练模型的时候", "调教网络之际", "训练模型的时候"},
 		{"no correction", "都听懂了吗", "", "都听懂了吗"},
-		{"letters keep their commas", "三个输出呢,是A,B,C", "", "三个输出呢，是A,B,C"},
+		{"no correction keeps the punctuation as heard", "三个输出呢,是A,B,C", "", "三个输出呢,是A,B,C"},
+		{"punctuation alone", "匂い?", "匂い？", "匂い?"},
+		{"punctuation alone, full width to ASCII", "行くぞ、ゴン！", "行くぞ, ゴン!", "行くぞ、ゴン！"},
+		{"digits at another width", "2つだ!", "２つだ！", "2つだ!"},
+		{"a letter at another width", "这个点叫做B", "这个点叫做Ｂ", "这个点叫做B"},
+		{"words corrected beside a punctuation change", "オレの将尉は、会わねえんだよ!", "オレの将来は、終わねえんだよ！", "オレの将来は、終わねえんだよ!"},
 		{"an English word", "the teams own tests back that up", "the team's own tests back that up", "the team's own tests back that up"},
 		{"English rewording", "it doesn't make up problems", "it does not invent problems", "it doesn't make up problems"},
 		{"a line break in the reply", "今天讲神经网罗", "今天讲神经\n网络", "今天讲神经网络"},

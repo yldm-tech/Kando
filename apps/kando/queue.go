@@ -896,6 +896,7 @@ func (a *app) queueRun(job core.Job) {
 	// A link the user chose no picture or original lines for takes those Settings › 通用 › 在线视频 names, from its first run, and keeps them (onlineFor).
 	job = a.onlineFor(job)
 	job, terms := a.glossaryStart(job)
+	series := a.glossarySeriesFilms(job)
 	// Jobs written by older versions, or jobs interrupted before their language
 	// was saved, can come back from the shelf without a target language. Use the
 	// current translation setting before handing the job to the pipeline; an
@@ -958,7 +959,7 @@ func (a *app) queueRun(job core.Job) {
 			})
 		}
 		last := job
-		result := media.Make(ctx, pipeline, job, language, device, watch, func(j core.Job) {
+		result := media.Make(media.WithSeriesNames(ctx, media.SeriesNames(series)), pipeline, job, language, device, watch, func(j core.Job) {
 			if quitting() || pausing() {
 				return
 			}
