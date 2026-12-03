@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"kando/packages/core"
 	"kando/packages/media"
 )
 
@@ -15,13 +16,13 @@ const Slack = 500 * time.Millisecond
 type Line struct {
 	Start                 time.Duration
 	Translation, Original string
-	// folded is both in lower case for the search (Holds).
+	// folded is both in lower case for the search (Holds), each on one line (Folded).
 	folded string
 }
 
 // New is the line starting at start with translation and original.
 func New(start time.Duration, translation, original string) Line {
-	return Line{Start: start, Translation: translation, Original: original, folded: strings.ToLower(translation + "\n" + original)}
+	return Line{Start: start, Translation: translation, Original: original, folded: Folded(translation, original)}
 }
 
 // Read is the lines of the bilingual .srt at path, with the user's corrections of the film laid over them (media.ReadSubtitles), each split into its translation and its original (Split).
@@ -56,7 +57,12 @@ func (l Line) Holds(folded string) bool { return strings.Contains(l.folded, fold
 
 // Matches reports whether a line with translation and original contains folded, a query Fold made, ignoring case as Holds does.
 func Matches(translation, original, folded string) bool {
-	return strings.Contains(strings.ToLower(translation+"\n"+original), folded)
+	return strings.Contains(Folded(translation, original), folded)
+}
+
+// Folded is a line's translation and original as the search looks in them: in lower case, each on one line (core.OneLine), so a phrase is found across where a cue breaks in two, and the two apart on lines of their own, so none is found across them.
+func Folded(translation, original string) string {
+	return strings.ToLower(core.OneLine(translation) + "\n" + core.OneLine(original))
 }
 
 // Seen reports whether a line starting at start was watched in a film played as far as horizon: it starts no later than horizon and Slack.

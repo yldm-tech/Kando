@@ -5,6 +5,7 @@ import (
 
 	"kando/apps/mobile/locales"
 	"kando/apps/mobile/look"
+	kcore "kando/packages/core"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
@@ -38,15 +39,15 @@ func miniBar(cx *core.Scope, l *Layer, p *play) core.Node {
 	// Beside a tablet's sidebar the bar is roomier: a wider poster, larger text and buttons.
 	wide := func() bool { return !over() }
 	title := func() string { f, _ := p.s.LinesFilm(p.key); return f.Film.Title }
-	// The line playing, or the last heard: its translation first, its original under it; a film's title where there is no line, or no translation.
+	// The line playing, or the last heard: its translation first, its original under it; a film's title where there is no line, or no translation. Each shows on one line (kcore.OneLine), as a cue of two lines would run its words together on one.
 	top := func() string {
 		c := p.line(p.shown.Get())
-		return cmp.Or(c.Translation, c.Original, title())
+		return cmp.Or(kcore.OneLine(c.Translation), kcore.OneLine(c.Original), title())
 	}
 	under := func() string {
 		c := p.line(p.shown.Get())
 		if c.Translation != "" {
-			return c.Original
+			return kcore.OneLine(c.Original)
 		}
 		if c.Original != "" {
 			return title()

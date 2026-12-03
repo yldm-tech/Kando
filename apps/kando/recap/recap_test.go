@@ -69,6 +69,14 @@ func TestRequestSendsTheLinesWatched(t *testing.T) {
 	}
 }
 
+// TestRequestWritesALineOfTwoOnOne checks that a cue that breaks in two is one line of the message, as the prompt reads one line a cue.
+func TestRequestWritesALineOfTwoOnOne(t *testing.T) {
+	got := Request("Zoo", []lines.Line{lines.New(2*time.Second, "大概就这些\n可说的了", "all there is to\nsay")})
+	if !strings.Contains(got, "[0:02] 大概就这些可说的了 / all there is to say") {
+		t.Fatalf("Request = %q", got)
+	}
+}
+
 // TestRequestLeavesOutTheEarliestPastTheCap checks that a long film's message keeps its latest lines within the cap, which the recap is most about.
 func TestRequestLeavesOutTheEarliestPastTheCap(t *testing.T) {
 	var many []lines.Line

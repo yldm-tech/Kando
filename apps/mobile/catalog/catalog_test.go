@@ -204,6 +204,16 @@ func TestSearchFindsTitlesAndKeptLines(t *testing.T) {
 	if got := Search(entries, lines, ""); len(got) != 3 {
 		t.Fatalf("an empty search found %d", len(got))
 	}
+	// A phrase is found across where a cue breaks in two, and the hit shows on one line.
+	lines["d/f3"] = append(lines["d/f3"], sync.Cue{StartMS: 5000, Original: "all there is to\nsay", Translation: "大概就这些\n可说的了"})
+	got = Search(entries, lines, "is to say")
+	if len(got) != 1 || got[0].Hit == nil || got[0].Hit.Text != "all there is to say" {
+		t.Fatalf("searching across a break found %+v", got)
+	}
+	got = Search(entries, lines, "这些可说")
+	if len(got) != 1 || got[0].Hit == nil || got[0].Hit.Text != "大概就这些可说的了" {
+		t.Fatalf("searching a translation across a break found %+v", got)
+	}
 }
 
 // The films to go on with are those left partway, the latest left first.

@@ -12,6 +12,7 @@ import (
 	"kando/apps/mobile/look"
 	"kando/apps/mobile/study"
 	"kando/apps/mobile/theme"
+	kcore "kando/packages/core"
 	"kando/packages/sync"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -216,9 +217,9 @@ func parts(list []cues.Cue, length time.Duration) []part {
 		if i < 0 || list[i].Start >= to {
 			continue
 		}
-		first := list[i].Translation
-		if strings.TrimSpace(first) == "" {
-			first = list[i].Original
+		first := kcore.OneLine(list[i].Translation)
+		if first == "" {
+			first = kcore.OneLine(list[i].Original)
 		}
 		out = append(out, part{n: n + 1, start: from, end: to, first: first})
 	}

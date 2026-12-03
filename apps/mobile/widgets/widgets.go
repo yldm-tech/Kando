@@ -12,6 +12,7 @@ import (
 	"kando/apps/mobile/learning"
 	"kando/apps/mobile/locales"
 	"kando/apps/mobile/session"
+	kcore "kando/packages/core"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/widget"
@@ -113,9 +114,10 @@ func Load(s *session.Session, snap Snapshot) Shown {
 		i = cues.Prev(lines, f.At)
 	}
 	if i >= 0 {
-		w.Line = lines[i].Translation
+		// On one line, as the widget wraps it to its own width (kcore.OneLine).
+		w.Line = kcore.OneLine(lines[i].Translation)
 		if w.Line == "" {
-			w.Line = lines[i].Original
+			w.Line = kcore.OneLine(lines[i].Original)
 		}
 	}
 	return w

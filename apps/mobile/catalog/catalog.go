@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"kando/apps/mobile/store"
+	kcore "kando/packages/core"
 	"kando/packages/sync"
 )
 
@@ -290,13 +291,13 @@ func Search(entries []Entry, lines map[string][]sync.Cue, query string) []Result
 			continue
 		}
 		for _, c := range lines[e.Key()] {
+			// A line is searched and shown on one line (kcore.OneLine), so a phrase found across where its cue breaks in two, and the hit's row does not run its words together.
 			text := ""
-			switch {
-			case strings.Contains(strings.ToLower(c.Original), q):
-				text = c.Original
-			case strings.Contains(strings.ToLower(c.Translation), q):
-				text = c.Translation
-			default:
+			if original := kcore.OneLine(c.Original); strings.Contains(strings.ToLower(original), q) {
+				text = original
+			} else if translation := kcore.OneLine(c.Translation); strings.Contains(strings.ToLower(translation), q) {
+				text = translation
+			} else {
 				continue
 			}
 			out = append(out, Result{Entry: e, Hit: &Hit{At: time.Duration(c.StartMS) * time.Millisecond, Text: text}, searched: true})
