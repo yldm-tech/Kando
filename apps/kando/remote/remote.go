@@ -40,6 +40,12 @@ const (
 	MethodRemove = "jobs.remove"
 	// MethodMove takes MoveParams, a Film's ID and the library to move it to, moves the film there as the window's Move to Library does, with its files, its job and everything Kando keeps of it, and answers Moved once it is there, which across drives takes as long as copying it (MoveTimeout). A film still being processed is refused.
 	MethodMove = "films.move"
+	// MethodRename takes RenameParams, a Film's ID and the title to give it, gives the film that title as the window's 重命名… does, and answers the Film as it is then. The title is kept in library.json by the video's path, files on disk are never renamed, and processing the film again keeps it; an empty title drops the one given before, and the film shows the title its job or its file gives it.
+	MethodRename = "films.rename"
+	// MethodTrash takes IDParams, a Film's ID, moves the film's files to the Trash (the Recycle Bin on Windows) and takes it off the open library as the window's 从资料库移除 does, and answers Trashed: a film inside the library goes with its folder, or with only its video and subtitles when that folder holds other videos or folders too; a local video kept outside the library stays where it is and only leaves the library. Nothing is deleted for good. A film still being processed is refused, as is one whose files the system would not take to the Trash.
+	MethodTrash = "films.trash"
+	// MethodLibraryOpen takes LibraryParams, a library the app knows, by its name as Status's Libraries name it or by its path, opens it as choosing it in the window's library switcher does, and answers the Library as it is once open: the other methods work in it from then on, and the window shows it. A locked library is refused, as only the window takes its password, and so is one whose folder cannot be read; while a dialog is open in the window, nothing changes under it.
+	MethodLibraryOpen = "libraries.open"
 	// MethodSites takes SitesParams and answers []Site, the websites Kando downloads from that the query finds.
 	MethodSites = "sites.search"
 	// MethodSubscriptions takes no params and answers []Subscription, the open library's subscriptions in the order the window's sidebar lists them.
@@ -48,6 +54,10 @@ const (
 	MethodSubscribe = "subscriptions.add"
 	// MethodSubscriptionCheck takes IDParams, a Subscription's ID, lists its videos now as the window's 立即检查 does, and answers SubscriptionChecked: the new ones that fit its rules are queued, at most the subscribe package's AddPerCheck of them for one that adds by itself, or wait for the user, as its rules say. A paused subscription, or one kept after its site deleted the list, is refused. It may take minutes, as yt-dlp reads the list (ListTimeout).
 	MethodSubscriptionCheck = "subscriptions.check"
+	// MethodSubscriptionPause takes SubscriptionPauseParams, a Subscription's ID and whether to pause it, stops or starts its checks as the switch of its page in the window does, pausing also the check that runs, and answers the Subscription as it is then.
+	MethodSubscriptionPause = "subscriptions.pause"
+	// MethodUnsubscribe takes IDParams, a Subscription's ID, removes the subscription as the window's 取消订阅 does, stopping its check, and answers it as it was. The videos it added stay in the library.
+	MethodUnsubscribe = "subscriptions.remove"
 	// MethodShow takes ShowParams, a Film's ID or "" for the library and where to play the film from, brings the window to the front showing it, and answers ShowResult, what it shows. IDParams are ShowParams without a time.
 	MethodShow = "app.show"
 	// MethodBrowserState takes BrowserStateParams and answers BrowserState: what the open library has of the videos a page of the browser extension shows, and the words of its buttons, as the built-in browser's pages ask for them.
@@ -165,6 +175,24 @@ type Moved struct {
 	Name    string `json:"name"`
 }
 
+// RenameParams name a film of the open library and the title MethodRename gives it, "" to drop the one given before.
+type RenameParams struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// Trashed is the film MethodTrash took off the library: its ID and title as they were, and whether any of its files went to the Trash, which a local video kept outside the library does not, as only its place in the library goes.
+type Trashed struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Trashed bool   `json:"trashed"`
+}
+
+// LibraryParams name a library the app knows, by its name as Status's Libraries name it or by its path.
+type LibraryParams struct {
+	Library string `json:"library"`
+}
+
 // ShowResult is what MethodShow shows: Shown is the film's ID, or "" for the library, and Reason why it shows the library instead of the film asked for. AtMS is where the film plays from, as ShowParams gave it, when it was asked to.
 type ShowResult struct {
 	Shown  string `json:"shown"`
@@ -229,7 +257,7 @@ type SubscribeParams struct {
 
 // Subscription is a subscription of the open library to a channel, an uploader's space, a collection or a playlist, as the window's sidebar lists it and its page shows it.
 type Subscription struct {
-	// ID names it in MethodSubscriptionCheck.
+	// ID names it in MethodSubscriptionCheck, MethodSubscriptionPause and MethodUnsubscribe.
 	ID string `json:"id"`
 	// Name is what the window calls it, Source the link it follows, and Kind what that is: "channel", "space" (a bilibili uploader's), "collection" (a bilibili one) or "playlist". Platform is the site, as "youtube" or "bilibili".
 	Name     string `json:"name"`
@@ -255,6 +283,12 @@ type Subscription struct {
 	// Waiting is the new videos waiting for the user to add or skip them in the window, oldest first; Added how many videos it has added to the queue.
 	Waiting []ListVideo `json:"waiting"`
 	Added   int         `json:"added"`
+}
+
+// SubscriptionPauseParams name a subscription of the open library and whether MethodSubscriptionPause pauses it, or starts its checks again.
+type SubscriptionPauseParams struct {
+	ID     string `json:"id"`
+	Paused bool   `json:"paused"`
 }
 
 // Subscribed is what MethodSubscribe did: the subscription, and whether the open library followed the link already.
@@ -291,7 +325,7 @@ type Status struct {
 	// Running is the ID of the job being processed, Queued how many wait after it.
 	Running string `json:"running,omitempty"`
 	Queued  int    `json:"queued"`
-	// Libraries are the libraries the app knows, as its library switcher lists them: the open one, if any, among them. The tools see only the open one; the user switches libraries in the window.
+	// Libraries are the libraries the app knows, as its library switcher lists them: the open one, if any, among them. The other methods see only the open one; MethodLibraryOpen opens another.
 	Libraries []Library `json:"libraries"`
 }
 
@@ -317,7 +351,7 @@ type VideoLocation struct {
 
 // Film is a video of the open library, as the window lists it.
 type Film struct {
-	// ID names the film in MethodFilm, MethodSubtitles, MethodShow and MethodTranslate. It stays the same while the film's video stays where it is. A video no job has processed is named by its path; once a job processes it, the film is named by the job's ID, and its path still names it.
+	// ID names the film in MethodFilm, MethodSubtitles, MethodShow, MethodTranslate, MethodMove, MethodRename and MethodTrash. It stays the same while the film's video stays where it is. A video no job has processed is named by its path; once a job processes it, the film is named by the job's ID, and its path still names it.
 	ID     string `json:"id"`
 	Title  string `json:"title"`
 	Source string `json:"source"`

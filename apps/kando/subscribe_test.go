@@ -742,6 +742,41 @@ func TestRemoteSubscriptions(t *testing.T) {
 	}
 }
 
+// The control socket pauses and resumes a subscription, which a paused one's check then refuses, and removes it, answering it as it was; an id the library does not have is not_found.
+func TestRemotePausesAndRemovesASubscription(t *testing.T) {
+	p := newListingPipeline(map[string]media.Listing{testSubChannel: {Title: "Earth Science", Videos: []media.ListedVideo{testSubOld}}})
+	a, _, updates := newTestApp(t, p)
+	remoteServe(t, a)
+	got, err := remoteCall[remote.Subscribed](t, updates, remote.MethodSubscribe, remote.SubscribeParams{Source: testSubChannel})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nextCall(t, p)
+	id := got.Subscription.ID
+	sub, err := remoteCall[remote.Subscription](t, updates, remote.MethodSubscriptionPause, remote.SubscriptionPauseParams{ID: id, Paused: true})
+	if err != nil || sub.ID != id || !sub.Paused || !a.subs.store.Subs[0].Paused {
+		t.Fatalf("paused %+v, %v", sub, err)
+	}
+	_, err = remoteCall[remote.SubscriptionChecked](t, updates, remote.MethodSubscriptionCheck, remote.IDParams{ID: id})
+	remoteWantCode(t, err, remote.CodeNotReady)
+	sub, err = remoteCall[remote.Subscription](t, updates, remote.MethodSubscriptionPause, remote.SubscriptionPauseParams{ID: id})
+	if err != nil || sub.Paused || a.subs.store.Subs[0].Paused {
+		t.Fatalf("resumed %+v, %v", sub, err)
+	}
+	_, err = remoteCall[remote.Subscription](t, updates, remote.MethodSubscriptionPause, remote.SubscriptionPauseParams{ID: "nope", Paused: true})
+	remoteWantCode(t, err, remote.CodeNotFound)
+
+	sub, err = remoteCall[remote.Subscription](t, updates, remote.MethodUnsubscribe, remote.IDParams{ID: id})
+	if err != nil || sub.ID != id || sub.Name != "Earth Science" || len(a.subs.store.Subs) != 0 {
+		t.Fatalf("removed %+v, %v; left %+v", sub, err, a.subs.store.Subs)
+	}
+	_, err = remoteCall[remote.Subscription](t, updates, remote.MethodUnsubscribe, remote.IDParams{ID: id})
+	remoteWantCode(t, err, remote.CodeNotFound)
+	if len(p.calls) != 0 {
+		t.Fatal("pausing or removing listed the channel")
+	}
+}
+
 // A channel the control socket subscribes the library to while the dialog reads the same one is not subscribed to twice: once the dialog's read lands, the dialog closes on the subscription the socket made.
 func TestSubscribeDialogAfterTheSocket(t *testing.T) {
 	p := newListingPipeline(map[string]media.Listing{testSubChannel: {Title: "Earth Science", Videos: []media.ListedVideo{testSubOld}}})
