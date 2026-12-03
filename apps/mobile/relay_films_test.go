@@ -132,3 +132,48 @@ func TestAFilmStreamedPlaysFromTheComputerAtHome(t *testing.T) {
 	p.app.Report(nsgotest.Event{Kind: nsgotest.EventError, ID: p.app.Find("id:player-video").ID, Text: "the system's player could not open it"})
 	p.app.WaitFor("id:player-failed", wait)
 }
+
+// Away from the computer's network, a done job's Open opens its film as the Library lists it from the storage, without asking the computer, which is out of reach; a film the computer has not put in the storage yet says so.
+func TestAwayFromTheComputerADoneJobOpensItsFilmFromTheStorage(t *testing.T) {
+	d := newDesktop(t)
+	bucket := synctest.NewBucket(t, now)
+	d.StartRelay(t, bucket, now, relayTurn)
+	d.ShareFilms(true)
+	// Added once the films were shared, f2 is on the computer but not yet in the storage.
+	d.AddFilm(synctest.Film{Library: "lib", Cues: talkCues, Film: sync.Film{ID: "f2", Title: "Evening Notes", Source: "youtube", DurationMS: 10_000, Updated: now()}})
+	done := moved(d, "job1", "https://youtu.be/dQw4w9WgXcQ", sync.JobDone, 3, 0)
+	done.Film = "f1"
+	d.SetJob(done)
+	later := moved(d, "job2", "https://youtu.be/later000001", sync.JobDone, 3, 0)
+	later.Film = "f2"
+	d.SetJob(later)
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	id := store.DesktopID(d.Fingerprint)
+	folder := sync.RelayPrefix(d.Fingerprint)
+	p.app.WaitUntil(wait, func() bool { return d.RelayJoins() == 1 && len(bucket.Keys(folder+"outbox/")) > 0 })
+	p.waitRelayJoined(id)
+	p.app.WaitFor(talkRow(id), wait)
+
+	d.SetOff(true)
+	p.waitRelayed(id)
+	p.openJobs()
+	p.app.WaitFor("id:jobs-open-job1", wait)
+	p.app.Press("id:jobs-open-job1")
+	p.app.WaitFor("id:film-page", wait)
+	if got := p.app.Find("id:film-title").Text; got != "Morning Talk" {
+		t.Fatalf("the job opened %q", got)
+	}
+	p.app.WaitFor("id:film-stream", reconnect)
+	p.app.HeaderBack("id:film-page")
+	p.app.WaitForGone("id:film-page", wait)
+
+	p.app.WaitFor("id:jobs-open-job2", wait)
+	p.app.Press("id:jobs-open-job2")
+	p.app.WaitUntil(wait, func() bool {
+		return p.app.Exists("id:toasts") && strings.Contains(p.texts("id:toasts"), msgs.FilmStorageFailed())
+	})
+	if p.app.Exists("id:film-page") || !p.app.Enabled("id:jobs-open-job2") {
+		t.Fatal("a job whose film is not in the storage opened a page, or keeps its Open busy")
+	}
+}

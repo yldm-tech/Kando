@@ -276,10 +276,22 @@ func (s *Session) UpdateYTDLP(desktop string) {
 // ErrFilmGone is the error Failed is told of when a done job's film is not on its computer: it was removed, or its library is locked.
 var ErrFilmGone = errors.New("the computer does not serve the job's film")
 
-// JobFilm finds the film job made on desktop, and its library, for its page: done gets them on the engine's goroutine once found. While it looks, the job is busy (Busy) and another look for it is dropped, so a second press does not open the page twice; one that fails tells Failed why, ErrFilmGone for a film the computer does not serve.
+// ErrFilmNotInStorage is the error Failed is told of when a done job's film is not among the films its computer lists in its storage, away from its network: the computer has not put it there yet, as it does soon after the job is done.
+var ErrFilmNotInStorage = errors.New("the computer's storage does not list the job's film yet")
+
+// JobFilm finds the film job made on desktop, and its library, for its page: done gets them on the engine's goroutine once found. On the computer's network the phone asks the computer; away from it, reaching the computer through its storage (Queue.Relayed), it takes them from the films the computer lists there, as the Library does, at once, and tells Failed ErrFilmNotInStorage for one not listed there. While it asks, the job is busy (Busy) and another look for it is dropped, so a second press does not open the page twice; one that fails tells Failed why, ErrFilmGone for a film the computer does not serve.
 func (s *Session) JobFilm(desktop string, job sync.Job, done func(lib sync.Library, f sync.Film)) {
 	key := store.Key(desktop, job.ID)
 	if job.Film == "" || s.remote.busy.GetUntracked()[key] {
+		return
+	}
+	if s.remote.queues.GetUntracked()[desktop].Relayed {
+		lib, f, ok := relayJobFilm(s.remote.shelf.GetUntracked()[desktop].shelf, job)
+		if !ok {
+			s.queueFailed(desktop, ErrFilmNotInStorage)
+			return
+		}
+		done(lib, f)
 		return
 	}
 	c := s.Client(desktop)
@@ -301,6 +313,16 @@ func (s *Session) JobFilm(desktop string, job sync.Job, done func(lib sync.Libra
 			done(lib, f)
 		})
 	})
+}
+
+// relayJobFilm is job's film and its library as shelf, what its computer lists in its storage, lists them, false when it does not list them.
+func relayJobFilm(shelf sync.RelayShelf, job sync.Job) (sync.Library, sync.Film, bool) {
+	i := slices.IndexFunc(shelf.Libraries, func(l sync.Library) bool { return l.ID == job.Library })
+	j := slices.IndexFunc(shelf.Films, func(f sync.RelayFilm) bool { return f.Library == job.Library && f.Film.ID == job.Film })
+	if i < 0 || j < 0 {
+		return sync.Library{}, sync.Film{}, false
+	}
+	return shelf.Libraries[i], shelf.Films[j].Film, true
 }
 
 func findFilm(ctx context.Context, c *sync.Client, job sync.Job) (sync.Library, sync.Film, error) {

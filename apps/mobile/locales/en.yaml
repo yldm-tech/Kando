@@ -403,7 +403,7 @@ filmLines:
   description: "Button on the page of a film whose video is not in the user's storage, away from the computer: it opens the film's lines alone."
 filmStorageFailed:
   message: "Couldn't read it from your storage. Try again in a moment."
-  description: "Shown on a film's page when its lines could not be read from the user's storage, away from the computer."
+  description: "Shown on a film's page when its lines could not be read from the user's storage, away from the computer; and as a toast when a done job's Open finds its film not yet in the storage."
 filmStreamFailed:
   message: "Couldn't reach {computer}. Try again in a moment."
   description: "Shown on a film's page when streaming it from the computer failed to load its lines."

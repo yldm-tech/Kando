@@ -65,12 +65,14 @@ func queueToasts(cx *core.Scope, s *session.Session, toaster *ui.Toaster, openFi
 			toaster.Show(brief(cx, ui.ToastContent{Type: ui.ToastSuccess, Title: text}))
 		},
 		Failed: func(desktop string, err error) {
-			// A done job's film the computer does not serve is told as such; a computer that answered refused the action, as for a job whose state changed meanwhile; one that did not answer is out of reach.
+			// A done job's film the computer does not serve is told as such, and one its storage does not list yet away from its network as not read from there; a computer that answered refused the action, as for a job whose state changed meanwhile; one that did not answer is out of reach.
 			title := locales.ComputersUnreachable(cx, name(desktop))
 			var e *sync.Error
 			switch p := session.ProblemOf(err); {
 			case errors.Is(err, session.ErrFilmGone):
 				title = locales.JobsFilmGone(cx, name(desktop))
+			case errors.Is(err, session.ErrFilmNotInStorage):
+				title = locales.FilmStorageFailed(cx)
 			case p == session.Unpaired || p == session.Certificate:
 				title = locales.ComputersUnpaired(cx, name(desktop))
 			case errors.As(err, &e) && e.Code == sync.CodeReadOnly:
