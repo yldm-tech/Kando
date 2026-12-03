@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	gosync "sync"
 	"testing"
@@ -351,6 +352,32 @@ func TestLedgerIsKeptAndReadBack(t *testing.T) {
 	}
 	if r, ok := back.Record(KindLine, "l1"); !ok || str(t, r.Fields[FieldNote]) != "p" {
 		t.Errorf("read back %+v", r)
+	}
+}
+
+// A ledger kept by a Kando from before FieldFurthestMS reads as one whose furthest points the desktop has not taken in, until it takes them and keeps it; a new ledger has nothing to take.
+func TestLedgerKeepsWhetherItsFurthestPointsWereTaken(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.json")
+	if l, err := ReadLedger(path); err != nil || !l.FurthestTaken() {
+		t.Fatalf("a new ledger: taken %v, %v; want taken", l != nil && l.FurthestTaken(), err)
+	}
+	old := `{"version":1,"epoch":"e1","rev":1,"records":[{"kind":"position","id":"f1","film":"f1","rev":1,"fields":{"furthest_ms":{"value":168100,"at":"2026-12-01T00:00:00Z","device":"phone"}}}]}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l, err := ReadLedger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.FurthestTaken() {
+		t.Fatal("a ledger an older Kando kept reads as taken")
+	}
+	l.TakeFurthest()
+	if err := WriteLedger(path, l); err != nil {
+		t.Fatal(err)
+	}
+	if back, err := ReadLedger(path); err != nil || !back.FurthestTaken() {
+		t.Errorf("read back after taking: taken %v, %v; want taken", back != nil && back.FurthestTaken(), err)
 	}
 }
 

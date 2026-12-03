@@ -214,6 +214,7 @@ func (a *app) phoneStateRead(deviceID string, lib phonesync.Library, films, maki
 	if id, ok := a.phoneStateOpenFilm(st.films); ok {
 		st.edits[id] = a.player.subs.edits
 	}
+	a.phoneStateTakeFurthest(st)
 	a.phoneStateObserve(st)
 	l := a.phone.ledgers[filepath.Clean(lib.Dir)]
 	l.films, l.making, l.listed = films, making, true
@@ -267,6 +268,24 @@ func (a *app) phoneStateObserve(st *phoneStateLib) {
 	st.ledger.Observe(current, covered, psync.Stamp{At: a.phoneStateNow(), Device: a.saved.device})
 }
 
+// phoneStateTakeFurthest takes how far each film of st was watched, as a ledger kept by a Kando from before FieldFurthestMS holds it from the phones (psync.Ledger.FurthestTaken), into the desktop's own, before the desktop observes its own and would lower it. It only grows, as a phone's does (paletteNoteFurthest). UI thread only.
+func (a *app) phoneStateTakeFurthest(st *phoneStateLib) {
+	if st.ledger.FurthestTaken() {
+		return
+	}
+	moved := false
+	for _, r := range st.ledger.Records(psync.KindPosition) {
+		if f, ok := st.films[r.Film]; ok && a.paletteNoteFurthest(f.Video, phonesync.FurthestOf(r)) {
+			moved = true
+		}
+	}
+	if moved {
+		a.playerPositionsChanged()
+	}
+	st.ledger.TakeFurthest()
+	a.phone.ledgers[filepath.Clean(st.lib.Dir)].taken = true
+}
+
 // phoneLedger is a library's ledger as read, the revision at which it was last kept on disk, and the library's films and those being made as the last call listed them (listed), which phoneStateObserveOpen takes the open library's changes of in between. Only the films done are offered to go on with here (phoneHandoff).
 type phoneLedger struct {
 	ledger *psync.Ledger
@@ -274,6 +293,8 @@ type phoneLedger struct {
 	films  []phonesync.Film
 	making []phonesync.Film
 	listed bool
+	// taken is whether the ledger was marked as having its furthest points taken in (phoneStateTakeFurthest) since it was last kept, which keeps it though nothing else changed.
+	taken bool
 }
 
 // phoneStateLedger is the ledger of the library at dir, read the first time it is asked for. One that cannot be read fails, and is not written over. UI thread only.
@@ -296,13 +317,13 @@ func (a *app) phoneStateLedger(dir string) (*psync.Ledger, error) {
 // phoneStateKeepLedger keeps the ledger of the library at dir on disk when it changed since it was last kept. UI thread only.
 func (a *app) phoneStateKeepLedger(dir string) error {
 	l, ok := a.phone.ledgers[filepath.Clean(dir)]
-	if !ok || l.ledger.Rev() == l.kept {
+	if !ok || (l.ledger.Rev() == l.kept && !l.taken) {
 		return nil
 	}
 	if err := psync.WriteLedger(phonesync.LedgerPath(dir), l.ledger); err != nil {
 		return err
 	}
-	l.kept = l.ledger.Rev()
+	l.kept, l.taken = l.ledger.Rev(), false
 	return nil
 }
 

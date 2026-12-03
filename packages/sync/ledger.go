@@ -18,6 +18,8 @@ type Ledger struct {
 	rev       int64
 	records   map[recordKey]Record
 	conflicts []Conflict
+	// furthestTaken is whether the desktop that kept the ledger took each position's FieldFurthestMS into its own state, as a Kando from before that field did not: it kept what phones put there without taking it in, so the desktop observing its own lower value would lower it.
+	furthestTaken bool
 }
 
 type recordKey struct{ kind, id string }
@@ -35,8 +37,14 @@ var ErrLedgerNewer = errors.New("the learning state was kept by a newer Kando")
 func NewLedger() *Ledger {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	return &Ledger{epoch: hex.EncodeToString(b), records: map[recordKey]Record{}}
+	return &Ledger{epoch: hex.EncodeToString(b), records: map[recordKey]Record{}, furthestTaken: true}
 }
+
+// FurthestTaken reports whether the desktop took how far each film was watched, as the ledger's positions have it, into its own state (TakeFurthest). A ledger a Kando from before FieldFurthestMS kept has not been: the desktop takes it in before it observes its own, which it reports as a change.
+func (l *Ledger) FurthestTaken() bool { return l.furthestTaken }
+
+// TakeFurthest notes that the desktop took how far each film was watched into its own state, to be kept with the ledger.
+func (l *Ledger) TakeFurthest() { l.furthestTaken = true }
 
 // Epoch names the ledger, which its revisions count in.
 func (l *Ledger) Epoch() string { return l.epoch }
@@ -305,11 +313,13 @@ type ledgerFile struct {
 	Rev       int64      `json:"rev"`
 	Records   []Record   `json:"records"`
 	Conflicts []Conflict `json:"conflicts,omitempty"`
+	// Furthest is Ledger.furthestTaken. A Kando from before it writes the file without it, as it does not know it.
+	Furthest bool `json:"furthest,omitempty"`
 }
 
 // MarshalJSON writes the ledger as its file holds it.
 func (l *Ledger) MarshalJSON() ([]byte, error) {
-	f := ledgerFile{Version: LedgerVersion, Epoch: l.epoch, Rev: l.rev, Records: make([]Record, 0, len(l.records)), Conflicts: l.conflicts}
+	f := ledgerFile{Version: LedgerVersion, Epoch: l.epoch, Rev: l.rev, Records: make([]Record, 0, len(l.records)), Conflicts: l.conflicts, Furthest: l.furthestTaken}
 	for _, r := range l.records {
 		f.Records = append(f.Records, r)
 	}
@@ -329,7 +339,7 @@ func (l *Ledger) UnmarshalJSON(data []byte) error {
 	if f.Epoch == "" {
 		return errors.New("the learning state names no epoch")
 	}
-	*l = Ledger{epoch: f.Epoch, rev: f.Rev, records: make(map[recordKey]Record, len(f.Records)), conflicts: f.Conflicts}
+	*l = Ledger{epoch: f.Epoch, rev: f.Rev, records: make(map[recordKey]Record, len(f.Records)), conflicts: f.Conflicts, furthestTaken: f.Furthest}
 	for _, r := range f.Records {
 		if r.Kind == "" || r.ID == "" {
 			continue

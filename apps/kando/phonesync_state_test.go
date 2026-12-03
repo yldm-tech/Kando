@@ -432,6 +432,43 @@ func TestPhoneSyncSharesHowFarAFilmWasWatched(t *testing.T) {
 	}
 }
 
+// How far a phone watched a film, kept in a ledger by a Kando from before it took that in, counts on the desktop once it reads that ledger, rather than be lowered to the desktop's own as if the desktop had marked the film unwatched; once taken in, a lower point of the desktop's own lowers it again.
+func TestPhoneSyncTakesInHowFarAPhoneWatchedFromAnOlderLedger(t *testing.T) {
+	a, p, dir, talk, c, _ := phoneStateLibrary(t)
+	lib := phoneLibraryID(dir)
+	waitUntil(t, p.tt, a, p.updates, func() bool { return len(a.phone.priming) == 0 })
+	a.paletteNoteFurthest(talk, 3*time.Second)
+	old := `{"version":1,"epoch":"e1","rev":1,"records":[{"kind":"position","id":"yt","film":"yt","rev":1,"fields":{"furthest_ms":{"value":168100,"at":"2026-12-01T00:00:00Z","device":"phone"}}}]}`
+	ledger := filepath.Join(dir, phonesync.LedgerFile)
+	if err := os.WriteFile(ledger, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.phone.ledgers = nil
+	got, err := phoneAsk(t, p, func(ctx context.Context) (psync.StateChanges, error) { return c.State(ctx, lib, "", 0) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Furthest(talk) != 168100*time.Millisecond || a.library.Furthest[talk] != 168100*time.Millisecond {
+		t.Fatalf("furthest %v, kept %v; want the phone's 2:48.1", a.Furthest(talk), a.library.Furthest[talk])
+	}
+	if f := phoneStateFind(t, got.Records, psync.KindPosition, "yt").Fields[psync.FieldFurthestMS]; string(f.Value) != "168100" {
+		t.Fatalf("the ledger tells furthest %s, want the phone's 168100", f.Value)
+	}
+	if l, err := psync.ReadLedger(ledger); err != nil || !l.FurthestTaken() {
+		t.Fatalf("the ledger kept: taken %v, %v; want it kept as taken", l != nil && l.FurthestTaken(), err)
+	}
+
+	a.paletteSetFurthest(talk, 0)
+	a.playerPositionsChanged()
+	a.phone.ledgers = nil
+	if _, err := phoneAsk(t, p, func(ctx context.Context) (psync.StateChanges, error) { return c.State(ctx, lib, "", 0) }); err != nil {
+		t.Fatal(err)
+	}
+	if a.Furthest(talk) != 0 {
+		t.Errorf("furthest %v after the desktop marked the film unwatched, want 0", a.Furthest(talk))
+	}
+}
+
 // A value of another type than its field's is refused, rather than kept as nothing over the desktop's.
 func TestPhoneSyncRefusesValuesOfAnotherType(t *testing.T) {
 	a, p, dir, talk, c, _ := phoneStateLibrary(t)
