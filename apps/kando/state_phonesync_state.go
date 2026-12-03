@@ -234,12 +234,12 @@ func (a *app) phoneStateOpenFilm(films map[string]phonesync.Film) (string, bool)
 	return "", false
 }
 
-// phoneStateObserve takes st, the library's state as the desktop holds it, into its ledger, stamping what changed now on this computer: the resume positions of its films, its corrections and, unless their IDs are not kept yet (lines), its lines, words and every device's time watched. What it does not hold, as a film's corrections that could not be read, stays as the ledger has it. UI thread only.
+// phoneStateObserve takes st, the library's state as the desktop holds it, into its ledger, stamping what changed now on this computer: the resume positions of its films and how far each was watched, its corrections and, unless their IDs are not kept yet (lines), its lines, words and every device's time watched. What it does not hold, as a film's corrections that could not be read, stays as the ledger has it. UI thread only.
 func (a *app) phoneStateObserve(st *phoneStateLib) {
 	var current []psync.Record
 	for _, f := range st.list {
-		if at := a.player.positions[f.Video]; at > 0 {
-			current = append(current, phonesync.PositionRecord(f.ID, at))
+		if at, far := a.player.positions[f.Video], a.Furthest(f.Video); at > 0 || far > 0 {
+			current = append(current, phonesync.PositionRecord(f.ID, at, far))
 		}
 		if edits, ok := st.edits[f.ID]; ok {
 			current = append(current, phonesync.CorrectionRecords(f.ID, edits)...)
@@ -325,6 +325,8 @@ func (a *app) phoneStateKeep(st *phoneStateLib, records []psync.Record) error {
 				continue
 			}
 			a.phoneStateSetPosition(f.Video, phonesync.PositionOf(r), r.Fields[psync.FieldPositionMS].At)
+			// How far a phone watched the film counts as watched here too, as the recap and the lines up to what was watched read it; it only grows (psync.MergeRecord).
+			a.paletteNoteFurthest(f.Video, phonesync.FurthestOf(r))
 			moved = true
 		case psync.KindCorrection:
 			corrections[r.Film] = append(corrections[r.Film], r)

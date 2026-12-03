@@ -116,18 +116,28 @@ func LinesOf(book study.Book, records []psync.Record, video func(film string) (s
 	return lines, removed
 }
 
-// PositionRecord is where film was left, at, as a record, null for a film to start from its beginning (at 0). Its stamp is left for the ledger to set, as the desktop keeps none.
-func PositionRecord(film string, at time.Duration) psync.Record {
-	v := psync.Null
-	if at > 0 {
-		v = psync.Value(at.Milliseconds())
+// PositionRecord is where film was left, at, and how far it was watched, furthest, as a record, each null for none (at 0, a film to start from its beginning). Its stamps are left for the ledger to set, as the desktop keeps none.
+func PositionRecord(film string, at, furthest time.Duration) psync.Record {
+	ms := func(d time.Duration) json.RawMessage {
+		if d > 0 {
+			return psync.Value(d.Milliseconds())
+		}
+		return psync.Null
 	}
-	return psync.Record{Kind: psync.KindPosition, ID: film, Film: film, Fields: map[string]psync.Field{psync.FieldPositionMS: {Value: v}}}
+	return psync.Record{Kind: psync.KindPosition, ID: film, Film: film, Fields: map[string]psync.Field{
+		psync.FieldPositionMS: {Value: ms(at)},
+		psync.FieldFurthestMS: {Value: ms(furthest)},
+	}}
 }
 
 // PositionOf is where a position record says its film was left, 0 for its beginning.
 func PositionOf(r psync.Record) time.Duration {
 	return max(msField(r.Fields[psync.FieldPositionMS]), 0)
+}
+
+// FurthestOf is how far a position record says its film was watched on any device, 0 for not at all or a record of a device that does not say.
+func FurthestOf(r psync.Record) time.Duration {
+	return max(msField(r.Fields[psync.FieldFurthestMS]), 0)
 }
 
 // CorrectionRecords are film's corrections as records, their stamps left for the ledger to set, as the corrections file keeps none.
@@ -262,7 +272,7 @@ func FieldValid(kind, name string, v json.RawMessage) bool {
 	_, isBool := x.(bool)
 	switch kind {
 	case psync.KindPosition:
-		if name == psync.FieldPositionMS {
+		if name == psync.FieldPositionMS || name == psync.FieldFurthestMS {
 			return isNull || isNumber
 		}
 	case psync.KindLine:

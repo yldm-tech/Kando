@@ -396,6 +396,42 @@ func TestPhoneSyncStampsTheDesktopsChangesWhenTheyAreMade(t *testing.T) {
 	}
 }
 
+// How far a film was watched travels with its position both ways: the desktop's furthest point goes to the phone, a phone that watched further moves the desktop's (which the recap and the lines up to what was watched read) and the shelf saves it, and a phone that watched less lowers nothing.
+func TestPhoneSyncSharesHowFarAFilmWasWatched(t *testing.T) {
+	a, p, dir, talk, c, clock := phoneStateLibrary(t)
+	lib := phoneLibraryID(dir)
+	a.paletteNoteFurthest(talk, 90*time.Second)
+	refresh(p.tt, a)
+	got, err := phoneAsk(t, p, func(ctx context.Context) (psync.StateChanges, error) { return c.State(ctx, lib, "", 0) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := phoneStateFind(t, got.Records, psync.KindPosition, "yt").Fields[psync.FieldFurthestMS]; string(f.Value) != "90000" {
+		t.Fatalf("furthest %s, want the desktop's 1:30", f.Value)
+	}
+	put := func(ms int) {
+		t.Helper()
+		clock.Add(time.Minute)
+		f := psync.Field{Value: psync.Value(ms), Stamp: psync.Stamp{At: clock.Now()}}
+		if _, err := phoneAsk(t, p, func(ctx context.Context) (psync.StatePutResult, error) {
+			return c.PutState(ctx, lib, []psync.Record{{Kind: psync.KindPosition, ID: "yt", Film: "yt", Fields: map[string]psync.Field{psync.FieldPositionMS: f, psync.FieldFurthestMS: f}}})
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(425_000)
+	if a.Furthest(talk) != 425*time.Second || a.player.positions[talk] != 425*time.Second {
+		t.Fatalf("furthest %v, position %v, want the phone's 7:05", a.Furthest(talk), a.player.positions[talk])
+	}
+	if a.library.Furthest[talk] != 425*time.Second {
+		t.Fatalf("the shelf keeps furthest %v, want 7:05 saved with the positions", a.library.Furthest[talk])
+	}
+	put(60_000)
+	if a.Furthest(talk) != 425*time.Second || a.player.positions[talk] != time.Minute {
+		t.Fatalf("furthest %v, position %v, want 7:05 kept and the phone's later position", a.Furthest(talk), a.player.positions[talk])
+	}
+}
+
 // A value of another type than its field's is refused, rather than kept as nothing over the desktop's.
 func TestPhoneSyncRefusesValuesOfAnotherType(t *testing.T) {
 	a, p, dir, talk, c, _ := phoneStateLibrary(t)
