@@ -293,6 +293,47 @@ func TestBackAndMinimizingLeaveFullScreen(t *testing.T) {
 	}
 }
 
+// On an iPhone XR on its side (896 by 414, 44 at its sides and 21 under in its safe area, for the home indicator), both lines of a bilingual subtitle sit above the controls' capsule while it shows, and back down near the screen's foot once a tap hides it.
+func TestOnItsSideTheLinesKeepAboveTheControls(t *testing.T) {
+	dir := t.TempDir()
+	f := keepTalk(t, dir)
+	p := startPhone(t, dir, nsgotest.Size(896, 414), nsgotest.Environment(core.Environment{Locale: lang, SafeArea: core.Edges{Left: 44, Right: 44, Bottom: 21}}))
+	p.app.WaitFor(talkRow(f.Desktop), wait)
+	p.app.Press(talkRow(f.Desktop))
+	p.app.WaitFor("id:player-video", wait)
+	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: videoSizes["16:9"]})
+	p.app.WaitFor("id:player-transport", wait)
+	p.at(1500 * time.Millisecond)
+	if got := p.texts("id:player-subtitles"); got != "早上好。\nGood morning." {
+		t.Fatalf("bilingual: %q", got)
+	}
+	bottom := func(selector string) core.Points {
+		b := p.app.Find(selector).Bounds()
+		return b.Origin.Y + b.Size.Height
+	}
+	lines := p.app.Find("id:player-subtitles").Bounds()
+	capsule := p.app.Find("id:player-transport").Bounds()
+	if bottom("id:player-subtitles") > capsule.Origin.Y {
+		t.Fatalf("the lines %+v run under the capsule %+v", lines, capsule)
+	}
+	if bottom("id:player-transport") > 414-21+0.5 {
+		t.Fatalf("the capsule %+v is in the home indicator's room", capsule)
+	}
+	p.app.Press("id:player-video")
+	p.app.WaitForGone("id:player-transport", wait)
+	// The lines glide down on the test's clock.
+	p.app.Advance(time.Second)
+	if got := bottom("id:player-subtitles"); !near(got, 414-28) {
+		t.Fatalf("with the controls hidden the lines end at %v", got)
+	}
+	p.app.Press("id:player-video")
+	p.app.WaitFor("id:player-transport", wait)
+	p.app.Advance(time.Second)
+	if bottom("id:player-subtitles") > p.app.Find("id:player-transport").Bounds().Origin.Y {
+		t.Fatalf("shown again, the lines %+v run under the capsule %+v", p.app.Find("id:player-subtitles").Bounds(), p.app.Find("id:player-transport").Bounds())
+	}
+}
+
 // On a tablet on its side an upright video's picture keeps its ratio within the room beside the panel, over the card and the transport.
 func TestOnATabletOnItsSideAnUprightVideoFits(t *testing.T) {
 	p := openPlayerOf(t, 1180, 820, videoSizes["9:16"])

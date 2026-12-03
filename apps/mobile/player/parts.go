@@ -63,7 +63,9 @@ func subtitles(cx *core.Scope, p *play, w *words, shape func() layout, controlsO
 		return core.Group(children)
 	})
 	return core.View{TestID: "player-subtitles", PointerEvents: core.PointerEventsBoxNone, LiveRegion: core.LiveRegionPolite,
-		Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), AlignItems: core.AlignCenter, Gap: 2},
+		// The lines glide out of the controls' way and back as they show and hide, rather than jump; a new line's own height does not move them.
+		Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), AlignItems: core.AlignCenter, Gap: 2,
+			Transition: core.Transition{Duration: 200 * time.Millisecond, Easing: core.EaseOut, Properties: core.TransitionLayout}},
 		StyleFunc: func() core.Style {
 			win, safe := cx.Env().Window(), cx.Env().SafeArea()
 			// Upright the lines sit in from the picture's sides and over its foot by shares of it, as the design does; on its side, clear of the controls' capsule while it shows.
@@ -74,7 +76,8 @@ func subtitles(cx *core.Scope, p *play, w *words, shape func() layout, controlsO
 			} else {
 				side, edge = win.Width*0.06, 28
 				if controlsOver() {
-					edge = 74
+					// Over the capsule, which keeps 12 over the screen's foot inside its safe area, as a phone with a home indicator has on its side too, and is 50 tall.
+					edge = 74 + safe.Bottom
 					if narrow() {
 						// Over the capsule's two rows and the screen's foot.
 						edge = 116 + safe.Bottom
