@@ -229,6 +229,40 @@ func TestSearchFindsTheLinesOnThePhone(t *testing.T) {
 	p.app.Press(talkRow("gonedesk"))
 	p.app.WaitFor("id:player-video", wait)
 	p.app.WaitUntil(wait, func() bool { return p.keptPosition() == 3000 })
+	// The keyboard went away with the search's field, rather than staying up over the player.
+	if p.searchFocused() {
+		t.Fatal("the search's field keeps the focus under the player")
+	}
+}
+
+// searchFocused reports whether the Library's search field holds the focus, shown or under a page or the player.
+func (p *phone) searchFocused() bool {
+	fields := p.app.QueryMounted("id:films-search")
+	return len(fields) == 1 && fields[0].Focused
+}
+
+// A film found by a search opens its page with the keyboard put away, the search's field left under the page; back on the Library, the search still shows what it found.
+func TestAFilmFoundOpensItsPageWithTheKeyboardAway(t *testing.T) {
+	d := newDesktop(t)
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	id := store.DesktopID(d.Fingerprint)
+	p.app.WaitFor(talkRow(id), wait)
+	p.app.Type("id:films-search", "morning")
+	p.app.WaitUntil(wait, func() bool { return p.app.Exists(talkRow(id)) && p.texts("id:films-count") == msgs.FilmsCount(1) })
+	if !p.app.Find("id:films-search").Focused {
+		t.Fatal("the search's field is not focused as it is typed in")
+	}
+	p.app.Press(talkRow(id))
+	p.app.WaitFor("id:film-page", wait)
+	if p.searchFocused() {
+		t.Fatal("the search's field keeps the focus under the film's page")
+	}
+	p.app.HeaderBack("id:film-page")
+	p.app.WaitForGone("id:film-page", wait)
+	if got := p.app.Find("id:films-search").Text; got != "morning" || !p.app.Exists(talkRow(id)) {
+		t.Fatalf("back on the Library the search reads %q", got)
+	}
 }
 
 // A search of spaces alone, as one left after clearing the field, searches for nothing: the Library stays as it was, headed as every film. Spaces around a search are not part of it.
