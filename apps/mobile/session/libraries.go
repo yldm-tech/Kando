@@ -31,6 +31,7 @@ func (s *Session) UnlockLibrary(desktop, libID, password string, done func(error
 			if err == nil {
 				s.setShelf(desktop, func(Shelf) Shelf { return Shelf{Listing: l, Listed: true} })
 				s.keepListed(desktop, l)
+				s.dropUnlisted(desktop, l)
 				s.readSubscriptions(desktop)
 			} else {
 				s.RefreshDesktop(desktop)
@@ -66,6 +67,7 @@ func (s *Session) LockLibrary(desktop, libID string, done func(error)) {
 			if err == nil {
 				s.setShelf(desktop, func(Shelf) Shelf { return Shelf{Listing: l, Listed: true} })
 				s.keepListed(desktop, l)
+				s.dropUnlisted(desktop, l)
 				s.readSubscriptions(desktop)
 			} else {
 				s.RefreshDesktop(desktop)

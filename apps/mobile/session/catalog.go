@@ -110,8 +110,39 @@ func (s *Session) refreshDesktop(id string, catchUp bool) {
 			}
 			s.setShelf(id, func(Shelf) Shelf { return Shelf{Listing: l, Listed: true} })
 			s.keepListed(id, l)
+			s.dropUnlisted(id, l)
 		})
 	})
+}
+
+// dropUnlisted takes off the phone the films of computer desktop it keeps to stream (store.Film.Streamed) that listing, the computer's own answer, no longer lists in a library it lists unlocked, as one removed there: the phone keeps nothing of such a film but its record and lines, so left, it stays in the Library offering a play and a download its computer no longer serves. A film of a library the listing leaves out or lists locked stays, as does one downloading. A listing the computer put in the user's storage (Shelf.Relayed) is not its answer, and may be behind it, so it drops nothing. Engine goroutine only.
+func (s *Session) dropUnlisted(desktop string, listing catalog.Listing) {
+	listed := map[string]bool{}
+	open := map[string]bool{}
+	for _, lib := range listing.Libraries {
+		if lib.Locked {
+			continue
+		}
+		open["id:"+lib.ID], open["name:"+lib.Name] = true, true
+		for _, f := range lib.Films {
+			listed[f.ID] = true
+		}
+	}
+	var gone []string
+	for _, f := range s.films.GetUntracked() {
+		if f.Desktop != desktop || !f.Streamed || f.Done() || f.FromSource() || listed[f.Film.ID] {
+			continue
+		}
+		if _, downloading := s.jobs[f.Key()]; downloading {
+			continue
+		}
+		if (f.LibraryID != "" && open["id:"+f.LibraryID]) || (f.LibraryID == "" && open["name:"+f.Library]) {
+			gone = append(gone, f.Key())
+		}
+	}
+	for _, key := range gone {
+		s.remove(key)
+	}
 }
 
 // forgetShelf stops reading computer id's shelf and its subscriptions and drops them, as the computer is unpaired or paired again.

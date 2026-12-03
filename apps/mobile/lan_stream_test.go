@@ -186,3 +186,36 @@ func TestTheMiniPlayerShowsAStreamedFilmsPoster(t *testing.T) {
 		return string(p.app.FindMounted("id:player-mini-poster").Image.Source.Data) == "jpeg"
 	})
 }
+
+// A film streamed once keeps its record and lines on the phone; removed on the computer, it leaves the Library and the phone with them, as nothing of it is left to play or download, while a film streamed that the computer still lists stays.
+func TestAStreamedFilmRemovedOnTheComputerLeavesThePhone(t *testing.T) {
+	d := newDesktop(t)
+	d.AddFilm(synctest.Film{Library: "lib", Cues: talkCues, Film: sync.Film{ID: "f2", Title: "Evening Notes", Source: "youtube", DurationMS: 10_000, Updated: now()}})
+	talk := moved(d, "job1", "https://youtu.be/dQw4w9WgXcQ", sync.JobDone, 3, 0)
+	talk.Film = "f1"
+	d.SetJob(talk)
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	id := store.DesktopID(d.Fingerprint)
+	for _, film := range []string{"f1", "f2"} {
+		options := "id:films-options-" + id + "-" + film
+		p.app.WaitFor(options, wait)
+		p.app.Press(options)
+		p.choose(msgs.FilmPlay())
+		p.app.WaitFor("id:player-video", wait)
+		p.app.Press("id:player-minimize")
+	}
+	if kept, err := store.Open(dir).Films(); err != nil || len(kept) != 2 {
+		t.Fatalf("kept after streaming: %+v, %v", kept, err)
+	}
+
+	d.RemoveFilm("f1")
+	p.app.WaitForGone(talkRow(id), wait)
+	if !p.app.Exists(filmRow(id, "f2")) {
+		t.Fatalf("the film the computer still lists is gone too: %q", p.app.Texts())
+	}
+	p.app.WaitUntil(wait, func() bool {
+		kept, err := store.Open(dir).Films()
+		return err == nil && len(kept) == 1 && kept[0].Film.ID == "f2"
+	})
+}
