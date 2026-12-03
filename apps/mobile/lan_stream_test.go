@@ -202,7 +202,8 @@ func TestAStreamedFilmRemovedOnTheComputerLeavesThePhone(t *testing.T) {
 		p.app.WaitFor(options, wait)
 		p.app.Press(options)
 		p.choose(msgs.FilmPlay())
-		p.app.WaitFor("id:player-video", wait)
+		// The first film's video stays mounted in the mini player, so the second waits for the full player's own control.
+		p.app.WaitFor("id:player-minimize", wait)
 		p.app.Press("id:player-minimize")
 	}
 	if kept, err := store.Open(dir).Films(); err != nil || len(kept) != 2 {
