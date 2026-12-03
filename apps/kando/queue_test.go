@@ -3792,6 +3792,18 @@ func (p *makerPipeline) Hear(ctx context.Context, _ string, from, to time.Durati
 	return "ja", nil
 }
 
+// makerTranslated reports whether the first line of job's film, as the player reads the film's lines (subtitlesRead), is translated by makerPipeline.
+func makerTranslated(t *testing.T, job core.Job) bool {
+	t.Helper()
+	base := subtitlesBaseOf(job)
+	doc, err := media.ReadTrack(base, job.SubtitlePath, subtitlesTranscript(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := track.Bilingual(doc.View())
+	return len(lines) > 0 && strings.HasPrefix(lines[0].Text, "译:")
+}
+
 // TestAFilmIsWatchedWhileItIsMade adds a video whose lines are made a part at a time: the film shows the lines made so far, translated, while the rest are still being heard, and every line once it is done.
 func TestAFilmIsWatchedWhileItIsMade(t *testing.T) {
 	p := &makerPipeline{length: 90 * time.Second, released: make(chan struct{})}
@@ -3813,6 +3825,8 @@ func TestAFilmIsWatchedWhileItIsMade(t *testing.T) {
 	if !ok {
 		t.Fatalf("no film for %s in %+v", video, a.films())
 	}
+	// The film's subtitles are first written out with the first cell's lines as heard, and their translation goes into the film's document a moment later, which the player reads its lines from; the file is written again only every few seconds, and the player reads the lines again only once it is. The film is opened once the translation is in, so it shows the lines translated however the making and the player's read fall on a slower or a faster machine.
+	queueUntilState(t, updates, func() bool { return makerTranslated(t, stageOf(t, a, id)) })
 	playerOpenFilm(t, a, tt, updates, item)
 	if got := len(a.player.subs.machine); got == 0 || got >= 9 || a.player.subs.machine[0].Text != "译:line 0s\nline 0s" {
 		t.Fatalf("while the film is made it shows %+v", a.player.subs.machine)
