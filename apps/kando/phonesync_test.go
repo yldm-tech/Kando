@@ -746,14 +746,14 @@ func TestPhoneSyncKeepsThePortPhonesWerePairedWith(t *testing.T) {
 		t.Fatalf("listening at %d while %d is held", away, port)
 	}
 	// A phone pairing meanwhile is given the port listened on.
-	waitUntil(t, tt, a, updates, func() bool { return strings.Contains(a.phone.qrText, fmt.Sprintf("%%3A%d&", away)) })
+	waitUntil(t, tt, a, updates, func() bool { return strings.Contains(a.phone.qrText, fmt.Sprintf(":%d&", away)) })
 	saved := fmt.Sprintf(`"phoneSyncPort": %d`, port)
 	data, err := os.ReadFile(a.settingsPath)
 	if err != nil || a.phone.port != port || !strings.Contains(string(data), saved) {
 		t.Fatalf("port %d and settings.json %s, %v; want %d kept", a.phone.port, data, err, port)
 	}
 	held.Close()
-	inQR := fmt.Sprintf("%%3A%d&", port)
+	inQR := fmt.Sprintf(":%d&", port)
 	waitUntil(t, tt, a, updates, func() bool {
 		return len(a.phone.addrs) == 1 && int(a.phone.addrs[0].Port()) == port && strings.Contains(a.phone.qrText, inQR)
 	})

@@ -7,6 +7,7 @@ import (
 	"kando/apps/kando/desktop"
 	"kando/apps/kando/live"
 	"kando/apps/kando/locales"
+	"kando/apps/kando/phonesync"
 	"kando/apps/kando/settings/form"
 	"kando/apps/kando/theme"
 
@@ -54,9 +55,6 @@ type PhoneDevice struct {
 
 // live reports whether the code on offer pairs.
 func (p PhoneSync) live() bool { return p.Code != "" && !p.Used && !p.Expired }
-
-// qrPoints is how many points of the page each module of the QR code takes: half of the pixels the app draws it with (phonesync.QRScale), so it is sharp on a 2x screen.
-const qrPoints = 3
 
 // phone is the 手机同步 page: the switch, and while it is on the paired phones, the pairing code, what comes of the links phones send, and what they sync with this computer.
 type phone struct{ s screen }
@@ -133,14 +131,21 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 		return pairingQR
 	}))
 	modules := core.NewMemo(cx, live.Func(a, func() int { return a.PhoneSync().QRModules }))
-	side := func() core.Points { return core.Points(max(modules.Get(), 29) * qrPoints) }
+	// The code at whole pixels a module on a 2x screen (phonesync.QRPoints), centred in a white tile of the same side whatever its URL, which widens the white around it to the tile's edge; only a code too dense for that tile grows it.
+	codeSide := func() core.Points { return core.Points(float64(modules.Get()) * phonesync.QRPoints(modules.Get())) }
+	side := func() core.Points { return max(codeSide(), phonesync.QRSide) }
 	code := core.Dynamic(func(cx *core.Scope) core.Node {
 		if state.Get() == pairingQR {
-			return core.Image{Label: locales.SettingsPhoneQRLabel(cx), TestID: "settings-phone-qr", ResizeMode: core.Contain,
+			qr := core.Image{Label: locales.SettingsPhoneQRLabel(cx), TestID: "settings-phone-qr", ResizeMode: core.Contain,
 				SourceFunc: live.Func(a, func() core.ImageSource { return core.ImageSource{Data: a.PhoneSync().QR} }),
 				StyleFunc: func() core.Style {
-					return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 6}
+					return core.Style{Width: core.Pt(codeSide()), Height: core.Pt(codeSide()), FlexShrink: core.NoShrink}
 				}}
+			// The tile is white on either appearance: a camera reads the code as dark modules on light.
+			return core.View{TestID: "settings-phone-qr-tile", Children: []core.Node{qr}, StyleFunc: func() core.Style {
+				return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 12, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+					Background: core.RGB(0xFFFFFF), Shadows: []core.BoxShadow{{Spread: 0.5, Color: k.Shade(0.12)}, theme.ShadowRest}}
+			}}
 		}
 		var text string
 		switch state.Get() {
@@ -152,7 +157,7 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 			text = locales.SettingsPhoneNoNetwork(cx)
 		}
 		return core.View{TestID: "settings-phone-no-qr", StyleFunc: func() core.Style {
-			return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 12),
+			return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 12, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 16),
 				Background: k.Tile()}
 		}, Children: []core.Node{core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)}}}
 	})
@@ -181,7 +186,7 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 		field(func() string { return locales.SettingsPhoneFingerprint(cx) }, live.Func(a, func() string { return a.PhoneSync().Fingerprint }), "settings-phone-fingerprint", 13),
 	}}
 	return core.View{Role: core.RoleGroup, Label: locales.SettingsPhonePair(cx), TestID: "settings-phone-pairing",
-		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Padding: core.Symmetric(14, 14), Gap: 18, AlignItems: core.AlignStart},
+		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Padding: core.Symmetric(18, 18), Gap: 22, AlignItems: core.AlignCenter},
 		Children: []core.Node{code, texts}}
 }
 

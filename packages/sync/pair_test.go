@@ -19,7 +19,7 @@ func TestPairURLReadsBackWhatItWrites(t *testing.T) {
 		Name:        "Evan's MacBook Pro & co",
 	}
 	s := p.String()
-	if !strings.HasPrefix(s, "kando://pair?a=192.168.1.20%3A52817%2C10.0.0.5%3A52817&c=042917&fp=") || !strings.Contains(s, "&n=Evan%27s+MacBook+Pro+%26+co") {
+	if !strings.HasPrefix(s, "kando://pair?a=192.168.1.20:52817,10.0.0.5:52817&c=042917&fp=") || !strings.HasSuffix(s, "&n=Evan's+MacBook+Pro+%26+co") {
 		t.Fatalf("pairing URL %q", s)
 	}
 	got, err := ParsePairURL(s)
@@ -31,14 +31,29 @@ func TestPairURLReadsBackWhatItWrites(t *testing.T) {
 	}
 }
 
+// A value of the pairing URL reads back whatever bytes it holds: the characters that end or change a value (& + ; # %), a space, ones a query may not hold and ones that are not ASCII.
+func TestPairURLValuesReadBackAnyText(t *testing.T) {
+	var all strings.Builder
+	for c := 1; c < 256; c++ {
+		all.WriteByte(byte(c))
+	}
+	for _, name := range []string{all.String(), "a&b=c+d;e#f%g h?i/j:k", "Evan 的 MacBook Pro", "100%25"} {
+		p := PairURL{Addrs: []netip.AddrPort{netip.MustParseAddrPort("[fe80::1%en0]:52817")}, Code: "123456", Fingerprint: Fingerprint(nil), Name: name}
+		got, err := ParsePairURL(p.String())
+		if err != nil || got.Name != name || got.Addrs[0] != p.Addrs[0] {
+			t.Errorf("name %q read back as %q, addresses %v, %v", name, got.Name, got.Addrs, err)
+		}
+	}
+}
+
 func TestParsePairURLRefusesWhatIsNotOne(t *testing.T) {
 	good := PairURL{Addrs: []netip.AddrPort{netip.MustParseAddrPort("192.168.1.20:52817")}, Code: "123456", Fingerprint: Fingerprint(nil), Name: "Mac"}.String()
 	for name, s := range map[string]string{
 		"another scheme": strings.Replace(good, "kando://", "https://", 1),
 		"another host":   strings.Replace(good, "://pair", "://open", 1),
-		"no address":     strings.Replace(good, "a=192.168.1.20%3A52817", "a=", 1),
+		"no address":     strings.Replace(good, "a=192.168.1.20:52817", "a=", 1),
 		"a host name":    strings.Replace(good, "192.168.1.20", "mac.local", 1),
-		"no port":        strings.Replace(good, "%3A52817", "", 1),
+		"no port":        strings.Replace(good, ":52817", "", 1),
 		"a short code":   strings.Replace(good, "c=123456", "c=12345", 1),
 		"letters":        strings.Replace(good, "c=123456", "c=12345a", 1),
 		"a short pin":    PairURL{Addrs: []netip.AddrPort{netip.MustParseAddrPort("192.168.1.20:52817")}, Code: "123456", Fingerprint: []byte{1, 2, 3}}.String(),
