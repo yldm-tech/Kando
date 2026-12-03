@@ -80,6 +80,8 @@ type play struct {
 	openedAt time.Time
 	// reported is where the video last said it was, and watched how long it played since the time watched was last kept (session.Watch).
 	reported, watched time.Duration
+	// furthest is how far the film was watched on any device (session.Furthest), moved on as it plays on from there (progress) and kept with the position (keep).
+	furthest time.Duration
 	// current is the line showing, -1 for none; shown is the line the card shows: the one showing, else the last one heard, else the first.
 	current *core.Memo[int]
 	shown   *core.Memo[int]
@@ -157,6 +159,7 @@ func newPlay(cx *core.Scope, s *session.Session, key string) *play {
 		cut:       core.NewSignal(cx, 0),
 		pip:       core.NewSignal(cx, core.PictureInPictureState{}),
 		saved:     left,
+		furthest:  s.Furthest(key),
 		opening:   -1,
 		heard:     -1,
 		now:       time.Now,
@@ -335,6 +338,9 @@ func (p *play) line(i int) cues.Cue {
 // speed is the speed playing.
 func (p *play) speed() float32 { return p.rate.Get() }
 
+// furthestSlack is how far past the furthest point watched the video may be as it plays on and still move that point, as its reports come apart: the computer's (lines.Slack).
+const furthestSlack = 500 * time.Millisecond
+
 // seek plays from at.
 func (p *play) seek(at time.Duration) {
 	p.opening = -1
@@ -362,6 +368,10 @@ func (p *play) progress(at, length time.Duration) {
 	// The time watched counts what played between two of the video's reports, at its speed, not a seek.
 	if d := at - p.reported; p.playing.GetUntracked() && d > 0 && d < time.Second {
 		p.watched += time.Duration(float64(d) / float64(max(p.rate.Get(), 0.25)))
+		// How far the film was watched moves only as it plays on from no further than that, as on the computer (its palette's paletteNoteAt): a seek, or opening the film where it was left past that point, does not give away what it passed.
+		if p.reported <= p.furthest+furthestSlack && at > p.furthest {
+			p.furthest = at
+		}
 	}
 	p.reported = at
 	list, delay, total := p.list(), p.delay.GetUntracked(), p.length.GetUntracked()
@@ -442,6 +452,7 @@ func (p *play) keep(send bool) {
 		return
 	}
 	p.saved = p.at.GetUntracked()
+	p.s.KeepFurthest(p.key, p.furthest)
 	if send {
 		p.s.SavePosition(p.key, p.saved)
 	} else {

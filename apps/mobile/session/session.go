@@ -747,6 +747,33 @@ func (s *Session) savePosition(key string, at time.Duration, send bool) {
 	}
 }
 
+// Furthest is how far the film under key was watched on any device, as its computer's learning state the phone last synced holds it with the phone's own laid over it (study.FurthestOf); 0 for a film whose library is not known (Studyable) or not watched. A film of a source matched to a computer's film is that film's (matched.go).
+func (s *Session) Furthest(key string) time.Duration {
+	f, ok := s.Film(key)
+	if !ok {
+		return 0
+	}
+	lf := f.LinesFilm()
+	if lf.LibraryID == "" {
+		return 0
+	}
+	return study.FurthestOf(s.studies.GetUntracked()[studyKey(lf.Desktop, lf.LibraryID)], lf.Film.ID)
+}
+
+// KeepFurthest keeps at as how far the film under key was watched, when it is further than Furthest: the computer takes it with the film's position, which the player saves just after (SavePosition, KeepPosition), so it goes with the same sync. A film whose library is not known keeps nothing, as its computer's recap and lines up to what was watched have nothing to read it for.
+func (s *Session) KeepFurthest(key string, at time.Duration) {
+	f, ok := s.Film(key)
+	if !ok || at <= s.Furthest(key) {
+		return
+	}
+	lf := f.LinesFilm()
+	k := studyKey(lf.Desktop, lf.LibraryID)
+	if _, ok := s.studies.GetUntracked()[k]; lf.LibraryID == "" || !ok && (!s.learn.ready.GetUntracked() || s.studyLoading[k]) {
+		return
+	}
+	s.setStudy(lf.Desktop, lf.LibraryID, study.Change(s.studies.GetUntracked()[k], study.Furthest(lf.Film.ID, at, s.cfg.Now())))
+}
+
 // saveFilm keeps f's record on disk after the saves of it handed before, the latest last, trying again until it is written (filmSaves).
 func (s *Session) saveFilm(f store.Film) {
 	key := f.Key()

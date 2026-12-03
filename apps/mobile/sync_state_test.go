@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo/core"
+
 	"kando/apps/mobile/store"
 	"kando/apps/mobile/study"
 	"kando/packages/sync"
@@ -155,6 +157,56 @@ func TestWhereAFilmWasLeftGoesToTheComputer(t *testing.T) {
 		r, ok := d.State("lib", sync.KindPosition, "f1")
 		return ok && string(r.Fields[sync.FieldPositionMS].Value) == "6000"
 	})
+}
+
+// How far a film was watched goes to the computer with where it was left, moved only as the film plays on from there: a jump past it, as a seek makes, does not move it.
+func TestHowFarAFilmWasWatchedGoesToTheComputer(t *testing.T) {
+	d := newDesktop(t)
+	dir := t.TempDir()
+	f := keepTalkFrom(t, dir, store.DesktopID(d.Fingerprint))
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	p.waitLearned(f.Desktop)
+	openKeptStudy(p, f)
+	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: core.Size{Width: 1920, Height: 1080}})
+	for at := 500 * time.Millisecond; at <= 4*sec; at += 500 * time.Millisecond {
+		p.at(at)
+	}
+	p.at(8 * sec)
+	p.at(8500 * time.Millisecond)
+	p.app.Press("id:player-minimize")
+	p.app.WaitUntil(wait, func() bool {
+		r, ok := d.State("lib", sync.KindPosition, "f1")
+		return ok && string(r.Fields[sync.FieldPositionMS].Value) == "8500"
+	})
+	if r, _ := d.State("lib", sync.KindPosition, "f1"); string(r.Fields[sync.FieldFurthestMS].Value) != "4000" {
+		t.Fatalf("furthest %s, want 4000: played on to 0:04, then jumped", r.Fields[sync.FieldFurthestMS].Value)
+	}
+}
+
+// A film opened where another device left it, past how far it was watched, does not count what it plays on from there as watched: the computer's furthest point stays as it was.
+func TestAFilmOpenedPastHowFarItWasWatchedDoesNotMoveIt(t *testing.T) {
+	d := newDesktop(t)
+	then := now().Add(-time.Hour)
+	left := study.Position("f1", 6*sec, then)
+	left.Fields[sync.FieldFurthestMS] = sync.Field{Value: sync.Value(2000), Stamp: sync.Stamp{At: then}}
+	d.SetState("lib", then, left)
+	dir := t.TempDir()
+	f := keepTalkFrom(t, dir, store.DesktopID(d.Fingerprint))
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	p.waitLearned(f.Desktop)
+	openKeptStudy(p, f)
+	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: core.Size{Width: 1920, Height: 1080}})
+	for at := 6 * sec; at <= 8*sec; at += 500 * time.Millisecond {
+		p.at(at)
+	}
+	p.app.Press("id:player-minimize")
+	p.app.WaitUntil(wait, func() bool {
+		r, ok := d.State("lib", sync.KindPosition, "f1")
+		return ok && string(r.Fields[sync.FieldPositionMS].Value) == "8000"
+	})
+	if r, _ := d.State("lib", sync.KindPosition, "f1"); string(r.Fields[sync.FieldFurthestMS].Value) != "2000" {
+		t.Fatalf("furthest %s, want the computer's 2000 kept", r.Fields[sync.FieldFurthestMS].Value)
+	}
 }
 
 // Deleting a film's offline file keeps where the phone left it, which the computer had not taken yet: the Library still shows the phone's place, not the older one the computer listed, and the computer takes it once it answers.
