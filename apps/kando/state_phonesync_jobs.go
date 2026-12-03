@@ -88,7 +88,8 @@ func (a *app) phoneJobList() []psync.Job {
 	}
 	running, waiting, finished := a.remoteQueue()
 	for _, job := range slices.Concat(running, waiting, finished) {
-		if job.Stage == core.StageComplete && !a.queue.ran[job.ID] {
+		// The running job has run to the end once it reports itself complete, before its pipeline returns and the queue counts it ran (finished): left out meanwhile, it would be told gone and then done, which a phone does not take for a job that finished, so it would not list the film again.
+		if job.Stage == core.StageComplete && !a.queue.ran[job.ID] && job.ID != a.queue.active {
 			continue
 		}
 		out = append(out, a.phoneJobOf(job))

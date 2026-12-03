@@ -87,7 +87,8 @@ type Film struct {
 
 // List is the open library's films: the jobs that belong on its shelf, with the videos added to it without a job among them by when each was added (media.Video.Added), then the videos found in its folder that no job holds. A video without a job shows the bilingual subtitles found beside it (media.Video.Subtitles), as a film copied from another library or one whose job records were lost has them. names is the title the user gave each video in Kando, by path (shelf.Library.Names), which a film shows in place of the name nameOf gives its job or its file's name.
 func List(root string, jobs []core.Job, videos []media.Video, names map[string]string, nameOf func(core.Job) string, detailOf func(core.Job) string) []Film {
-	used := map[string]bool{}
+	// coming is the videos the links' jobs are downloading, by path without its extension (comingStem).
+	used, coming := map[string]bool{}, map[string]bool{}
 	out := make([]Film, 0, len(jobs)+len(videos))
 	// done is when each film of a job in out was done, and busy whether it is waiting or being processed now, which is newer than any added; a done film that kept no time, as one an older Kando made, is older than any.
 	var done []time.Time
@@ -100,6 +101,10 @@ func List(root string, jobs []core.Job, videos []media.Video, names map[string]s
 		if job.VideoPath != "" {
 			used[job.VideoPath] = true
 		}
+		// A link whose film plays its sound until its video comes (core.Job.SoundPath) holds that video from the moment its download writes it beside the sound, named as the sound is but for its extension (media.SoundVideo), until the job takes it in: it is the job's film, not a video of the folder's of its own.
+		if stem := comingStem(job); stem != "" {
+			coming[stem] = true
+		}
 		name := nameOf(job)
 		if given := names[job.VideoPath]; job.VideoPath != "" && given != "" {
 			name = given
@@ -109,7 +114,7 @@ func List(root string, jobs []core.Job, videos []media.Video, names map[string]s
 	}
 	var added, found []Film
 	for _, video := range videos {
-		if used[video.Path] || (video.Added.IsZero() && !InDir(root, video.Path)) {
+		if used[video.Path] || coming[stemOf(video.Path)] || (video.Added.IsZero() && !InDir(root, video.Path)) {
 			continue
 		}
 		used[video.Path] = true
@@ -139,6 +144,23 @@ func List(root string, jobs []core.Job, videos []media.Video, names map[string]s
 	}
 	merged = append(merged, out[i:]...)
 	return append(merged, found...)
+}
+
+// comingStem is the path, without its extension, of the video job is downloading while its film plays its sound (core.Job.SoundPath): the video comes at the path its sound goes by (media.SoundVideo) with the download's own extension. It is "" for a job whose video came, or that downloads none.
+func comingStem(job core.Job) string {
+	if job.VideoPath != "" || job.SoundPath == "" {
+		return ""
+	}
+	if at := media.SoundVideo(job.SoundPath); at != "" {
+		return stemOf(at)
+	}
+	return ""
+}
+
+// stemOf is path without its extension.
+func stemOf(path string) string {
+	path = filepath.Clean(path)
+	return strings.TrimSuffix(path, filepath.Ext(path))
 }
 
 // Videos is the videos the shelf of the library at root lists beside its jobs: those of its folder (media.ListVideos), then those no job holds that were moved to a storage location (MovedVideos), whose paths are moved, then those added to it without a job (AddedVideos), by path with when each was added. The open library's shelf, the libraries' counts, the paired phone and the control socket all list a library's films from it.

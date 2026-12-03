@@ -364,6 +364,28 @@ func TestListShowsTheTitlesGivenInKando(t *testing.T) {
 	}
 }
 
+// The video a link's job is downloading while its film plays its sound is the job's film from the moment the download writes it, whatever its extension, not a video of the folder's of its own; a video of another name beside it is.
+func TestListHoldsTheVideoALinkIsDownloading(t *testing.T) {
+	jobs := []core.Job{{ID: "zoo", Source: "https://youtu.be/x", Stage: core.StageTranscribing, SoundPath: "/lib/Zoo/.video.sound.m4a", LibraryDir: "/lib"}}
+	videos := []media.Video{{Path: "/lib/Zoo/video.mp4", Name: "Zoo.mp4"}, {Path: "/lib/Zoo/other.mp4", Name: "other.mp4"}}
+	var keys []string
+	for _, item := range List("/lib", jobs, videos, nil, func(core.Job) string { return "zoo" }, func(core.Job) string { return "" }) {
+		keys = append(keys, item.Key)
+	}
+	if !slices.Equal(keys, []string{"zoo", "/lib/Zoo/other.mp4"}) {
+		t.Fatalf("the shelf lists %q", keys)
+	}
+	// Once its video came, the job holds it by its path.
+	jobs[0].VideoPath, jobs[0].SoundPath = "/lib/Zoo/video.mp4", ""
+	keys = nil
+	for _, item := range List("/lib", jobs, videos, nil, func(core.Job) string { return "zoo" }, func(core.Job) string { return "" }) {
+		keys = append(keys, item.Key)
+	}
+	if !slices.Equal(keys, []string{"zoo", "/lib/Zoo/other.mp4"}) {
+		t.Fatalf("once the video came, the shelf lists %q", keys)
+	}
+}
+
 // A film is refilled by itself only when the AI service left it untranslated as a service gone for a while does.
 func TestRefillable(t *testing.T) {
 	done := Film{JobID: "j", Stage: core.StageComplete}
