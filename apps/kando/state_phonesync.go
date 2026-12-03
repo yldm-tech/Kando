@@ -80,6 +80,9 @@ type phoneUI struct {
 	// watchedSign sums up which videos were watched to their end as phones were last told (phoneSyncPublishWatched); lockSign sums up which known libraries are password-protected or locked on the desktop (phoneSyncPublishLocks).
 	watchedSign uint64
 	lockSign    uint64
+	// doneDir and doneJobs are the library whose done films phones were last told of, and the IDs of its jobs that were done then (phoneSyncPublishRemoved).
+	doneDir  string
+	doneJobs map[string]bool
 	// unlocked is the password-protected libraries each paired device unlocked for its own session, by device ID then cleaned library folder (state_phonesync_libraries.go); unlockFails tracks recent wrong-password timestamps per device.
 	unlocked    map[string]map[string]bool
 	unlockFails map[string][]time.Time
@@ -114,7 +117,7 @@ func (s *savedPhoneSync) clean() {
 	}
 }
 
-// phoneSyncHooks: the switch, the port and what to do with a phone's links are saved and taken back; a switch left on starts the server once the window is ready, and the server stops as the app quits. After each change the code on offer follows the page (phoneSyncFollow), and the server is told the jobs phones follow (phoneSyncPublish) whether the open library's learning state changed (phoneSyncPublishState), and whether a film was watched to its end (phoneSyncPublishWatched).
+// phoneSyncHooks: the switch, the port and what to do with a phone's links are saved and taken back; a switch left on starts the server once the window is ready, and the server stops as the app quits. After each change the code on offer follows the page (phoneSyncFollow), and the server is told the jobs phones follow (phoneSyncPublish) whether the open library's learning state changed (phoneSyncPublishState), and whether a film was watched to its end (phoneSyncPublishWatched), and whether a done film was removed (phoneSyncPublishRemoved).
 func (a *app) phoneSyncHooks() areaHooks {
 	return areaHooks{
 		save: func(saved *savedSettings) {
@@ -135,6 +138,7 @@ func (a *app) phoneSyncHooks() areaHooks {
 			a.phoneSyncPublish()
 			a.phoneSyncPublishState()
 			a.phoneSyncPublishWatched()
+			a.phoneSyncPublishRemoved()
 			a.phoneSyncPublishLocks()
 			a.phoneClockArm()
 			stopped := a.phoneRelayFollow()
@@ -157,6 +161,32 @@ func (a *app) phoneSyncPublishWatched() {
 	a.phone.watchedSign = sign
 	if dir := a.snap().LibraryDir; dir != "" && !a.lockShut() && !a.lockFilesAway(dir) {
 		srv.PublishFilms(phoneLibraryID(dir))
+	}
+}
+
+// phoneSyncPublishRemoved tells the phones waiting for events to list the open library's films again once a done job left it, as `kando remove` or Remove takes one off the shelf with its film. A job phones follow (phoneJobList) is told gone as it goes, but one done before Kando opened is not among those, so nothing else would tell them its film is gone. It runs after every change of the app's state, and changes nothing the window reads.
+func (a *app) phoneSyncPublishRemoved() {
+	srv := a.phone.server
+	if srv == nil {
+		return
+	}
+	dir := a.snap().LibraryDir
+	done := map[string]bool{}
+	for _, job := range a.library.Jobs {
+		if job.Stage == core.StageComplete {
+			done[job.ID] = true
+		}
+	}
+	before, sameDir := a.phone.doneJobs, a.phone.doneDir == dir
+	a.phone.doneDir, a.phone.doneJobs = dir, done
+	if !sameDir || dir == "" || a.lockShut() || a.lockFilesAway(dir) {
+		return
+	}
+	for id := range before {
+		if !done[id] {
+			srv.PublishFilms(phoneLibraryID(dir))
+			return
+		}
 	}
 }
 
@@ -287,6 +317,7 @@ func (a *app) phoneSyncStop() {
 	clear(a.phone.unlockFails)
 	a.lockSettle()
 	a.phone.running, a.phone.fingerprint, a.phone.shown, a.phone.watchedSign, a.phone.lockSign = false, nil, false, 0, 0
+	a.phone.doneDir, a.phone.doneJobs = "", nil
 	a.phone.offer, a.phone.qrAway, a.phone.addrs, a.phone.localHost, a.phone.devices, a.phone.revokeErr = phonesync.Offer{}, false, nil, "", nil, ""
 	a.phone.readOnlyErr, a.phone.resolveErr = "", ""
 	a.phone.relaySig, a.phone.relayOK, a.phone.relayErr = "", false, nil

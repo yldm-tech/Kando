@@ -822,3 +822,31 @@ func TestPhoneSyncKeepsThePortPhonesWerePairedWith(t *testing.T) {
 		t.Fatalf("settings.json %s, %v; want %d kept", data, err, port)
 	}
 }
+
+// A done film whose job ran before Kando opened is not among the jobs phones follow, so its removal tells them no job gone; the phones are told to list the library's films again instead, so the film leaves them.
+func TestRemovingAFilmDoneBeforeLaunchTellsThePhones(t *testing.T) {
+	a, tt, updates, dir, _ := phoneSyncApp(t)
+	phoneSyncOn(t, a, tt, updates)
+	c := phoneClient(t, a, "")
+	if _, err := phonePair(t, a, tt, updates, c, a.phone.offer.Code); err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(dir, "Me at the zoo [jNQXAC9IVRw]")
+	video, subtitles := filepath.Join(folder, "video.mp4"), filepath.Join(folder, "video.bilingual.srt")
+	writeFiles(t, map[string]string{video: "the video", subtitles: "1\n00:00:01,000 --> 00:00:02,000\n我在动物园\nMe at the zoo\n"})
+	old := core.Job{ID: "zoo", Source: "https://www.youtube.com/watch?v=jNQXAC9IVRw", Title: "Me at the zoo", Language: "简体中文", LibraryDir: dir, Stage: core.StageComplete, VideoPath: video, SubtitlePath: subtitles}
+	apply(tt, a, func() { a.library.Jobs = append(a.library.Jobs, old) })
+	lib := phoneLibraryID(dir)
+	jobs, err := phoneCall(t, a, tt, updates, c.Jobs)
+	if err != nil || slices.ContainsFunc(jobs.Jobs, func(j psync.Job) bool { return j.ID == "zoo" }) {
+		t.Fatalf("jobs %+v, %v: a film done before launch is among the jobs phones follow", jobs.Jobs, err)
+	}
+
+	apply(tt, a, func() { a.remove("zoo") })
+	ev, err := phoneCall(t, a, tt, updates, func(ctx context.Context) (psync.Events, error) {
+		return c.Events(ctx, jobs.Epoch, jobs.Rev, time.Second)
+	})
+	if err != nil || !slices.ContainsFunc(ev.Events, func(e psync.Event) bool { return e.Kind == psync.EventFilms && e.ID == lib }) {
+		t.Fatalf("events %+v, %v: the phones are not told the film was removed", ev.Events, err)
+	}
+}
