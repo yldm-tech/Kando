@@ -10,6 +10,18 @@ What changed in each version of Kando, newest first. The app shows the section o
 - Films in Kando Hosted are not end-to-end encrypted, so that the phone's player can stream them; the messages between the phone and the computer are. When a monthly plan ends and the account has no lifetime, Kando Hosted is read-only for 7 days, then kept 30 more days and deleted; you can export what it holds until then. Lifetime's Kando Hosted is never deleted for a lapse.
 - Kando Plus lifetime, a one-time purchase beside the monthly plan: it keeps Kando Hosted and the membership for good, without the monthly AI allowance, which a lifetime member adds by also subscribing monthly. Settings › Membership compares the two and opens the Kando account site with the one you choose.
 
+## 1.10.0 - 2026-12-03
+
+### Features
+
+- Pair on the local network by default and offer the storage relay's code on request (#648)
+
+### Fixes
+
+- Show a cue that breaks in two on one line with a space, or none in CJK (#645)
+- Drop a film removed on the desktop from the phone's library (#646)
+- Write the poster of a film downloaded again at a removed film's path (#647)
+
 ## 1.9.7 - 2026-12-03
 
 ### Fixes
