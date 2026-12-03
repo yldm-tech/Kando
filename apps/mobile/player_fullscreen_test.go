@@ -303,10 +303,11 @@ func TestOnItsSideTheLinesKeepAboveTheControls(t *testing.T) {
 	p.app.WaitFor("id:player-video", wait)
 	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: videoSizes["16:9"]})
 	p.app.WaitFor("id:player-transport", wait)
-	p.at(1500 * time.Millisecond)
-	if got := p.texts("id:player-subtitles"); got != "早上好。\nGood morning." {
-		t.Fatalf("bilingual: %q", got)
-	}
+	// The film's lines are read after the player opens, so the line playing shows once they are in.
+	p.app.WaitUntil(wait, func() bool {
+		p.at(1500 * time.Millisecond)
+		return p.texts("id:player-subtitles") == "早上好。\nGood morning."
+	})
 	bottom := func(selector string) core.Points {
 		b := p.app.Find(selector).Bounds()
 		return b.Origin.Y + b.Size.Height
