@@ -34,3 +34,16 @@ func TestSeen(t *testing.T) {
 		t.Error("Seen does not allow the slack exactly")
 	}
 }
+
+// A phrase is found across where a cue breaks in two, as the line shows on one, and not across its translation and its original.
+func TestAPhraseIsFoundAcrossALinesBreak(t *testing.T) {
+	l := New(0, "大概就这些\n可说的了", "and that's pretty much all there is to\nsay")
+	for _, q := range []string{"is to say", "这些可说"} {
+		if !l.Holds(Fold(q)) || !Matches(l.Translation, l.Original, Fold(q)) {
+			t.Errorf("%q is not found", q)
+		}
+	}
+	if l.Holds(Fold("的了and")) || l.Holds(Fold("的了 and")) {
+		t.Error("a phrase is found across the translation and the original")
+	}
+}

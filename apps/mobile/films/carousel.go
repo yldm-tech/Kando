@@ -9,6 +9,7 @@ import (
 	"kando/apps/mobile/look"
 	"kando/apps/mobile/session"
 	"kando/apps/mobile/theme"
+	kcore "kando/packages/core"
 	"kando/packages/sync"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -147,13 +148,13 @@ func (v *view) card(cx *core.Scope, e func() catalog.Entry) core.Node {
 								core.Text{ContentFunc: func() string {
 									c, _ := line()
 									if c.Translation != "" {
-										return c.Translation
+										return kcore.OneLine(c.Translation)
 									}
-									return c.Original
+									return kcore.OneLine(c.Original)
 								}, MaxLines: 1,
 									Style: shadow.Merge(core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.RGB(0xFFFFFF), TextAlign: core.TextAlignCenter})},
 								core.Show{When: func() bool { c, _ := line(); return c.Translation != "" }, Then: func(cx *core.Scope) core.Node {
-									return core.Text{ContentFunc: func() string { c, _ := line(); return c.Original }, MaxLines: 1,
+									return core.Text{ContentFunc: func() string { c, _ := line(); return kcore.OneLine(c.Original) }, MaxLines: 1,
 										Style: shadow.Merge(core.Style{FontSize: 12, LineHeight: 15, Color: theme.SubtitleYellow, TextAlign: core.TextAlignCenter})}
 								}},
 							}}

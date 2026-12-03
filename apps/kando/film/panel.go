@@ -443,11 +443,11 @@ func subsChip(cx *ns.Scope, testID string, label func() string, total func() int
 	}
 }
 
-// cueMatches is the indexes of the cues that hold query, which is lower case, or all of them for none.
+// cueMatches is the indexes of the cues that hold query, which is lower case, or all of them for none. A cue is searched on one line (core.OneLine), so a phrase is found across where it breaks in two.
 func cueMatches(cues []core.Segment, query string) []int {
 	out := make([]int, 0, len(cues))
 	for i, cue := range cues {
-		if query == "" || strings.Contains(strings.ToLower(cue.Text), query) {
+		if query == "" || strings.Contains(strings.ToLower(core.OneLine(cue.Text)), query) {
 			out = append(out, i)
 		}
 	}

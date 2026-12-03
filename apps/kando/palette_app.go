@@ -19,6 +19,7 @@ import (
 	"kando/apps/kando/locales"
 	cmdpalette "kando/apps/kando/palette"
 	"kando/apps/kando/settings"
+	kcore "kando/packages/core"
 	"kando/packages/media"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -699,12 +700,13 @@ func palettePrompt(language string, horizon time.Duration) string {
 func paletteContext(name string, seen []lines.Line) string {
 	lines := make([]string, len(seen))
 	for i, cue := range seen {
-		text := cue.Translation
+		// Each on one line (kcore.OneLine), as the prompt reads one line a cue.
+		text, original := kcore.OneLine(cue.Translation), kcore.OneLine(cue.Original)
 		switch {
 		case text == "":
-			text = cue.Original
-		case cue.Original != "":
-			text += " / " + cue.Original
+			text = original
+		case original != "":
+			text += " / " + original
 		}
 		lines[i] = "[" + cmdpalette.Clock(cue.Start) + "] " + text
 	}

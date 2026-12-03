@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"kando/apps/kando/lines"
+	"kando/packages/core"
 )
 
 // Count is how many items the card shows, as the design's three.
@@ -42,12 +43,13 @@ func Prompt(language string) string {
 func Request(film string, seen []lines.Line) string {
 	rows := make([]string, len(seen))
 	for i, l := range seen {
-		text := l.Translation
+		// Each on one line (core.OneLine), as the prompt reads one line a cue.
+		text, original := core.OneLine(l.Translation), core.OneLine(l.Original)
 		switch {
 		case text == "":
-			text = l.Original
-		case l.Original != "":
-			text += " / " + l.Original
+			text = original
+		case original != "":
+			text += " / " + original
 		}
 		rows[i] = "[" + clock(l.Start) + "] " + text
 	}

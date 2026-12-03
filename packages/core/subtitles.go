@@ -1,5 +1,10 @@
 package core
 
+import (
+	"strings"
+	"unicode/utf8"
+)
+
 // The subtitle model Kando's players share, on the desktop (apps/kando/film) and the phone (apps/mobile/player): which lines of a bilingual cue a subtitle mode shows, in which order, and what shows for a cue that has no translation. The values are the ones the settings save.
 
 // Subtitle modes: which lines of a bilingual cue the player shows.
@@ -64,4 +69,32 @@ func PictureLines(mode, order, untranslated, translation, original string) []Cue
 	}
 	lines[0].Dim = true
 	return lines
+}
+
+// OneLine is text, a cue's original or translation that may show on several lines (a subtitle file's lines of one cue), as one line, for where a line shows on one: a list's row, a search's hit, a widget, a line of a prompt. Its lines are joined with a space, or with nothing next to Chinese, Japanese or Thai, or their full-width punctuation, which write no spaces between words; a one-line label would otherwise run the last word of a line into the first of the next.
+func OneLine(text string) string {
+	if !strings.ContainsAny(text, "\r\n") {
+		return strings.TrimSpace(text)
+	}
+	var b strings.Builder
+	for line := range strings.FieldsFuncSeq(text, func(r rune) bool { return r == '\n' || r == '\r' }) {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if b.Len() > 0 {
+			last, _ := utf8.DecodeLastRuneInString(b.String())
+			first, _ := utf8.DecodeRuneInString(line)
+			if !writtenUnspaced(last) && !writtenUnspaced(first) {
+				b.WriteByte(' ')
+			}
+		}
+		b.WriteString(line)
+	}
+	return b.String()
+}
+
+// writtenUnspaced reports whether r is of a script written without spaces between words, Chinese, Japanese or Thai, or the full-width punctuation that goes with them.
+func writtenUnspaced(r rune) bool {
+	return unspacedScript(r) || (r >= 0x3000 && r <= 0x303F) || (r >= 0xFF00 && r <= 0xFFEF)
 }

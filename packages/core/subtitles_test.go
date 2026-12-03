@@ -40,3 +40,20 @@ func TestPictureLinesDimOrBlankAnUntranslatedCue(t *testing.T) {
 		t.Errorf("translated: %v, want %v", got, want)
 	}
 }
+
+func TestOneLineJoinsALinesDisplayLinesAsItsScriptWritesThem(t *testing.T) {
+	for _, c := range []struct{ text, want string }{
+		{"and that's pretty much all there is to\nsay", "and that's pretty much all there is to say"},
+		{"All right, so here we are,\r\n  in front of the\n\nelephants ", "All right, so here we are, in front of the elephants"},
+		{"这些家伙很酷的地方\n在于它们有", "这些家伙很酷的地方在于它们有"},
+		{"象の鼻は、\nとても長い。", "象の鼻は、とても長い。"},
+		{"好，\n我们到了", "好，我们到了"},
+		{"코끼리 코는\n정말 길어요", "코끼리 코는 정말 길어요"},
+		{"one line", "one line"},
+		{"", ""},
+	} {
+		if got := OneLine(c.text); got != c.want {
+			t.Errorf("OneLine(%q) = %q, want %q", c.text, got, c.want)
+		}
+	}
+}

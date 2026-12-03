@@ -1013,6 +1013,30 @@ func TestTheMiniPlayerPlaysOnOverTheTabs(t *testing.T) {
 	}
 }
 
+// A line whose cue breaks in two shows on the mini player's one line with a space between the two in English, and with nothing between them in Chinese, rather than running the last word into the next.
+func TestTheMiniPlayerShowsALineOfTwoOnOne(t *testing.T) {
+	dir := t.TempDir()
+	f := keepTalk(t, dir)
+	cues := []sync.Cue{{StartMS: 1000, EndMS: 4000, Original: "and that's pretty much all there is to\nsay", Translation: "大概就这些\n可说的了"}}
+	if err := store.Open(dir).SaveCues(f.Desktop, f.Film.ID, cues); err != nil {
+		t.Fatal(err)
+	}
+	p := startPhone(t, dir)
+	p.app.WaitFor(talkRow(f.Desktop), wait)
+	p.app.Press(talkRow(f.Desktop))
+	p.app.WaitFor("id:player-video", wait)
+	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: core.Size{Width: 1920, Height: 1080}})
+	p.at(2 * sec)
+	p.app.Press("id:player-minimize")
+	p.app.WaitFor("id:player-mini", wait)
+	if got := p.app.Find("id:player-mini-line").Text; got != "大概就这些可说的了" {
+		t.Fatalf("the mini player shows %q", got)
+	}
+	if got := p.app.Find("id:player-mini-original").Text; got != "and that's pretty much all there is to say" {
+		t.Fatalf("the mini player's original reads %q", got)
+	}
+}
+
 // A film played from a line a search found while it plays in the mini player plays from that line, in the same player.
 func TestAFilmPlayedFromALineWhileMinimizedGoesThere(t *testing.T) {
 	p, f := openPlayer(t)
