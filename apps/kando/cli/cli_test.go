@@ -1520,6 +1520,16 @@ func TestSubscriptions(t *testing.T) {
 			return remote.Subscribed{Subscription: sub, Already: already.Load()}, nil
 		case remote.MethodSubscriptionCheck:
 			return remote.SubscriptionChecked{Subscription: sub, New: 5, Queued: 3, Held: 2, Skipped: 1}, nil
+		case remote.MethodSubscriptionPause:
+			p, err := remote.Params[remote.SubscriptionPauseParams](params)
+			if err != nil {
+				return nil, err
+			}
+			got := sub
+			got.Paused = p.Paused
+			return got, nil
+		case remote.MethodUnsubscribe:
+			return sub, nil
 		}
 		return nil, remote.Errorf(remote.CodeUnknownMethod, "%s", method)
 	})
@@ -1559,8 +1569,29 @@ func TestSubscriptions(t *testing.T) {
 		t.Errorf("check --json = %d", code)
 	}
 	assertSameJSON(t, []string{"subscriptions", "check", "--json"}, stdout, remote.SubscriptionChecked{Subscription: sub, New: 5, Queued: 3, Held: 2, Skipped: 1})
+	for _, verb := range []string{"pause", "resume"} {
+		code, stdout, stderr = run("subscriptions", verb, "s1")
+		lines := strings.Split(strings.TrimSpace(stdout), "\n")
+		if code != 0 || stderr != "" || len(lines) != 2 || !strings.Contains(lines[1], "Earth Science") || strings.Contains(lines[1], "paused") == (verb == "resume") {
+			t.Errorf("%s = %d, %q, %q", verb, code, stdout, stderr)
+		}
+		var sent remote.SubscriptionPauseParams
+		f.lastParams(t, remote.MethodSubscriptionPause, &sent)
+		if sent.ID != "s1" || sent.Paused != (verb == "pause") {
+			t.Errorf("%s sent %+v", verb, sent)
+		}
+	}
+	code, stdout, stderr = run("subscriptions", "remove", "s1")
+	if code != 0 || stdout != "s1\tEarth Science\n" || stderr != "The 3 videos it added stay in the library.\n" {
+		t.Errorf("remove = %d, %q, %q", code, stdout, stderr)
+	}
+	var removed remote.IDParams
+	f.lastParams(t, remote.MethodUnsubscribe, &removed)
+	if removed.ID != "s1" {
+		t.Errorf("remove sent %+v", removed)
+	}
 	asked := len(f.asked())
-	for _, args := range [][]string{{"subscriptions", "remove", "s1"}, {"subscriptions", "add"}, {"subscriptions", "check"}, {"subscriptions", "check", "s1", "s2"}, {"subscriptions", "list", "x"}} {
+	for _, args := range [][]string{{"subscriptions", "drop", "s1"}, {"subscriptions", "remove"}, {"subscriptions", "pause"}, {"subscriptions", "resume", "s1", "s2"}, {"subscriptions", "add"}, {"subscriptions", "check"}, {"subscriptions", "check", "s1", "s2"}, {"subscriptions", "list", "x"}} {
 		if code, _, stderr := run(args...); code != 2 || !strings.Contains(stderr, "Usage: kando subscriptions") {
 			t.Errorf("%q = %d, %q", args, code, stderr)
 		}
@@ -1613,5 +1644,143 @@ func TestFilmVideoOnALocation(t *testing.T) {
 	startFake(t, f(cannedFilm))
 	if code, stdout, _ := run("list"); code != 0 || strings.Contains(stdout, "VIDEO") {
 		t.Errorf("list without a moved video = %d, %q", code, stdout)
+	}
+}
+
+// kando library lists the libraries status gives, and library open sends a folder as its absolute path and a name as it is, printing the library it opened.
+func TestLibrary(t *testing.T) {
+	status := cannedStatus
+	status.Libraries = []remote.Library{
+		{Path: "/Users/me/Movies/Kando", Name: "Kando", Open: true, Films: 12},
+		{Path: "/Users/me/Movies/Private.kando", Name: "Private", Locked: true},
+	}
+	f := startFake(t, func(method string, params json.RawMessage) (any, error) {
+		switch method {
+		case remote.MethodStatus:
+			return status, nil
+		case remote.MethodLibraryOpen:
+			p, err := remote.Params[remote.LibraryParams](params)
+			if err != nil {
+				return nil, err
+			}
+			if p.Library == "Private" {
+				return nil, remote.Errorf(remote.CodeNotReady, "library Private is locked")
+			}
+			return remote.Library{Path: p.Library, Name: "Lectures", Open: true, Films: 3}, nil
+		}
+		return nil, remote.Errorf(remote.CodeUnknownMethod, "%s", method)
+	})
+	for _, args := range [][]string{{"library"}, {"library", "list"}} {
+		code, stdout, stderr := run(args...)
+		if want := "   NAME     FILMS     PATH\n*  Kando    12 films  /Users/me/Movies/Kando\n   Private  locked    /Users/me/Movies/Private.kando\n"; code != 0 || stderr != "" || stdout != want {
+			t.Errorf("%q = %d, %q, %q", args, code, stdout, stderr)
+		}
+	}
+	code, stdout, _ := run("library", "--json")
+	if code != 0 {
+		t.Errorf("library --json = %d", code)
+	}
+	assertSameJSON(t, []string{"library", "--json"}, stdout, status.Libraries)
+
+	code, stdout, stderr := run("library", "open", "Lectures")
+	if code != 0 || stderr != "" || stdout != "   NAME      FILMS    PATH\n*  Lectures  3 films  Lectures\n" {
+		t.Errorf("open = %d, %q, %q", code, stdout, stderr)
+	}
+	var sent remote.LibraryParams
+	f.lastParams(t, remote.MethodLibraryOpen, &sent)
+	if sent.Library != "Lectures" {
+		t.Errorf("open sent %+v", sent)
+	}
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.Mkdir("Talks.kando", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := run("library", "open", "Talks.kando"); code != 0 {
+		t.Errorf("open of a folder = %d, %q", code, stderr)
+	}
+	f.lastParams(t, remote.MethodLibraryOpen, &sent)
+	if want := filepath.Join(dir, "Talks.kando"); sent.Library != want {
+		t.Errorf("open of a folder sent %q, want %q", sent.Library, want)
+	}
+	if code, _, stderr := run("library", "open", "Private"); code == 0 || !strings.Contains(stderr, "locked") {
+		t.Errorf("open of a locked library = %d, %q", code, stderr)
+	}
+	asked := len(f.asked())
+	for _, args := range [][]string{{"library", "open"}, {"library", "open", "a", "b"}, {"library", "list", "x"}, {"library", "switch", "a"}} {
+		if code, _, stderr := run(args...); code != 2 || !strings.Contains(stderr, "Usage: kando library") {
+			t.Errorf("%q = %d, %q", args, code, stderr)
+		}
+	}
+	if len(f.asked()) != asked {
+		t.Errorf("usage errors asked the app %+v", f.asked()[asked:])
+	}
+}
+
+// kando rename sends the title, words joined, or with --reset an empty one, and kando trash says when a film's video stays where it is.
+func TestRenameAndTrash(t *testing.T) {
+	var kept atomic.Bool
+	f := startFake(t, func(method string, params json.RawMessage) (any, error) {
+		switch method {
+		case remote.MethodRename:
+			p, err := remote.Params[remote.RenameParams](params)
+			if err != nil {
+				return nil, err
+			}
+			film := cannedFilm
+			if p.Title != "" {
+				film.Title = p.Title
+			}
+			return film, nil
+		case remote.MethodTrash:
+			p, err := remote.Params[remote.IDParams](params)
+			if err != nil {
+				return nil, err
+			}
+			if p.ID != "f1" {
+				return nil, remote.Errorf(remote.CodeNotFound, "no film %s", p.ID)
+			}
+			return remote.Trashed{ID: "f1", Title: "Rivers of Japan", Trashed: !kept.Load()}, nil
+		}
+		return nil, remote.Errorf(remote.CodeUnknownMethod, "%s", method)
+	})
+	code, stdout, stderr := run("rename", "f1", "Rivers", "of", "Kyoto")
+	if code != 0 || stderr != "" || stdout != "f1\tRivers of Kyoto\n" {
+		t.Errorf("rename = %d, %q, %q", code, stdout, stderr)
+	}
+	var sent remote.RenameParams
+	f.lastParams(t, remote.MethodRename, &sent)
+	if sent != (remote.RenameParams{ID: "f1", Title: "Rivers of Kyoto"}) {
+		t.Errorf("rename sent %+v", sent)
+	}
+	if code, stdout, _ := run("rename", "--reset", "f1"); code != 0 || stdout != "f1\tRivers of Japan\n" {
+		t.Errorf("rename --reset = %d, %q", code, stdout)
+	}
+	f.lastParams(t, remote.MethodRename, &sent)
+	if sent != (remote.RenameParams{ID: "f1"}) {
+		t.Errorf("rename --reset sent %+v", sent)
+	}
+
+	code, stdout, stderr = run("trash", "f1")
+	if code != 0 || stderr != "" || stdout != "f1\tRivers of Japan\n" {
+		t.Errorf("trash = %d, %q, %q", code, stdout, stderr)
+	}
+	kept.Store(true)
+	code, stdout, stderr = run("trash", "f1")
+	if code != 0 || stdout != "f1\tRivers of Japan\n" || !strings.Contains(stderr, "stays where it is") {
+		t.Errorf("trash of a film kept outside = %d, %q, %q", code, stdout, stderr)
+	}
+	if code, _, stderr := run("trash", "f9"); code == 0 || !strings.Contains(stderr, "no film f9") {
+		t.Errorf("trash of an unknown film = %d, %q", code, stderr)
+	}
+
+	asked := len(f.asked())
+	for _, args := range [][]string{{"rename"}, {"rename", "f1"}, {"rename", "--reset", "f1", "Title"}, {"trash"}, {"trash", "f1", "f2"}} {
+		if code, _, stderr := run(args...); code != 2 || !strings.Contains(stderr, "Usage: kando "+args[0]) {
+			t.Errorf("%q = %d, %q", args, code, stderr)
+		}
+	}
+	if len(f.asked()) != asked {
+		t.Errorf("usage errors asked the app %+v", f.asked()[asked:])
 	}
 }
