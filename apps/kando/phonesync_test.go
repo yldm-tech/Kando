@@ -850,3 +850,37 @@ func TestRemovingAFilmDoneBeforeLaunchTellsThePhones(t *testing.T) {
 		t.Fatalf("events %+v, %v: the phones are not told the film was removed", ev.Events, err)
 	}
 }
+
+// A video no job holds that is deleted from the library's folder outside Kando has no job to tell its removal by; once the shelf is read again, the phones are told to list the library's films again, so the film leaves them.
+func TestAVideoDeletedFromTheFolderTellsThePhones(t *testing.T) {
+	a, tt, updates, dir, _ := phoneSyncApp(t)
+	phoneSyncOn(t, a, tt, updates)
+	c := phoneClient(t, a, "")
+	if _, err := phonePair(t, a, tt, updates, c, a.phone.offer.Code); err != nil {
+		t.Fatal(err)
+	}
+	video := filepath.Join(dir, "Me at the zoo [jNQXAC9IVRw]", "video.mp4")
+	writeFiles(t, map[string]string{video: "the video"})
+	apply(tt, a, a.refreshLibrary)
+	lib := phoneLibraryID(dir)
+	alone := phoneFilmID(films.Film{VideoPath: video})
+	listed, err := phoneCall(t, a, tt, updates, func(ctx context.Context) ([]psync.Film, error) { return c.Films(ctx, lib) })
+	if err != nil || !slices.ContainsFunc(listed, func(f psync.Film) bool { return f.ID == alone }) {
+		t.Fatalf("the library lists %+v, %v, without the video in its folder", listed, err)
+	}
+	jobs, err := phoneCall(t, a, tt, updates, c.Jobs)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.RemoveAll(filepath.Dir(video)); err != nil {
+		t.Fatal(err)
+	}
+	apply(tt, a, a.refreshLibrary)
+	ev, err := phoneCall(t, a, tt, updates, func(ctx context.Context) (psync.Events, error) {
+		return c.Events(ctx, jobs.Epoch, jobs.Rev, time.Second)
+	})
+	if err != nil || !slices.ContainsFunc(ev.Events, func(e psync.Event) bool { return e.Kind == psync.EventFilms && e.ID == lib }) {
+		t.Fatalf("events %+v, %v: the phones are not told the video left the folder", ev.Events, err)
+	}
+}
