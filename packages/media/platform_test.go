@@ -358,7 +358,7 @@ func TestMakeTakesTheSitesSubtitlesAcrossTheFilm(t *testing.T) {
 	}
 }
 
-// The download asks for the picture the job chose: the best unless 720P was, and the sound alone for 仅字幕.
+// The download asks for the picture the job chose: the best unless 720P was, and the sound alone for 仅字幕; whichever it is, it ranks H.264 and AAC first, which every platform's player decodes.
 func TestDownloadAsksForTheQuality(t *testing.T) {
 	tool, args := argsYTDLP(t)
 	tools := Tools{YTDLP: tool, OutputDir: t.TempDir()}
@@ -370,7 +370,7 @@ func TestDownloadAsksForTheQuality(t *testing.T) {
 		core.Quality("x"):     "-f\nbv*+ba/b\n",
 	} {
 		tools.Download(withQuality(context.Background(), quality), "https://www.youtube.com/watch?v=jNQXAC9IVRw")
-		if data, _ := os.ReadFile(args); !strings.Contains(string(data), want) {
+		if data, _ := os.ReadFile(args); !strings.Contains(string(data), want) || !strings.Contains(string(data), "-S\nvcodec:h264,lang,quality,res,fps,hdr:12,acodec:aac\n") {
 			t.Fatalf("quality %q: args %s", quality, data)
 		}
 	}
