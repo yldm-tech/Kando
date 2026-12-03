@@ -471,11 +471,10 @@ func (t Tools) decodeChunks(ctx context.Context, dir string, stage int, pcm []by
 		return 0, nil
 	}
 	byPath := map[string]int{}
-	args := append(t.whisperBase(cmpOr(language, "auto")), "-np")
+	// -ojf writes each token's times, DTW's when preset is set and whisper's own always, which a line too long for a subtitle is cut by (timeLines).
+	args := append(t.whisperBase(cmpOr(language, "auto")), "-np", "-ojf")
 	if preset != "" {
-		args = append(args, "-ojf", "-dtw", preset, "-nfa")
-	} else {
-		args = append(args, "-oj")
+		args = append(args, "-dtw", preset, "-nfa")
 	}
 	for i, c := range chunks {
 		path := filepath.Join(dir, fmt.Sprintf("chunk-%d-%04d.wav", stage, i))
