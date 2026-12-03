@@ -33,9 +33,9 @@ type PhoneSync struct {
 	// QR is the pairing URL's QR code as a PNG, QRModules how many modules it is across; nil while no code pairs. The app keeps one slice per code, so the picture is not loaded again at each read.
 	QR        []byte
 	QRModules int
-	// PairAway is a QR code that carries the code's pairing mailbox in the storage relay, so a phone on another network pairs by scanning it too.
-	PairAway bool
-	Devices  []PhoneDevice
+	// Mailbox is the code having a pairing mailbox in the storage relay, which the QR code carries on request (PairAway), so a phone on another network pairs by scanning it too; the QR code pairs on the local network alone otherwise.
+	Mailbox, PairAway bool
+	Devices           []PhoneDevice
 	// RevokeErr is why the last revocation failed, ReadOnlyErr why the last change of a phone's read-only switch could not be kept, and ResolveErr why the last conflict could not be settled.
 	RevokeErr, ReadOnlyErr, ResolveErr string
 	// Stats is how much of the open library's learning state the phones were told, Conflicts its sync conflicts left for the user to settle, the oldest first, and Activity what the phones did lately, the latest first (phone_learning.go).
@@ -170,12 +170,7 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 	addrs := live.Func(a, func() []string { return a.PhoneSync().Addrs })
 	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 12}, Children: []core.Node{
 		core.Text{Content: locales.SettingsPhonePairHint(cx), Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
-		core.Text{TestID: "settings-phone-pair-away", ContentFunc: live.Func(a, func() string {
-			if a.PhoneSync().PairAway {
-				return locales.SettingsPhonePairAway(cx)
-			}
-			return locales.SettingsPhonePairLANOnly(cx)
-		}), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+		pairAway(cx, a),
 		field(func() string { return locales.SettingsPhoneAddress(cx, len(addrs())) }, func() string { return strings.Join(addrs(), "\n") }, "settings-phone-address", 13),
 		field(func() string { return locales.SettingsPhoneCode(cx) }, live.Func(a, func() string {
 			if st := a.PhoneSync(); st.live() && len(st.Addrs) > 0 {
@@ -188,6 +183,32 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 	return core.View{Role: core.RoleGroup, Label: locales.SettingsPhonePair(cx), TestID: "settings-phone-pairing",
 		Style:    core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Padding: core.Symmetric(18, 18), Gap: 22, AlignItems: core.AlignCenter},
 		Children: []core.Node{code, texts}}
+}
+
+// pairAway is what the pairing card says of a phone on another network. The QR code pairs on the local network unless asked: with the storage relay off, a line says how to pair from elsewhere; with it on, a link shows the QR code that carries the code's pairing mailbox, and once shown, a line says what it does and the link goes back.
+func pairAway(cx *core.Scope, a App) core.Node {
+	colors := ui.ColorsOf(cx)
+	line := core.Show{When: live.Func(a, func() bool { st := a.PhoneSync(); return !st.Mailbox || st.PairAway }), Then: func(cx *core.Scope) core.Node {
+		return core.Text{TestID: "settings-phone-pair-away", ContentFunc: live.Func(a, func() string {
+			if a.PhoneSync().PairAway {
+				return locales.SettingsPhonePairAway(cx)
+			}
+			return locales.SettingsPhonePairLANOnly(cx)
+		}), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}
+	}}
+	link := core.Show{When: live.Func(a, func() bool { return a.PhoneSync().Mailbox }), Then: func(cx *core.Scope) core.Node {
+		// A ghost button whose text lines up with the lines above it: its inset is pulled back out to the left.
+		return ui.Button{TestID: "settings-phone-pair-away-toggle", Variant: ui.ButtonGhost, Size: ui.SizeSmall, Style: core.Style{AlignSelf: core.AlignStart, Margin: core.Edges{Left: -10}},
+			TextFunc: live.Func(a, func() string {
+				if a.PhoneSync().PairAway {
+					return locales.SettingsPhonePairLocal(cx)
+				}
+				return locales.SettingsPhonePairAwayShow(cx)
+			}),
+			TextStyle: core.Style{Color: theme.Accent},
+			OnPress:   live.Do(a, func() { a.SetPhonePairAway(!a.PhoneSync().PairAway) })}
+	}}
+	return core.View{Style: core.Style{Gap: 2}, Children: []core.Node{line, link}}
 }
 
 // phoneError is a line in the danger color under a card, which shows while err reports why something failed, in the words say gives it.

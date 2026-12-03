@@ -48,8 +48,9 @@ type phoneUI struct {
 	err         string
 	// shown is whether the page showed with the server running at the last afterChange, so a code is offered as it opens and taken back as it closes.
 	shown bool
-	// offer is the code on offer as the server last said, and qr its pairing URL's QR code, made once for each code and set of addresses (qrText).
+	// offer is the code on offer as the server last said, and qr its pairing URL's QR code, made once for each code and set of addresses (qrText). qrAway is the user asking for the QR code that carries the code's pairing mailbox in the storage relay, for a phone away from this network; the QR code holds only what pairs on the local network otherwise, as a phone paired there joins the relay over it (psync.OpRelayJoin), and the mailbox's presigned link makes the code about twice as dense. A new code, as the page opens or 新配对码, goes back to the local network's.
 	offer     phonesync.Offer
+	qrAway    bool
 	qr        []byte
 	qrModules int
 	qrText    string
@@ -286,7 +287,7 @@ func (a *app) phoneSyncStop() {
 	clear(a.phone.unlockFails)
 	a.lockSettle()
 	a.phone.running, a.phone.fingerprint, a.phone.shown, a.phone.watchedSign, a.phone.lockSign = false, nil, false, 0, 0
-	a.phone.offer, a.phone.addrs, a.phone.localHost, a.phone.devices, a.phone.revokeErr = phonesync.Offer{}, nil, "", nil, ""
+	a.phone.offer, a.phone.qrAway, a.phone.addrs, a.phone.localHost, a.phone.devices, a.phone.revokeErr = phonesync.Offer{}, false, nil, "", nil, ""
 	a.phone.readOnlyErr, a.phone.resolveErr = "", ""
 	a.phone.relaySig, a.phone.relayOK, a.phone.relayErr = "", false, nil
 	a.phoneSyncQR()
@@ -313,8 +314,15 @@ func (a *app) phoneSyncNewCode() {
 	if a.phone.server == nil {
 		return
 	}
+	a.phone.qrAway = false
 	a.phone.server.NewOffer()
 	a.phoneSyncPull()
+}
+
+// phoneSyncPairAway shows the QR code that carries the code's pairing mailbox, or goes back to the one of the local network.
+func (a *app) phoneSyncPairAway(on bool) {
+	a.phone.qrAway = on
+	a.phoneSyncQR()
 }
 
 // phoneSyncRevoke unpairs device id.
@@ -358,13 +366,17 @@ func (a *app) phoneSyncPull() {
 	a.phoneSyncQR()
 }
 
-// phoneSyncQR makes the QR code of the pairing URL for the code on offer, when it pairs and there is an address to reach; it keeps the one it made while the URL stays the same, so the page's picture is not loaded again.
+// phoneSyncQR makes the QR code of the pairing URL for the code on offer, when it pairs and there is an address to reach, with the code's pairing mailbox only when the user asked for it (qrAway); it keeps the one it made while the URL stays the same, so the page's picture is not loaded again.
 func (a *app) phoneSyncQR() {
 	if !a.phone.running || a.phone.offer.State != phonesync.OfferLive || len(a.phone.addrs) == 0 {
 		a.phone.qr, a.phone.qrModules, a.phone.qrText = nil, 0, ""
 		return
 	}
-	text := psync.PairURL{Addrs: a.phone.addrs, Code: a.phone.offer.Code, Fingerprint: a.phone.fingerprint, Name: a.phone.name, Host: a.phone.localHost, Relay: a.phone.offer.Relay}.String()
+	url := psync.PairURL{Addrs: a.phone.addrs, Code: a.phone.offer.Code, Fingerprint: a.phone.fingerprint, Name: a.phone.name, Host: a.phone.localHost}
+	if a.phone.qrAway {
+		url.Relay = a.phone.offer.Relay
+	}
+	text := url.String()
 	if text == a.phone.qrText {
 		return
 	}
@@ -389,7 +401,8 @@ func (a *app) phoneSyncStatus() settings.PhoneSync {
 	}
 	if o := a.phone.offer; o.State != phonesync.OfferNone {
 		st.Code, st.Used, st.Expired = o.Code, o.State == phonesync.OfferUsed, o.State == phonesync.OfferExpired
-		st.PairAway = o.Relay != nil
+		st.Mailbox = o.Relay != nil
+		st.PairAway = st.Mailbox && a.phone.qrAway
 	}
 	now := a.phoneStateNow()
 	for _, dev := range a.phone.devices {

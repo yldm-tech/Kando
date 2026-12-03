@@ -7,7 +7,7 @@ import (
 	psync "kando/packages/sync"
 )
 
-// Pairing through the relay (psync's relay_pair.go, yldm-tech/Kando#468): while the relay is on, each code on offer has a pairing mailbox in the bucket, which the QR code carries, so a phone away from the computer's network pairs by scanning it. The server reads the mailbox while the code is on offer, checks its code as it checks one sent on the local network, under the same limits, and answers the phone's token with its join of the relay. The mailbox is deleted as its code ends.
+// Pairing through the relay (psync's relay_pair.go, yldm-tech/Kando#468): while the relay is on, each code on offer has a pairing mailbox in the bucket, which the QR code carries when the user asks for it (Settings › 手机同步 › 手机不在这个网络？), so a phone away from the computer's network pairs by scanning it; the QR code shown first leaves it out, as a phone paired on the local network joins the relay over it. The server reads the mailbox while the code is on offer, checks its code as it checks one sent on the local network, under the same limits, and answers the phone's token with its join of the relay. The mailbox is deleted as its code ends.
 
 // relayPairEvery is how often the server reads a pairing mailbox while its code is on offer. Tests shorten it.
 var relayPairEvery = psync.RelayPairEvery
