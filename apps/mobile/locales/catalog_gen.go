@@ -2579,9 +2579,9 @@ var textsEn = i18n.NewTexts(""+
 	"Try Again"+
 	"Connection"+
 	"Same Wi-Fi · direct, live progress"+
-	"On the same network the phone talks to the computer directly; when apart, links and progress go through your own storage and sync every few seconds to minutes."+
+	"On the same network the phone talks to the computer directly; when apart, links and progress go through cloud storage and sync every few seconds to minutes."+
 	"Offline · links wait on this device"+
-	"Through your storage · every minute or two"+
+	"Through cloud storage · every minute or two"+
 	"Use Context When Translating"+
 	"Lets the model see the previous lines, for smoother translations."+
 	"Make sure the computer is on and Phone Sync is on, then try again."+
@@ -2599,7 +2599,7 @@ var textsEn = i18n.NewTexts(""+
 	"Full"+
 	"Key No Longer Valid"+
 	"Bucket Gone"+
-	"Videos and subtitles processed on the computer are uploaded to your own storage, and the phone reads them from there when it's away from the computer's network."+
+	"Videos and subtitles processed on the computer are uploaded to cloud storage, and the phone reads them from there when it's away from the computer's network."+
 	"OK"+
 	"Can't Connect"+
 	"Synced"+
@@ -2647,7 +2647,7 @@ var textsEn = i18n.NewTexts(""+
 	"Pause"+
 	"Play"+
 	"Read the Lines"+
-	"Couldn't read it from your storage. Try again in a moment."+
+	"Couldn't read it from cloud storage. Try again in a moment."+
 	"Resume"+
 	"The download stopped. Resume it when the computer can be reached."+
 	"Pair with the computer again to download."+
@@ -2679,8 +2679,8 @@ var textsEn = i18n.NewTexts(""+
 	"Streak"+
 	"watched today"+
 	"New words"+
-	"New films the computer processes can’t upload. Make room in your storage, or delete old films on the computer."+
-	"Your storage is full"+
+	"New films the computer processes can’t upload. Make room in cloud storage, or delete old films on the computer."+
+	"Cloud storage is full"+
 	"Re-enter the key on the computer in Settings › Account & Upload. Films already saved on this device still play."+
 	"Can’t read your storage: the access key is invalid"+
 	"Auto-download new videos"+
@@ -2744,13 +2744,13 @@ var textsEn = i18n.NewTexts(""+
 	"The computer couldn't read this link as a video."+
 	"Offline"+
 	"Computer offline. New links wait here and start when it's back."+
-	"Offline. Links you send wait in your storage and start once it's back."+
+	"Offline. Links you send wait in cloud storage and start once it's back."+
 	"Use another link"+
 	"Signed in again on computer — retry"+
 	"Waiting for computer"+
 	"Via storage"+
-	"Couldn't connect to your storage. Check the network."+
-	"Your storage didn't answer properly. The phone tries again shortly."+
+	"Couldn't connect to cloud storage. Check the network."+
+	"Cloud storage didn't answer properly. The phone tries again shortly."+
 	"Kando on this computer is too old to take links. Update it."+
 	"Online"+
 	"Open"+
@@ -2849,7 +2849,7 @@ var textsEn = i18n.NewTexts(""+
 	"Both"+
 	"Subtitled films from your computer, everything else straight from your NAS."+
 	"Kando on your computer"+
-	"Makes the subtitles your phone plays and studies, away from home too once it syncs through your storage."+
+	"Makes the subtitles your phone plays and studies, away from home too once it syncs through cloud storage."+
 	"NAS or cloud drive"+
 	"SMB, SFTP or WebDAV, such as Nextcloud. Plays straight from it, without subtitles: those need Kando on a computer."+
 	"Where are your films?"+
@@ -2859,7 +2859,7 @@ var textsEn = i18n.NewTexts(""+
 	"Does your computer show these letters?"+
 	"Pair"+
 	"Connecting…"+
-	"Not on the computer's network. Pairing through your storage…"+
+	"Not on the computer's network. Pairing through cloud storage…"+
 	"Continue"+
 	"Enter the address as your computer shows it, such as 192.168.1.20:47123."+
 	"Can't open the camera. Allow Kando to use it in Settings, or enter the address and code."+
@@ -2870,7 +2870,7 @@ var textsEn = i18n.NewTexts(""+
 	"Open Settings › Phone Sync on your computer: it takes a code only while that page is open."+
 	"Couldn't find a QR code in that photo. Take it closer, with the whole code in view."+
 	"That QR code isn't a Kando pairing code."+
-	"Couldn't pair through your storage. Check that Kando is open on the computer and its storage works, then try again with a new code."+
+	"Couldn't pair through cloud storage. Check that Kando is open on the computer and its cloud storage works, then try again with a new code."+
 	"Too many tries. Wait a minute, then try again."+
 	"That isn't the code your computer shows."+
 	"Open Settings"+
@@ -3235,9 +3235,9 @@ var textsEn = i18n.NewTexts(""+
 		9,
 		10,
 		35,
-		159,
+		156,
 		36,
-		43,
+		44,
 		28,
 		65,
 		66,
@@ -3255,7 +3255,7 @@ var textsEn = i18n.NewTexts(""+
 		4,
 		19,
 		11,
-		160,
+		157,
 		2,
 		13,
 		6,
@@ -3303,7 +3303,7 @@ var textsEn = i18n.NewTexts(""+
 		5,
 		4,
 		14,
-		58,
+		59,
 		6,
 		65,
 		41,
@@ -3335,8 +3335,8 @@ var textsEn = i18n.NewTexts(""+
 		6,
 		13,
 		9,
-		112,
-		20,
+		113,
+		21,
 		113,
 		52,
 		24,
@@ -3400,13 +3400,13 @@ var textsEn = i18n.NewTexts(""+
 		48,
 		7,
 		63,
-		70,
+		71,
 		16,
 		37,
 		20,
 		11,
-		52,
-		67,
+		53,
+		68,
 		59,
 		6,
 		4,
@@ -3505,7 +3505,7 @@ var textsEn = i18n.NewTexts(""+
 		4,
 		75,
 		22,
-		104,
+		105,
 		18,
 		114,
 		21,
@@ -3515,7 +3515,7 @@ var textsEn = i18n.NewTexts(""+
 		38,
 		4,
 		13,
-		62,
+		63,
 		8,
 		72,
 		88,
@@ -3526,7 +3526,7 @@ var textsEn = i18n.NewTexts(""+
 		92,
 		83,
 		40,
-		131,
+		138,
 		46,
 		40,
 		13,
@@ -3894,9 +3894,9 @@ var textsJa = i18n.NewTexts(""+
 	"再試行"+
 	"接続方法"+
 	"同じ Wi-Fi · 直接接続、進捗はリアルタイム"+
-	"同じネットワークではスマートフォンがコンピュータに直接つながります。離れているときは、リンクと進捗があなた自身のストレージを経由し、数秒から数分ごとに同期します。"+
+	"同じネットワークではスマートフォンがコンピュータに直接つながります。離れているときは、リンクと進捗がクラウドストレージを経由し、数秒から数分ごとに同期します。"+
 	"オフライン · リンクはこの端末で待機"+
-	"ストレージ経由 · 1〜2 分ごとに更新"+
+	"クラウドストレージ経由 · 1〜2 分ごとに更新"+
 	"翻訳で前後の文脈を使う"+
 	"前の数行をモデルに渡し、より自然に訳します"+
 	"コンピュータの電源とスマホ同期がオンになっていることを確認して、もう一度お試しください。"+
@@ -3914,7 +3914,7 @@ var textsJa = i18n.NewTexts(""+
 	"容量不足"+
 	"アクセスキーが無効"+
 	"バケットがない"+
-	"コンピュータで処理した動画と字幕はあなた自身のストレージにアップロードされ、コンピュータのネットワーク外ではスマートフォンがそこから読み込みます。"+
+	"コンピュータで処理した動画と字幕はクラウドストレージにアップロードされ、コンピュータのネットワーク外ではスマートフォンがそこから読み込みます。"+
 	"正常"+
 	"接続できません"+
 	"同期済み"+
@@ -4164,7 +4164,7 @@ var textsJa = i18n.NewTexts(""+
 	"両方"+
 	"字幕付きの映画はコンピュータから、それ以外は NAS から直接再生します。"+
 	"コンピュータの Kando"+
-	"コンピュータが字幕を作り、スマートフォンで再生と学習。「ストレージ経由で同期」をオンにすれば外出先でも使えます。"+
+	"コンピュータが字幕を作り、スマートフォンで再生と学習。「クラウドストレージ経由で同期」をオンにすれば外出先でも使えます。"+
 	"NAS またはクラウドドライブ"+
 	"SMB、SFTP、WebDAV（Nextcloud など）から直接再生します。字幕はありません。字幕にはコンピュータの Kando が必要です。"+
 	"映画はどこにありますか？"+
@@ -4550,9 +4550,9 @@ var textsJa = i18n.NewTexts(""+
 		9,
 		12,
 		58,
-		243,
+		237,
 		52,
-		49,
+		61,
 		33,
 		63,
 		132,
@@ -4570,7 +4570,7 @@ var textsJa = i18n.NewTexts(""+
 		12,
 		27,
 		21,
-		219,
+		213,
 		6,
 		21,
 		12,
@@ -4820,7 +4820,7 @@ var textsJa = i18n.NewTexts(""+
 		6,
 		101,
 		27,
-		168,
+		180,
 		37,
 		156,
 		36,
@@ -5209,9 +5209,9 @@ var textsKo = i18n.NewTexts(""+
 	"다시 시도"+
 	"연결 방식"+
 	"같은 Wi-Fi · 직접 연결, 진행 상황 실시간"+
-	"같은 네트워크에서는 휴대폰이 컴퓨터에 직접 연결됩니다. 떨어져 있을 때는 링크와 진행 상황이 내 저장소를 거쳐 몇 초에서 몇 분마다 동기화됩니다."+
+	"같은 네트워크에서는 휴대폰이 컴퓨터에 직접 연결됩니다. 떨어져 있을 때는 링크와 진행 상황이 클라우드 스토리지를 거쳐 몇 초에서 몇 분마다 동기화됩니다."+
 	"오프라인 · 링크는 이 기기에서 대기"+
-	"내 저장소 경유 · 1~2분마다 업데이트"+
+	"클라우드 스토리지 경유 · 1~2분마다 업데이트"+
 	"번역할 때 문맥 사용"+
 	"앞의 몇 줄을 모델이 참고해 더 자연스럽게 번역합니다"+
 	"컴퓨터가 켜져 있고 휴대폰 동기화가 켜져 있는지 확인한 후 다시 시도하세요."+
@@ -5229,7 +5229,7 @@ var textsKo = i18n.NewTexts(""+
 	"용량 가득 참"+
 	"액세스 키가 유효하지 않음"+
 	"버킷 없음"+
-	"컴퓨터에서 처리한 동영상과 자막은 내 저장소에 업로드되고, 휴대폰이 컴퓨터의 네트워크 밖에 있을 때는 그곳에서 읽어 옵니다."+
+	"컴퓨터에서 처리한 동영상과 자막은 클라우드 스토리지에 업로드되고, 휴대폰이 컴퓨터의 네트워크 밖에 있을 때는 그곳에서 읽어 옵니다."+
 	"정상"+
 	"연결할 수 없음"+
 	"동기화됨"+
@@ -5479,7 +5479,7 @@ var textsKo = i18n.NewTexts(""+
 	"둘 다"+
 	"자막이 있는 영화는 컴퓨터에서, 나머지는 NAS에서 바로 재생합니다."+
 	"컴퓨터의 Kando"+
-	"컴퓨터가 자막을 만들고 휴대폰에서 재생하며 공부합니다. '내 스토리지를 거쳐 동기화'를 켜면 밖에서도 쓸 수 있습니다."+
+	"컴퓨터가 자막을 만들고 휴대폰에서 재생하며 공부합니다. '클라우드 스토리지를 거쳐 동기화'를 켜면 밖에서도 쓸 수 있습니다."+
 	"NAS 또는 클라우드 드라이브"+
 	"SMB, SFTP, WebDAV(Nextcloud 등)에서 바로 재생합니다. 자막은 없습니다. 자막에는 컴퓨터의 Kando가 필요합니다."+
 	"영화는 어디에 있나요?"+
@@ -5865,9 +5865,9 @@ var textsKo = i18n.NewTexts(""+
 		13,
 		13,
 		54,
-		201,
+		213,
 		49,
-		49,
+		61,
 		27,
 		73,
 		104,
@@ -5885,7 +5885,7 @@ var textsKo = i18n.NewTexts(""+
 		17,
 		36,
 		13,
-		173,
+		185,
 		6,
 		20,
 		12,
@@ -6135,7 +6135,7 @@ var textsKo = i18n.NewTexts(""+
 		7,
 		90,
 		18,
-		162,
+		171,
 		36,
 		138,
 		30,
@@ -6524,9 +6524,9 @@ var textsZhHans = i18n.NewTexts(""+
 	"重试"+
 	"连接方式"+
 	"同一 Wi-Fi · 直连，进度实时"+
-	"在同一网络时手机直接连电脑；不在一起时，链接和进度经你自己的存储中转，几秒到几分钟同步一次。"+
+	"在同一网络时手机直接连电脑；不在一起时，链接和进度经云存储中转，几秒到几分钟同步一次。"+
 	"离线 · 链接先在手机上排队"+
-	"经你的存储 · 一两分钟更新一次"+
+	"经云存储 · 一两分钟更新一次"+
 	"翻译时参考上下文"+
 	"让模型参考前面几句，译得更连贯"+
 	"请确认电脑已开机并打开了手机同步，然后再试一次。"+
@@ -6544,7 +6544,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"空间已满"+
 	"访问密钥失效"+
 	"存储桶不存在"+
-	"电脑处理好的视频和字幕会上传到你自己的存储，手机不在电脑的网络里时从那里读取。"+
+	"电脑处理好的视频和字幕会上传到云存储，手机不在电脑的网络里时从那里读取。"+
 	"正常"+
 	"连不上"+
 	"已同步"+
@@ -6592,7 +6592,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"暂停"+
 	"播放"+
 	"看台词"+
-	"没能从存储里读到，过一会儿再试。"+
+	"没能从云存储里读到，过一会儿再试。"+
 	"继续下载"+
 	"下载中断了。能连上电脑时再继续。"+
 	"请重新与电脑配对后再下载。"+
@@ -6624,8 +6624,8 @@ var textsZhHans = i18n.NewTexts(""+
 	"连续学习"+
 	"今天看了"+
 	"生词"+
-	"电脑处理好的新影片传不上来。给存储扩容，或在电脑上删掉旧影片。"+
-	"你的存储空间满了"+
+	"电脑处理好的新影片传不上来。给云存储扩容，或在电脑上删掉旧影片。"+
+	"云存储空间满了"+
 	"在电脑的「设置 › 账号与上传」里重新填写密钥。已经存到本机的影片照常能看。"+
 	"读不到你的存储：访问密钥失效了"+
 	"自动下载新视频"+
@@ -6689,13 +6689,13 @@ var textsZhHans = i18n.NewTexts(""+
 	"电脑认不出这是视频链接。"+
 	"离线"+
 	"电脑离线。新链接会先排在这里，电脑上线后自动处理。"+
-	"电脑离线。新链接先存在你的存储里，电脑上线后自动开始。"+
+	"电脑离线。新链接先存在云存储里，电脑上线后自动开始。"+
 	"换个链接"+
 	"已在电脑上重新登录，重试"+
 	"等电脑"+
 	"经存储"+
-	"连不上你的存储。检查网络。"+
-	"你的存储没有正常响应，手机稍后会再试。"+
+	"连不上云存储。检查网络。"+
+	"云存储没有正常响应，手机稍后会再试。"+
 	"这台电脑上的看懂版本太旧，不能接收链接。请更新它。"+
 	"在线"+
 	"打开"+
@@ -6794,7 +6794,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"两者都用"+
 	"带字幕的影片来自电脑，其余直接从 NAS 播放。"+
 	"电脑上的看懂"+
-	"电脑生成字幕，手机播放和学习；电脑打开“经你的存储同步”后，出门在外也能用。"+
+	"电脑生成字幕，手机播放和学习；电脑打开“经云存储同步”后，出门在外也能用。"+
 	"NAS 或网盘"+
 	"SMB、SFTP 或 WebDAV（如 Nextcloud、坚果云），手机直接播放，但没有字幕：字幕需要电脑上的看懂。"+
 	"你的影片在哪里？"+
@@ -6804,7 +6804,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"电脑上显示的是这些字母吗？"+
 	"配对"+
 	"正在连接…"+
-	"不在电脑所在的网络，正在经你的存储配对…"+
+	"不在电脑所在的网络，正在经云存储配对…"+
 	"继续"+
 	"请按电脑上显示的格式输入地址，例如 192.168.1.20:47123。"+
 	"无法打开相机。请在“设置”中允许看懂使用相机，或手动输入地址和配对码。"+
@@ -6815,7 +6815,7 @@ var textsZhHans = i18n.NewTexts(""+
 	"请在电脑上打开“设置 › 手机同步”：只有这一页开着时才能配对。"+
 	"照片里没找到二维码。请靠近一点，把整个二维码拍进去。"+
 	"这不是看懂的配对二维码。"+
-	"没能经你的存储配对。请确认电脑上的看懂开着、存储能用，再换一个新代码重试。"+
+	"没能经云存储配对。请确认电脑上的看懂开着、云存储能用，再换一个新代码重试。"+
 	"尝试次数太多，请稍等一分钟再试。"+
 	"这不是电脑上显示的配对码。"+
 	"打开设置"+
@@ -7180,9 +7180,9 @@ var textsZhHans = i18n.NewTexts(""+
 		6,
 		12,
 		37,
-		138,
+		129,
 		37,
-		43,
+		40,
 		24,
 		45,
 		72,
@@ -7200,7 +7200,7 @@ var textsZhHans = i18n.NewTexts(""+
 		12,
 		18,
 		18,
-		117,
+		108,
 		6,
 		9,
 		9,
@@ -7248,7 +7248,7 @@ var textsZhHans = i18n.NewTexts(""+
 		6,
 		6,
 		9,
-		48,
+		51,
 		12,
 		48,
 		39,
@@ -7280,8 +7280,8 @@ var textsZhHans = i18n.NewTexts(""+
 		12,
 		12,
 		6,
-		93,
-		24,
+		96,
+		21,
 		110,
 		45,
 		21,
@@ -7345,13 +7345,13 @@ var textsZhHans = i18n.NewTexts(""+
 		36,
 		6,
 		75,
-		81,
+		78,
 		12,
 		36,
 		9,
 		9,
-		39,
-		57,
+		36,
+		54,
 		75,
 		6,
 		6,
@@ -7450,7 +7450,7 @@ var textsZhHans = i18n.NewTexts(""+
 		12,
 		62,
 		18,
-		114,
+		111,
 		13,
 		127,
 		24,
@@ -7460,7 +7460,7 @@ var textsZhHans = i18n.NewTexts(""+
 		39,
 		6,
 		15,
-		60,
+		57,
 		6,
 		73,
 		105,
@@ -7839,9 +7839,9 @@ var textsZhHant = i18n.NewTexts(""+
 	"重試"+
 	"連線方式"+
 	"同一 Wi-Fi · 直接連線，進度即時"+
-	"在同一網路時手機直接連電腦；不在一起時，連結和進度經你自己的儲存空間中轉，幾秒到幾分鐘同步一次。"+
+	"在同一網路時手機直接連電腦；不在一起時，連結和進度經雲端儲存空間中轉，幾秒到幾分鐘同步一次。"+
 	"離線 · 連結先在手機上排隊"+
-	"經你的儲存空間 · 一兩分鐘更新一次"+
+	"經雲端儲存空間 · 一兩分鐘更新一次"+
 	"翻譯時參考上下文"+
 	"讓模型參考前面幾句，譯得更連貫"+
 	"請確認電腦已開機並開啟了手機同步，然後再試一次。"+
@@ -7859,7 +7859,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"空間已滿"+
 	"存取金鑰失效"+
 	"儲存桶不存在"+
-	"電腦處理好的影片和字幕會上傳到你自己的儲存空間，手機不在電腦的網路裡時從那裡讀取。"+
+	"電腦處理好的影片和字幕會上傳到雲端儲存空間，手機不在電腦的網路裡時從那裡讀取。"+
 	"正常"+
 	"連不上"+
 	"已同步"+
@@ -7907,7 +7907,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"暫停"+
 	"播放"+
 	"看台詞"+
-	"沒能從儲存空間讀到，過一會兒再試。"+
+	"沒能從雲端儲存空間讀到，過一會兒再試。"+
 	"繼續下載"+
 	"下載中斷了。能連上電腦時再繼續。"+
 	"請重新與電腦配對後再下載。"+
@@ -7939,8 +7939,8 @@ var textsZhHant = i18n.NewTexts(""+
 	"連續學習"+
 	"今天看了"+
 	"生詞"+
-	"電腦處理好的新影片傳不上來。替儲存空間擴充容量，或在電腦上刪掉舊影片。"+
-	"你的儲存空間滿了"+
+	"電腦處理好的新影片傳不上來。替雲端儲存空間擴充容量，或在電腦上刪掉舊影片。"+
+	"雲端儲存空間滿了"+
 	"在電腦的「設定 › 帳號與上傳」裡重新填寫金鑰。已經存到本機的影片照常能看。"+
 	"讀不到你的儲存空間：存取金鑰失效了"+
 	"自動下載新影片"+
@@ -8004,13 +8004,13 @@ var textsZhHant = i18n.NewTexts(""+
 	"電腦認不出這是影片連結。"+
 	"離線"+
 	"電腦離線。新連結會先排在這裡，電腦上線後自動處理。"+
-	"電腦離線。新連結先存在你的儲存空間裡，電腦上線後自動開始。"+
+	"電腦離線。新連結先存在雲端儲存空間裡，電腦上線後自動開始。"+
 	"換個連結"+
 	"已在電腦上重新登入，重試"+
 	"等電腦"+
 	"經儲存空間"+
-	"無法連線到你的儲存空間。檢查網路。"+
-	"你的儲存空間沒有正常回應，手機稍後會再試。"+
+	"無法連線到雲端儲存空間。檢查網路。"+
+	"雲端儲存空間沒有正常回應，手機稍後會再試。"+
 	"這台電腦上的看懂版本太舊，無法接收連結。請更新它。"+
 	"線上"+
 	"打開"+
@@ -8109,7 +8109,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"兩者都用"+
 	"有字幕的影片來自電腦，其餘直接從 NAS 播放。"+
 	"電腦上的看懂"+
-	"電腦產生字幕，手機播放和學習；電腦開啟「經你的儲存空間同步」後，出門在外也能用。"+
+	"電腦產生字幕，手機播放和學習；電腦開啟「經雲端儲存空間同步」後，出門在外也能用。"+
 	"NAS 或雲端硬碟"+
 	"SMB、SFTP 或 WebDAV（如 Nextcloud），手機直接播放，但沒有字幕：字幕需要電腦上的看懂。"+
 	"你的影片在哪裡？"+
@@ -8119,7 +8119,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"電腦上顯示的是這些字母嗎？"+
 	"配對"+
 	"正在連線…"+
-	"不在電腦所在的網路，正在經你的儲存空間配對…"+
+	"不在電腦所在的網路，正在經雲端儲存空間配對…"+
 	"繼續"+
 	"請依電腦上顯示的格式輸入位址，例如 192.168.1.20:47123。"+
 	"無法開啟相機。請在「設定」中允許看懂使用相機，或手動輸入位址和配對碼。"+
@@ -8130,7 +8130,7 @@ var textsZhHant = i18n.NewTexts(""+
 	"請在電腦上開啟「設定 › 手機同步」：只有這一頁開著時才能配對。"+
 	"照片中找不到 QR 碼。請靠近一點，把整個 QR 碼拍進去。"+
 	"這不是看懂的配對 QR 碼。"+
-	"無法經你的儲存空間配對。請確認電腦上的看懂已開啟、儲存空間可用，再換一個新代碼重試。"+
+	"無法經雲端儲存空間配對。請確認電腦上的看懂已開啟、雲端儲存空間可用，再換一個新代碼重試。"+
 	"嘗試次數太多，請稍等一分鐘再試。"+
 	"這不是電腦上顯示的配對碼。"+
 	"開啟設定"+
@@ -8495,7 +8495,7 @@ var textsZhHant = i18n.NewTexts(""+
 		6,
 		12,
 		43,
-		144,
+		138,
 		37,
 		49,
 		24,
@@ -8515,7 +8515,7 @@ var textsZhHant = i18n.NewTexts(""+
 		12,
 		18,
 		18,
-		123,
+		117,
 		6,
 		9,
 		9,
@@ -8563,7 +8563,7 @@ var textsZhHant = i18n.NewTexts(""+
 		6,
 		6,
 		9,
-		51,
+		57,
 		12,
 		48,
 		39,
@@ -8595,7 +8595,7 @@ var textsZhHant = i18n.NewTexts(""+
 		12,
 		12,
 		6,
-		105,
+		111,
 		24,
 		110,
 		51,
@@ -8786,7 +8786,7 @@ var textsZhHant = i18n.NewTexts(""+
 		92,
 		74,
 		34,
-		126,
+		132,
 		48,
 		39,
 		12,
@@ -10102,7 +10102,7 @@ func (msgs Messages) AddNoteOffline(name string) string {
 	}
 }
 
-// AddNoteOfflineRelay says "{name} is offline. The link waits in your storage and starts once it's back."
+// AddNoteOfflineRelay says "{name} is offline. The link waits in cloud storage and starts once it's back."
 // in the language the app shows under cx.
 //
 // Add sheet: under the form while the computer is reached through the user's storage away from its network, but has not written there lately.
@@ -10121,20 +10121,20 @@ func (msgs Messages) AddNoteOfflineRelay(name string) string {
 		}
 		switch lang {
 		case "", "en":
-			return msgs.arg(name) + " is offline. The link waits in your storage and starts once it's back."
+			return msgs.arg(name) + " is offline. The link waits in cloud storage and starts once it's back."
 		case "ja":
 			return name + " はオフラインです。リンクはストレージで待機し、オンラインになると開始されます。"
 		case "ko":
 			return name + "이(가) 오프라인입니다. 링크는 스토리지에서 기다렸다가 다시 연결되면 시작됩니다."
 		case "zh-Hans":
-			return name + " 离线。链接先存在你的存储里，电脑上线后自动开始。"
+			return name + " 离线。链接先存在云存储里，电脑上线后自动开始。"
 		case "zh-Hant":
-			return name + " 離線。連結先存在你的儲存空間裡，電腦上線後自動開始。"
+			return name + " 離線。連結先存在雲端儲存空間裡，電腦上線後自動開始。"
 		}
 	}
 }
 
-// AddNoteRelay says "Away from its network, the link goes through your storage. {name} takes it within a minute or two."
+// AddNoteRelay says "Away from its network, the link goes through cloud storage. {name} takes it within a minute or two."
 // in the language the app shows under cx.
 //
 // Add sheet: under the form while the computer is reached through the user's storage away from its network.
@@ -10151,15 +10151,15 @@ func (msgs Messages) AddNoteRelay(name string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Away from its network, the link goes through your storage. " + msgs.arg(name) + " takes it within a minute or two."
+			return "Away from its network, the link goes through cloud storage. " + msgs.arg(name) + " takes it within a minute or two."
 		case "ja":
 			return "同じネットワークにいないので、リンクはストレージ経由で " + name + " に届きます。1〜2 分ほどで処理が始まります。"
 		case "ko":
 			return "같은 네트워크에 없어 링크가 스토리지를 거쳐 " + name + "에 전달됩니다. 1~2분 안에 처리가 시작됩니다."
 		case "zh-Hans":
-			return "不在同一网络，链接经你的存储送到 " + name + "，几十秒到几分钟后开始处理。"
+			return "不在同一网络，链接经云存储送到 " + name + "，几十秒到几分钟后开始处理。"
 		case "zh-Hant":
-			return "不在同一網路，連結經你的儲存空間送到 " + name + "，幾十秒到幾分鐘後開始處理。"
+			return "不在同一網路，連結經雲端儲存空間送到 " + name + "，幾十秒到幾分鐘後開始處理。"
 		}
 	}
 }
@@ -10520,7 +10520,7 @@ func (msgs Messages) ComputerConnectionDirect() string {
 	return msgs.text(textComputerConnectionDirect)
 }
 
-// ComputerConnectionNote says "On the same network the phone talks to the computer directly; when apart, links and progress go through your own storage and sync every few seconds to minutes."
+// ComputerConnectionNote says "On the same network the phone talks to the computer directly; when apart, links and progress go through cloud storage and sync every few seconds to minutes."
 // in the language the app shows under cx.
 //
 // Under the Connection row on the Processing Computer page.
@@ -10540,7 +10540,7 @@ func (msgs Messages) ComputerConnectionOffline() string {
 	return msgs.text(textComputerConnectionOffline)
 }
 
-// ComputerConnectionRelay says "Through your storage · every minute or two"
+// ComputerConnectionRelay says "Through cloud storage · every minute or two"
 // in the language the app shows under cx.
 //
 // Value of the Connection row while the phone follows the computer through the user's storage, away from its network.
@@ -10834,7 +10834,7 @@ func ComputerStorageNoBucket(cx *core.Scope) string { return For(cx).ComputerSto
 // ComputerStorageNoBucket is the package's ComputerStorageNoBucket in the language of msgs.
 func (msgs Messages) ComputerStorageNoBucket() string { return msgs.text(textComputerStorageNoBucket) }
 
-// ComputerStorageNote says "Videos and subtitles processed on the computer are uploaded to your own storage, and the phone reads them from there when it's away from the computer's network."
+// ComputerStorageNote says "Videos and subtitles processed on the computer are uploaded to cloud storage, and the phone reads them from there when it's away from the computer's network."
 // in the language the app shows under cx.
 //
 // Note under the Sync group on the Processing Computer page.
@@ -11693,7 +11693,7 @@ func FilmLines(cx *core.Scope) string { return For(cx).FilmLines() }
 // FilmLines is the package's FilmLines in the language of msgs.
 func (msgs Messages) FilmLines() string { return msgs.text(textFilmLines) }
 
-// FilmStorageFailed says "Couldn't read it from your storage. Try again in a moment."
+// FilmStorageFailed says "Couldn't read it from cloud storage. Try again in a moment."
 // in the language the app shows under cx.
 //
 // Shown on a film's page when its lines could not be read from the user's storage, away from the computer; and as a toast when a done job's Open finds its film not yet in the storage.
@@ -12927,7 +12927,7 @@ func (msgs Messages) FilmsStatWords(count int) string {
 	}
 }
 
-// FilmsStorageFullBody says "New films the computer processes can’t upload. Make room in your storage, or delete old films on the computer."
+// FilmsStorageFullBody says "New films the computer processes can’t upload. Make room in cloud storage, or delete old films on the computer."
 // in the language the app shows under cx.
 //
 // Library warning banner while the user's storage is full: what that means and what to do.
@@ -12936,7 +12936,7 @@ func FilmsStorageFullBody(cx *core.Scope) string { return For(cx).FilmsStorageFu
 // FilmsStorageFullBody is the package's FilmsStorageFullBody in the language of msgs.
 func (msgs Messages) FilmsStorageFullBody() string { return msgs.text(textFilmsStorageFullBody) }
 
-// FilmsStorageFullTitle says "Your storage is full"
+// FilmsStorageFullTitle says "Cloud storage is full"
 // in the language the app shows under cx.
 //
 // Library warning banner title: the user's storage takes nothing more.
@@ -15464,7 +15464,7 @@ func JobsOfflineSummary(cx *core.Scope) string { return For(cx).JobsOfflineSumma
 // JobsOfflineSummary is the package's JobsOfflineSummary in the language of msgs.
 func (msgs Messages) JobsOfflineSummary() string { return msgs.text(textJobsOfflineSummary) }
 
-// JobsOfflineRelay says "Offline. Links you send wait in your storage and start once it's back."
+// JobsOfflineRelay says "Offline. Links you send wait in cloud storage and start once it's back."
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card while it is reached through the user's storage away from its network but has not written there lately.
@@ -15473,7 +15473,7 @@ func JobsOfflineRelay(cx *core.Scope) string { return For(cx).JobsOfflineRelay()
 // JobsOfflineRelay is the package's JobsOfflineRelay in the language of msgs.
 func (msgs Messages) JobsOfflineRelay() string { return msgs.text(textJobsOfflineRelay) }
 
-// JobsInStorage says "In your storage, waiting for {name}"
+// JobsInStorage says "In cloud storage, waiting for {name}"
 // in the language the app shows under cx.
 //
 // Where a link stands once it was left in the user's storage for the computer to take, away from its network.
@@ -15490,15 +15490,15 @@ func (msgs Messages) JobsInStorage(name string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "In your storage, waiting for " + msgs.arg(name)
+			return "In cloud storage, waiting for " + msgs.arg(name)
 		case "ja":
 			return "ストレージに保存済み。" + name + " を待っています"
 		case "ko":
 			return "스토리지에 저장됨, " + name + " 대기 중"
 		case "zh-Hans":
-			return "已存进你的存储，等 " + name + " 处理"
+			return "已存进云存储，等 " + name + " 处理"
 		case "zh-Hant":
-			return "已存進你的儲存空間，等 " + name + " 處理"
+			return "已存進雲端儲存空間，等 " + name + " 處理"
 		}
 	}
 }
@@ -15553,7 +15553,7 @@ func JobsOtherLink(cx *core.Scope) string { return For(cx).JobsOtherLink() }
 // JobsOtherLink is the package's JobsOtherLink in the language of msgs.
 func (msgs Messages) JobsOtherLink() string { return msgs.text(textJobsOtherLink) }
 
-// JobsRelayed says "{summary} · through your storage"
+// JobsRelayed says "{summary} · through cloud storage"
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card while it is reached through the user's storage away from its network: what its queue does, then how it is reached.
@@ -15570,15 +15570,15 @@ func (msgs Messages) JobsRelayed(summary string) string {
 		}
 		switch lang {
 		case "", "en":
-			return msgs.arg(summary) + " · through your storage"
+			return msgs.arg(summary) + " · through cloud storage"
 		case "ja":
 			return summary + " · ストレージ経由"
 		case "ko":
 			return summary + " · 스토리지 경유"
 		case "zh-Hans":
-			return summary + " · 经你的存储"
+			return summary + " · 经云存储"
 		case "zh-Hant":
-			return summary + " · 經你的儲存空間"
+			return summary + " · 經雲端儲存空間"
 		}
 	}
 }
@@ -15702,7 +15702,7 @@ func JobsViaStorage(cx *core.Scope) string { return For(cx).JobsViaStorage() }
 // JobsViaStorage is the package's JobsViaStorage in the language of msgs.
 func (msgs Messages) JobsViaStorage() string { return msgs.text(textJobsViaStorage) }
 
-// JobsStorageLapsed says "The links to your storage have expired. Connect to {name}'s network once to renew them."
+// JobsStorageLapsed says "The links to cloud storage have expired. Connect to {name}'s network once to renew them."
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card away from its network: the user's storage refused the phone's links because they are past their expiry; the computer hands new ones on its network.
@@ -15719,15 +15719,15 @@ func (msgs Messages) JobsStorageLapsed(name string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "The links to your storage have expired. Connect to " + msgs.arg(name) + "'s network once to renew them."
+			return "The links to cloud storage have expired. Connect to " + msgs.arg(name) + "'s network once to renew them."
 		case "ja":
 			return "ストレージへのリンクの期限が切れました。一度 " + name + " のネットワークに接続すると更新されます。"
 		case "ko":
 			return "스토리지 링크가 만료되었습니다. " + name + "의 네트워크에 한 번 연결하면 갱신됩니다."
 		case "zh-Hans":
-			return "通往你的存储的链接已过期。连一次 " + name + " 所在的网络即可更新。"
+			return "通往云存储的链接已过期。连一次 " + name + " 所在的网络即可更新。"
 		case "zh-Hant":
-			return "通往你的儲存空間的連結已過期。連一次 " + name + " 所在的網路即可更新。"
+			return "通往雲端儲存空間的連結已過期。連一次 " + name + " 所在的網路即可更新。"
 		}
 	}
 }
@@ -15824,7 +15824,7 @@ func (msgs Messages) JobsStorageNoBucket(name string) string {
 	}
 }
 
-// JobsStorageFull says "Your storage is full. Free up space in it so links can reach {name}."
+// JobsStorageFull says "Cloud storage is full. Free up space in it so links can reach {name}."
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card away from its network: the user's storage takes nothing more.
@@ -15841,20 +15841,20 @@ func (msgs Messages) JobsStorageFull(name string) string {
 		}
 		switch lang {
 		case "", "en":
-			return "Your storage is full. Free up space in it so links can reach " + msgs.arg(name) + "."
+			return "Cloud storage is full. Free up space in it so links can reach " + msgs.arg(name) + "."
 		case "ja":
 			return "ストレージがいっぱいです。空きを作ると、リンクが " + name + " に届きます。"
 		case "ko":
 			return "스토리지가 가득 찼습니다. 공간을 확보해야 링크가 " + name + "에 전달됩니다."
 		case "zh-Hans":
-			return "你的存储已满。腾出空间后，链接才能送到 " + name + "。"
+			return "云存储已满。腾出空间后，链接才能送到 " + name + "。"
 		case "zh-Hant":
-			return "你的儲存空間已滿。騰出空間後，連結才能送到 " + name + "。"
+			return "雲端儲存空間已滿。騰出空間後，連結才能送到 " + name + "。"
 		}
 	}
 }
 
-// JobsStorageUnreachable says "Couldn't connect to your storage. Check the network."
+// JobsStorageUnreachable says "Couldn't connect to cloud storage. Check the network."
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card away from its network: the phone could not connect to the user's storage, as with no network.
@@ -15863,7 +15863,7 @@ func JobsStorageUnreachable(cx *core.Scope) string { return For(cx).JobsStorageU
 // JobsStorageUnreachable is the package's JobsStorageUnreachable in the language of msgs.
 func (msgs Messages) JobsStorageUnreachable() string { return msgs.text(textJobsStorageUnreachable) }
 
-// JobsStorageFailed says "Your storage didn't answer properly. The phone tries again shortly."
+// JobsStorageFailed says "Cloud storage didn't answer properly. The phone tries again shortly."
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card away from its network: the user's storage answered with another error, as a server error.
@@ -18102,7 +18102,7 @@ func OnboardingWayComputer(cx *core.Scope) string { return For(cx).OnboardingWay
 // OnboardingWayComputer is the package's OnboardingWayComputer in the language of msgs.
 func (msgs Messages) OnboardingWayComputer() string { return msgs.text(textOnboardingWayComputer) }
 
-// OnboardingWayComputerLine says "Makes the subtitles your phone plays and studies, away from home too once it syncs through your storage."
+// OnboardingWayComputerLine says "Makes the subtitles your phone plays and studies, away from home too once it syncs through cloud storage."
 // in the language the app shows under cx.
 //
 // Line under 'Kando on your computer' on the introduction's 'Where are your films?' step. 'Syncs through your storage' is the desktop app's switch in Settings › Phone Sync (settingsPhoneRelay there); use its translation.
@@ -18194,7 +18194,7 @@ func PairConnecting(cx *core.Scope) string { return For(cx).PairConnecting() }
 // PairConnecting is the package's PairConnecting in the language of msgs.
 func (msgs Messages) PairConnecting() string { return msgs.text(textPairConnecting) }
 
-// PairConnectingRelay says "Not on the computer's network. Pairing through your storage…"
+// PairConnectingRelay says "Not on the computer's network. Pairing through cloud storage…"
 // in the language the app shows under cx.
 //
 // Card on the pairing page while the phone, which could not reach the computer on its network, pairs through the storage the computer's Phone Sync relays through; it can take up to a minute.
@@ -18325,7 +18325,7 @@ func PairErrNotPairQR(cx *core.Scope) string { return For(cx).PairErrNotPairQR()
 // PairErrNotPairQR is the package's PairErrNotPairQR in the language of msgs.
 func (msgs Messages) PairErrNotPairQR() string { return msgs.text(textPairErrNotPairQR) }
 
-// PairErrRelay says "Couldn't pair through your storage. Check that Kando is open on the computer and its storage works, then try again with a new code."
+// PairErrRelay says "Couldn't pair through cloud storage. Check that Kando is open on the computer and its cloud storage works, then try again with a new code."
 // in the language the app shows under cx.
 //
 // Error on the pairing page when pairing through the computer's storage relay got no answer.

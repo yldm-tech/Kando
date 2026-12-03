@@ -34,12 +34,12 @@ addNoteOffline:
   placeholders:
     name: { type: "String", example: "Studio" }
 addNoteOfflineRelay:
-  message: "{name} is offline. The link waits in your storage and starts once it's back."
+  message: "{name} is offline. The link waits in cloud storage and starts once it's back."
   description: "Add sheet: under the form while the computer is reached through the user's storage away from its network, but has not written there lately."
   placeholders:
     name: { type: "String", example: "Studio" }
 addNoteRelay:
-  message: "Away from its network, the link goes through your storage. {name} takes it within a minute or two."
+  message: "Away from its network, the link goes through cloud storage. {name} takes it within a minute or two."
   description: "Add sheet: under the form while the computer is reached through the user's storage away from its network."
   placeholders:
     name: { type: "String", example: "Studio" }
@@ -130,13 +130,13 @@ computerConnectionDirect:
   message: "Same Wi-Fi · direct, live progress"
   description: "Value of the Connection row while the phone reaches the computer on its network."
 computerConnectionNote:
-  message: "On the same network the phone talks to the computer directly; when apart, links and progress go through your own storage and sync every few seconds to minutes."
+  message: "On the same network the phone talks to the computer directly; when apart, links and progress go through cloud storage and sync every few seconds to minutes."
   description: "Under the Connection row on the Processing Computer page."
 computerConnectionOffline:
   message: "Offline · links wait on this device"
   description: "Value of the Connection row while the computer can't be reached."
 computerConnectionRelay:
-  message: "Through your storage · every minute or two"
+  message: "Through cloud storage · every minute or two"
   description: "Value of the Connection row while the phone follows the computer through the user's storage, away from its network."
 computerContext:
   message: "Use Context When Translating"
@@ -200,7 +200,7 @@ computerStorageNoBucket:
   message: "Bucket Gone"
   description: "Value of Storage Status: the bucket the computer set up for phones no longer exists."
 computerStorageNote:
-  message: "Videos and subtitles processed on the computer are uploaded to your own storage, and the phone reads them from there when it's away from the computer's network."
+  message: "Videos and subtitles processed on the computer are uploaded to cloud storage, and the phone reads them from there when it's away from the computer's network."
   description: "Note under the Sync group on the Processing Computer page."
 computerStorageOK:
   message: "OK"
@@ -402,7 +402,7 @@ filmLines:
   message: "Read the Lines"
   description: "Button on the page of a film whose video is not in the user's storage, away from the computer: it opens the film's lines alone."
 filmStorageFailed:
-  message: "Couldn't read it from your storage. Try again in a moment."
+  message: "Couldn't read it from cloud storage. Try again in a moment."
   description: "Shown on a film's page when its lines could not be read from the user's storage, away from the computer; and as a toast when a done job's Open finds its film not yet in the storage."
 filmStreamFailed:
   message: "Couldn't reach {computer}. Try again in a moment."
@@ -639,10 +639,10 @@ filmsStatWords:
   placeholders:
     count: { type: "int", example: "38" }
 filmsStorageFullBody:
-  message: "New films the computer processes can’t upload. Make room in your storage, or delete old films on the computer."
+  message: "New films the computer processes can’t upload. Make room in cloud storage, or delete old films on the computer."
   description: "Library warning banner while the user's storage is full: what that means and what to do."
 filmsStorageFullTitle:
-  message: "Your storage is full"
+  message: "Cloud storage is full"
   description: "Library warning banner title: the user's storage takes nothing more."
 filmsStorageKeysBody:
   message: "Re-enter the key on the computer in Settings › Account & Upload. Films already saved on this device still play."
@@ -1127,10 +1127,10 @@ jobsOfflineSummary:
   message: "Computer offline. New links wait here and start when it's back."
   description: "Jobs page, a computer's card while it cannot be reached."
 jobsOfflineRelay:
-  message: "Offline. Links you send wait in your storage and start once it's back."
+  message: "Offline. Links you send wait in cloud storage and start once it's back."
   description: "Jobs page, a computer's card while it is reached through the user's storage away from its network but has not written there lately."
 jobsInStorage:
-  message: "In your storage, waiting for {name}"
+  message: "In cloud storage, waiting for {name}"
   description: "Where a link stands once it was left in the user's storage for the computer to take, away from its network."
   placeholders:
     name: { type: "String", example: "Studio" }
@@ -1143,7 +1143,7 @@ jobsOtherLink:
   message: "Use another link"
   description: "Button of a job that failed in a way trying again cannot fix, as a video restricted by region: opens the Add sheet."
 jobsRelayed:
-  message: "{summary} · through your storage"
+  message: "{summary} · through cloud storage"
   description: "Jobs page, a computer's card while it is reached through the user's storage away from its network: what its queue does, then how it is reached."
   placeholders:
     summary: { type: "String", example: "Processing 2 videos" }
@@ -1173,7 +1173,7 @@ jobsViaStorage:
   message: "Via storage"
   description: "Jobs page, a computer's card: it answers through the user's storage, away from its network."
 jobsStorageLapsed:
-  message: "The links to your storage have expired. Connect to {name}'s network once to renew them."
+  message: "The links to cloud storage have expired. Connect to {name}'s network once to renew them."
   description: "Jobs page, a computer's card away from its network: the user's storage refused the phone's links because they are past their expiry; the computer hands new ones on its network."
   placeholders:
     name: { type: "String", example: "Studio" }
@@ -1193,15 +1193,15 @@ jobsStorageNoBucket:
   placeholders:
     name: { type: "String", example: "Studio" }
 jobsStorageFull:
-  message: "Your storage is full. Free up space in it so links can reach {name}."
+  message: "Cloud storage is full. Free up space in it so links can reach {name}."
   description: "Jobs page, a computer's card away from its network: the user's storage takes nothing more."
   placeholders:
     name: { type: "String", example: "Studio" }
 jobsStorageUnreachable:
-  message: "Couldn't connect to your storage. Check the network."
+  message: "Couldn't connect to cloud storage. Check the network."
   description: "Jobs page, a computer's card away from its network: the phone could not connect to the user's storage, as with no network."
 jobsStorageFailed:
-  message: "Your storage didn't answer properly. The phone tries again shortly."
+  message: "Cloud storage didn't answer properly. The phone tries again shortly."
   description: "Jobs page, a computer's card away from its network: the user's storage answered with another error, as a server error."
 jobsOlder:
   message: "Kando on this computer is too old to take links. Update it."
@@ -1690,7 +1690,7 @@ onboardingWayComputer:
   message: "Kando on your computer"
   description: "Title of the first choice on the introduction's 'Where are your films?' step: the desktop app, which the phone pairs with."
 onboardingWayComputerLine:
-  message: "Makes the subtitles your phone plays and studies, away from home too once it syncs through your storage."
+  message: "Makes the subtitles your phone plays and studies, away from home too once it syncs through cloud storage."
   description: "Line under 'Kando on your computer' on the introduction's 'Where are your films?' step. 'Syncs through your storage' is the desktop app's switch in Settings › Phone Sync (settingsPhoneRelay there); use its translation."
 onboardingWayNAS:
   message: "NAS or cloud drive"
@@ -1720,7 +1720,7 @@ pairConnecting:
   message: "Connecting…"
   description: "Spoken name of the pairing page's button while the phone reaches the computer, which shows a spinner meanwhile."
 pairConnectingRelay:
-  message: "Not on the computer's network. Pairing through your storage…"
+  message: "Not on the computer's network. Pairing through cloud storage…"
   description: "Card on the pairing page while the phone, which could not reach the computer on its network, pairs through the storage the computer's Phone Sync relays through; it can take up to a minute."
 pairContinue:
   message: "Continue"
@@ -1758,7 +1758,7 @@ pairErrNotPairQR:
   message: "That QR code isn't a Kando pairing code."
   description: "Error on the pairing page: the QR code scanned is not the one the computer's Phone Sync settings show."
 pairErrRelay:
-  message: "Couldn't pair through your storage. Check that Kando is open on the computer and its storage works, then try again with a new code."
+  message: "Couldn't pair through cloud storage. Check that Kando is open on the computer and its cloud storage works, then try again with a new code."
   description: "Error on the pairing page when pairing through the computer's storage relay got no answer."
 pairErrTooMany:
   message: "Too many tries. Wait a minute, then try again."
