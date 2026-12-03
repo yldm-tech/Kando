@@ -1142,6 +1142,10 @@ func (a *app) show(job core.Job) {
 			a.moveVideos(func(path string) (string, bool) { return to, path == from })
 		}
 	}
+	// A video the job has just made, as its download, is looked up for its poster anew, though another film kept one at that path before (libraryForgetPoster).
+	if job.VideoPath != "" && job.VideoPath != was.VideoPath {
+		a.libraryForgetPoster(job.VideoPath)
+	}
 	a.library.Upsert(job)
 	if inherit {
 		a.worksInherit(job)

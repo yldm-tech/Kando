@@ -2468,3 +2468,57 @@ func TestHeroIsWholeInATallWindow(t *testing.T) {
 		t.Fatalf("the hero over 处理中 in a 1000-point window is %v high: %q", got, tt.Texts())
 	}
 }
+
+// A link downloaded again into the folder of a film that was removed, as `kando remove` and `kando add` do with the same YouTube video, gets its poster written anew: the poster the shelf kept in memory for the removed film's video, whose path the new download takes, does not stand in for the new film's cover.jpg, which phone sync and the shelf's next launch read.
+func TestLinkDownloadedAgainAfterItsFilmWasRemovedGetsItsPoster(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "bin")
+	tools := toolsForRemedies(t, fakeTool(t, bin, "yt-dlp"))
+	tools.FFmpeg = fakeTool(t, bin, "ffmpeg")
+	a, tt, updates := newTestApp(t, tools)
+	lib := filepath.Join(t.TempDir(), "影视库"+media.LibraryExt)
+	if err := os.MkdirAll(lib, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a.edit(func(s *session) { s.LibraryDir = lib })
+	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
+	cover := filepath.Join(lib, fakeYTDLPFolder, "cover.jpg")
+	posters := func() {
+		t.Helper()
+		timeout := time.After(5 * time.Second)
+		for len(a.lib.posterBusy) > 0 {
+			select {
+			case fn := <-updates:
+				onEngine(a, fn)
+			case <-timeout:
+				t.Fatal("the poster was still being read")
+			}
+		}
+	}
+	t.Cleanup(posters)
+	const link = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+	download := func() string {
+		t.Helper()
+		if err := a.Enqueue(link); err != nil {
+			t.Fatal(err)
+		}
+		settle(t, a, tt, updates)
+		posters()
+		id := a.library.Jobs[len(a.library.Jobs)-1].ID
+		if job := stageOf(t, a, id); job.VideoPath == "" {
+			t.Fatalf("the video was not downloaded: %+v", job)
+		}
+		return id
+	}
+	first := download()
+	if !fileExists(cover) {
+		t.Fatal("the first download wrote no cover.jpg")
+	}
+	a.remove(first)
+	if err := os.RemoveAll(filepath.Dir(cover)); err != nil {
+		t.Fatal(err)
+	}
+	download()
+	if !fileExists(cover) {
+		t.Fatalf("the download after the film was removed wrote no cover.jpg: poster kept %v, miss %v", libraryHasImage(a.lib.posters[filepath.Join(lib, fakeYTDLPFolder, "video.mp4")]), a.lib.posterMiss)
+	}
+}
