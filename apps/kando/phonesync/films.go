@@ -186,7 +186,9 @@ func (f *films) Wake() {
 func (f *films) run(ctx context.Context) {
 	journal := f.s.desk.Journal
 	for ctx.Err() == nil {
-		err := f.turn(ctx)
+		// The jobs as the turn begins: a change of them while it runs, as a film removed, has the next turn begin as soon as it ends rather than filmsEvery later.
+		list := journal.List()
+		err := f.turn(ctx, list.Jobs)
 		if ctx.Err() != nil {
 			return
 		}
@@ -198,7 +200,6 @@ func (f *films) run(ctx context.Context) {
 		if err != nil {
 			wait = filmsRetry
 		}
-		list := journal.List()
 		waiting, stop := context.WithCancel(ctx)
 		go func() {
 			select {
@@ -231,8 +232,8 @@ type listed struct {
 	film Film
 }
 
-// turn puts what is missing or changed of the films in the bucket, deletes what is there of films no library serves, cleans up the videos watched long enough ago, and measures the bucket.
-func (f *films) turn(ctx context.Context) error {
+// turn puts what is missing or changed of the films in the bucket, deletes what is there of films no library serves, cleans up the videos watched long enough ago, and measures the bucket. jobs are the jobs as it begins, read before the libraries: one of them gone by the time a video is to go up may have taken its film out of the library (jobGone).
+func (f *films) turn(ctx context.Context, jobs []psync.Job) error {
 	prefix := f.s.relay.Prefix
 	have, err := f.objects(ctx, prefix)
 	if err != nil {
@@ -306,6 +307,11 @@ func (f *films) turn(ctx context.Context) error {
 	f.measure(ctx, prefix, len(videos))
 	failed := 0
 	for i, l := range videos {
+		if jobGone(jobs, f.s.desk.Journal.List().Jobs) {
+			// A film removed since, as `kando remove` does, leaves the bucket and the phones' state.json at the next turn, which begins as this one ends (run), rather than once every video left has gone up; those go up then.
+			failed += len(videos) - i
+			break
+		}
 		if err := f.video(ctx, prefix, l, len(videos)-i); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
@@ -316,10 +322,20 @@ func (f *films) turn(ctx context.Context) error {
 		f.s.relay.Wake()
 	}
 	if len(videos) > 0 {
-		// A video that failed is still to go up, at the next turn.
+		// A video that failed, or was left for the next turn, is still to go up then.
 		f.measure(ctx, prefix, failed)
 	}
 	return errors.Join(errs...)
+}
+
+// jobGone reports whether a job of before is not among now.
+func jobGone(before, now []psync.Job) bool {
+	for _, b := range before {
+		if !slices.ContainsFunc(now, func(j psync.Job) bool { return j.ID == b.ID }) {
+			return true
+		}
+	}
+	return false
 }
 
 // objects are the sizes of the objects of the relay, by name below prefix.

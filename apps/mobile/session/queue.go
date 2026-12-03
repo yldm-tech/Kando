@@ -586,7 +586,7 @@ func (s *Session) followQueue(ctx context.Context, id, device string, c *sync.Cl
 	}
 }
 
-// applyEvents takes events of desktop id's queue into it, and reads its films again once it lists a library's otherwise (sync.EventFilms), as when the user showed a work's films apart there or watched one to its end.
+// applyEvents takes events of desktop id's queue into it, and reads its films again once it lists a library's otherwise (sync.EventFilms), as when the user showed a work's films apart there or watched one to its end, or once a done job, or one that names its film, is gone, as its film may be gone with it.
 func (s *Session) applyEvents(id string, events []sync.Event) {
 	var changed []sync.Job
 	var gone []string
@@ -597,6 +597,12 @@ func (s *Session) applyEvents(id string, events []sync.Event) {
 			changed = append(changed, *e.Job)
 		case e.Kind == sync.EventJobGone:
 			gone = append(gone, e.ID)
+			// A done job gone, as `kando remove` takes one off the computer's shelf, may take its film out of the library, and the computer tells nothing else of it: EventFilms is for a change no job made.
+			if slices.ContainsFunc(s.remote.queues.GetUntracked()[id].Jobs, func(j sync.Job) bool {
+				return j.ID == e.ID && (j.State == sync.JobDone || j.Film != "")
+			}) {
+				films = true
+			}
 		case e.Kind == sync.EventFilms:
 			films = true
 		}

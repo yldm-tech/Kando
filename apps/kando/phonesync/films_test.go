@@ -264,3 +264,45 @@ func TestAFilmWithoutLinesIsNotShared(t *testing.T) {
 }
 
 func (*filmSource) Making(context.Context, Library) ([]Film, error) { return nil, nil }
+
+// A film removed while videos go up, as `kando remove` takes its job off the queue, leaves the bucket and the phones' state.json once the video under way is up, before the rest go up: its own video never goes.
+func TestAFilmRemovedWhileVideosGoUpLeavesFirst(t *testing.T) {
+	src := newFilmSource(t)
+	for _, name := range []string{"second.mp4", "third.mp4"} {
+		if err := os.WriteFile(filepath.Join(src.dir, name), []byte("video of "+name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all := append(slices.Clone(src.films[:1]), Film{ID: "second", Title: "Second", Video: filepath.Join(src.dir, "second.mp4"), Subtitles: src.films[0].Subtitles}, Film{ID: "third", Title: "Third", Video: filepath.Join(src.dir, "third.mp4"), Subtitles: src.films[0].Subtitles})
+	src.change(func([]Film) []Film { return nil })
+	held, release := make(chan struct{}), make(chan struct{})
+	bucket := &memBucket{hold: func(name string) {
+		if name == "talk.mp4" {
+			close(held)
+			<-release
+		}
+	}}
+	g := startFilms(t, t.TempDir(), bucket, src, FilmsConfig{Videos: true, Store: "r2/films"})
+	waitFor(t, "the first turn", func() bool { return g.told().Settled })
+	jobs := []psync.Job{{ID: "talk", State: psync.JobDone}, {ID: "second", State: psync.JobDone}, {ID: "third", State: psync.JobDone}}
+	src.change(func([]Film) []Film { return slices.Clone(all) })
+	// The jobs done wake the next turn, as the app publishes them once a film is made.
+	g.srv.PublishJobs(jobs)
+	<-held
+	folder := path.Dir(g.files()["second"].Subtitles)
+	if folder == "." {
+		t.Fatalf("the lines of the films went first: %v", g.files())
+	}
+
+	src.change(func(f []Film) []Film { return slices.DeleteFunc(f, func(x Film) bool { return x.ID == "second" }) })
+	g.srv.PublishJobs(slices.DeleteFunc(slices.Clone(jobs), func(j psync.Job) bool { return j.ID == "second" }))
+	close(release)
+	waitFor(t, "the removed film gone and the rest up", func() bool {
+		files := g.files()
+		_, listed := files["second"]
+		return !listed && files["third"].Video != "" && files["talk"].Video != ""
+	})
+	if slices.ContainsFunc(bucket.putFiles(), func(k string) bool { return strings.Contains(k, folder+"/") }) {
+		t.Fatalf("the removed film's video went up: %q", bucket.putFiles())
+	}
+}

@@ -275,6 +275,25 @@ func (d *Desktop) ReplaceVideo(id string, video []byte) {
 	}
 }
 
+// RemoveFilm takes film id off its library and the jobs that made it off the queue, as the desktop's `kando remove` of a done job does, and tells the phones waiting for events that those jobs are gone (sync.EventJobGone), which is all the desktop tells of it: no sync.EventFilms. A relay sharing the films lists it until ShareFilms again.
+func (d *Desktop) RemoveFilm(id string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, f := range d.films {
+		if f.ID != id {
+			continue
+		}
+		for i := range d.libs {
+			if d.libs[i].ID == f.Library && !f.SubtitlesOnly && !f.Making {
+				d.libs[i].Films--
+			}
+		}
+	}
+	d.films = slices.DeleteFunc(d.films, func(f Film) bool { return f.ID == id })
+	d.queue.jobs = slices.DeleteFunc(d.queue.jobs, func(j sync.Job) bool { return j.ID == id || j.Film == id })
+	d.desk.Journal.PublishJobs(d.queue.jobs)
+}
+
 // LoseFiles has the desktop go on listing film id but answer 404 for its subtitles, poster and video, as a computer whose files of the film are gone from its disk while its library still lists it.
 func (d *Desktop) LoseFiles(id string) {
 	d.mu.Lock()
