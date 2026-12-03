@@ -42,7 +42,7 @@ func (t ChatTranslator) Proofread(ctx context.Context, segments []core.Segment, 
 			return nil, err
 		}
 	}
-	system := strings.ReplaceAll(proofreadPrompt, "{{title}}", strings.TrimSpace(title)) + proofreadTerms(glossaryOf(ctx))
+	system := strings.ReplaceAll(proofreadPrompt, "{{title}}", strings.TrimSpace(title)) + proofreadTerms(ctx)
 	renewed := false
 	out := make([]core.Segment, len(segments))
 	copy(out, segments)
@@ -88,9 +88,6 @@ func (t ChatTranslator) Proofread(ctx context.Context, segments []core.Segment, 
 		}
 	}
 	spreadFixes(segments, out)
-	for i := range out {
-		out[i].Text = NormalizePunctuation(out[i].Text)
-	}
 	done := core.Fraction(1)
 	done.Proofreading = true
 	reportProgress(ctx, done)
@@ -186,11 +183,11 @@ func sameWords(a, b string) bool {
 // maxFixRun is the most words, or Chinese, Japanese, Thai, Lao, Khmer and Myanmar characters, one correction may put in place of as many others in a row: a misheard word is a character or two, or a name; a longer run is a rewording.
 const maxFixRun = 2
 
-// ApplyFixes is line with the corrections fixed suggests for it put in place, and nothing else: fixed is compared with line word by word (fixWords), each Chinese, Japanese, Thai, Lao, Khmer or Myanmar character counting as a word, and only a run of at most maxFixRun words put in place of as many words of line is taken, in place, keeping line's punctuation and spacing. Words fixed adds or leaves out are not, so a proofreader cannot reword a line, only correct what was misheard in it. An empty fixed, a proofreader's "no correction", returns line with its punctuation normalized (NormalizePunctuation).
+// ApplyFixes is line with the corrections fixed suggests for it put in place, and nothing else: fixed is compared with line word by word (fixWords), each Chinese, Japanese, Thai, Lao, Khmer or Myanmar character counting as a word, and only a run of at most maxFixRun words put in place of as many words of line is taken, in place, keeping line's punctuation and spacing. Words fixed adds or leaves out are not, so a proofreader cannot reword a line, only correct what was misheard in it. A fixed that differs from line only in its punctuation or in the width of its characters (foldWidth) corrects nothing, and line comes back as it is, as does an empty fixed, a proofreader's "no correction": the punctuation is written full width as the line is heard (NormalizePunctuation, Tools.Hear), so proofreading never changes it.
 func ApplyFixes(line, fixed string) string {
 	fixed = strings.TrimSpace(strings.ReplaceAll(fixed, "\n", " "))
 	if fixed == "" || fixed == line {
-		return NormalizePunctuation(line)
+		return line
 	}
 	have, want := fixWords(line), fixWords(fixed)
 	// lcs[i][j] is the longest run of words have[i:] and want[j:] share in order.
@@ -229,14 +226,30 @@ func ApplyFixes(line, fixed string) string {
 		}
 		if n := i - gi; n > 0 && n == j-gj && n <= maxFixRun {
 			for k := 0; k < n; k++ {
-				replace[gi+k] = want[gj+k].text
+				// A word only written at another width, as "２" for "2", is not misheard.
+				if foldWidth(want[gj+k].text) != foldWidth(have[gi+k].text) {
+					replace[gi+k] = want[gj+k].text
+				}
 			}
 		}
 	}
 	if len(replace) == 0 {
-		return NormalizePunctuation(line)
+		return line
 	}
-	return NormalizePunctuation(replaceWords(line, have, replace))
+	return replaceWords(line, have, replace)
+}
+
+// foldWidth is text with the full-width forms of ASCII letters, digits and marks, and the ideographic space, written as ASCII, so ApplyFixes tells a word from the same word written at another width.
+func foldWidth(text string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= 0xFF01 && r <= 0xFF5E:
+			return r - 0xFEE0
+		case r == 0x3000:
+			return ' '
+		}
+		return r
+	}, text)
 }
 
 // spreadFixes makes in fixed, the proofread lines of heard, the corrections made in at least two lines wherever else the same words are left: each correction is the words put in place together with the word before and the word after them (only the one there is, at the start or end of a line), so "网罗" corrected to "网络" at the end of two lines corrects every other "网罗", "神经网罗是" corrected twice corrects no "张罗是", and "倒一" corrected once to "退一" corrects no "倒一杯水".

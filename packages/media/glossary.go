@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"kando/packages/core"
@@ -25,6 +26,48 @@ func WithGlossary(ctx context.Context, terms []core.Term) context.Context {
 func glossaryOf(ctx context.Context) []core.Term {
 	terms, _ := ctx.Value(glossaryKey{}).([]core.Term)
 	return terms
+}
+
+// seriesNamesKey carries the names a film's series is known to say (WithSeriesNames).
+type seriesNamesKey struct{}
+
+// WithSeriesNames returns ctx carrying names, the sources of the terms suggested for, or kept by, the other films of a film's series (SeriesNames): the speech recognition is given them as words to spell as written (Tools.hearingWords) and the proofreading as names a misheard word is corrected to (proofreadTerms), after the film's glossary. They are hints alone: the translation is not given them, as nobody chose how they are translated (glossaryPrompt).
+func WithSeriesNames(ctx context.Context, names []string) context.Context {
+	return context.WithValue(ctx, seriesNamesKey{}, names)
+}
+
+// seriesNamesOf is the names WithSeriesNames put in ctx, nil for none.
+func seriesNamesOf(ctx context.Context) []string {
+	names, _ := ctx.Value(seriesNamesKey{}).([]string)
+	return names
+}
+
+// filmNames are the names and terms the film of ctx says, as its lines write them, each once whatever its case: the sources of its glossary but the glossary packs' (core.OriginPack), in the glossary's order, the film's own first, then the names of its series (WithSeriesNames), then, with packs, the packs' terms. A pack brings up to thousands of terms of a language, few of which a film says, so its terms come after those of the film and its series.
+func filmNames(ctx context.Context, packs bool) []string {
+	var out []string
+	add := func(source string) {
+		source = strings.TrimSpace(source)
+		if source != "" && !slices.ContainsFunc(out, func(o string) bool { return core.SameTerm(o, source) }) {
+			out = append(out, source)
+		}
+	}
+	terms := glossaryOf(ctx)
+	for _, t := range terms {
+		if t.Origin != core.OriginPack {
+			add(t.Source)
+		}
+	}
+	for _, name := range seriesNamesOf(ctx) {
+		add(name)
+	}
+	if packs {
+		for _, t := range terms {
+			if t.Origin == core.OriginPack {
+				add(t.Source)
+			}
+		}
+	}
+	return out
 }
 
 // glossaryPrompt is the part of a translation's instruction that gives the model terms, "" for none: the locked ones as translations it must use as they are, the others as the ones it uses unless a line plainly means something else by the words.
@@ -54,19 +97,16 @@ func glossaryPrompt(terms []core.Term) string {
 	return strings.Join(parts, "\n\n")
 }
 
-// proofreadTermsMax bounds how many of a glossary's terms a proofreading request names.
+// proofreadTermsMax bounds how many names and terms a proofreading request names.
 const proofreadTermsMax = 100
 
-// proofreadTerms is what a proofreading request is told of the glossary, "" for none: the terms as the film's lines write them, so a term the speech recognizer misheard is corrected to the spelling the user gave. Only the first proofreadTermsMax are named, the film's own first (core.MergeTerms).
-func proofreadTerms(terms []core.Term) string {
-	if len(terms) == 0 {
+// proofreadTerms is what a proofreading request is told of the names and terms of the film of ctx (filmNames), "" for none: as the film's lines write them, so a term the speech recognizer misheard is corrected to the spelling the user gave, or a name of its series to the one the other films write. Only the first proofreadTermsMax are named: the film's glossary first, then its series' names, then the glossary packs' terms.
+func proofreadTerms(ctx context.Context) string {
+	names := filmNames(ctx, true)
+	if len(names) == 0 {
 		return ""
 	}
-	sources := make([]string, 0, min(len(terms), proofreadTermsMax))
-	for _, t := range terms[:min(len(terms), proofreadTermsMax)] {
-		sources = append(sources, t.Source)
-	}
-	encoded, _ := json.Marshal(sources)
+	encoded, _ := json.Marshal(names[:min(len(names), proofreadTermsMax)])
 	return "\n\nNames and terms of this video, spelled as they are to be written. A word misheard for one of them is corrected to it:\n" + string(encoded)
 }
 

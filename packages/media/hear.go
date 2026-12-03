@@ -18,10 +18,16 @@ type Hearer interface {
 	Hear(ctx context.Context, videoPath string, from, to time.Duration, heard func(core.Segment)) (string, error)
 }
 
-// Hear recognizes the speech of the video at videoPath from from to to, handing heard each line, in the film's time, as whisper-cli prints it, and returns the language it heard, as its code, "" when it does not say. Only that part of the sound is taken from the video, so hearing starts at once wherever it is in the film; to of 0, or past the end, hears to the end. The language heard is the one the context names for the film (withSpeechLanguage), else the one Tools names, else the one whisper finds. Where whisper-cli can find speech, only the speech is heard and the language is told from it (hearSpeech); else the whole of the sound is.
+// Hear recognizes the speech of the video at videoPath from from to to, handing heard each line, in the film's time, as whisper-cli prints it but for the ASCII marks of a Chinese or Japanese line, written full width (NormalizePunctuation), and returns the language it heard, as its code, "" when it does not say. Only that part of the sound is taken from the video, so hearing starts at once wherever it is in the film; to of 0, or past the end, hears to the end. The language heard is the one the context names for the film (withSpeechLanguage), else the one Tools names, else the one whisper finds. Where whisper-cli can find speech, only the speech is heard and the language is told from it (hearSpeech); else the whole of the sound is.
 func (t Tools) Hear(ctx context.Context, videoPath string, from, to time.Duration, heard func(core.Segment)) (string, error) {
 	if strings.TrimSpace(videoPath) == "" {
 		return "", errors.New("video path is empty")
+	}
+	// whisper writes ASCII marks in Chinese and Japanese lines, which are written full width as they are heard, so proofreading changes their words alone (ApplyFixes).
+	heardAs := heard
+	heard = func(s core.Segment) {
+		s.Text = NormalizePunctuation(s.Text)
+		heardAs(s)
 	}
 	dir, err := os.MkdirTemp("", "kando-*")
 	if err != nil {
@@ -53,9 +59,10 @@ func (t Tools) Hear(ctx context.Context, videoPath string, from, to time.Duratio
 		language = "auto"
 	}
 	out := filepath.Join(dir, "transcript")
+	words := t.hearingWords(ctx)
 	// whisper-cli prints each line on stdout as it decodes it, 30 seconds of sound at a time, even with -np. It prints no times of the words, so a line too long for a subtitle is cut by its characters (cutSegment).
 	follow := func(line string) {
-		if s, ok := parseWhisperLine(line); ok {
+		if s, ok := parseWhisperLine(line); ok && !promptEcho(s.Text, words) {
 			for _, piece := range cutSegment(s) {
 				piece.Start += from
 				piece.End += from
@@ -63,7 +70,7 @@ func (t Tools) Hear(ctx context.Context, videoPath string, from, to time.Duratio
 			}
 		}
 	}
-	if _, _, err := runFollowing(ctx, false, follow, t.Whisper, t.WhisperArgs(language, out, audio)...); err != nil {
+	if _, _, err := runFollowing(ctx, false, follow, t.Whisper, t.whisperArgs(strings.Join(words, ", "), language, out, audio)...); err != nil {
 		return "", err
 	}
 	data, err := os.ReadFile(out + ".json")

@@ -380,3 +380,33 @@ func TestAVideoInAFolderOfItsOwnIsNamedByItsFolder(t *testing.T) {
 		t.Fatalf("the video's show is %+v", e)
 	}
 }
+
+// An episode of a show kept in a plain folder, with no series and an empty glossary, is heard and proofread with the names the episodes beside it were suggested (glossarySeriesFilms, media.SeriesNames), while its translation's glossary stays without them.
+func TestAnEpisodeHearsTheNamesItsShowsEpisodesWereSuggested(t *testing.T) {
+	a, _, _ := newTestApp(t, &fakePipeline{})
+	dir := filepath.Join(testVideos, "Hunter", "Season 1")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	episode := func(n string) core.Job {
+		return core.Job{ID: "ep" + n, VideoPath: filepath.Join(dir, "S01E0"+n+" Episode "+n+".mkv"), Stage: core.StageComplete, LibraryDir: testVideos}
+	}
+	a.library.Jobs = append(a.library.Jobs, episode("4"), episode("5"), core.Job{ID: "else", VideoPath: filepath.Join(testVideos, "Tokyo Story.mkv"), Stage: core.StageComplete, LibraryDir: testVideos})
+	suggested := []core.Term{{Source: "キルア", Target: "奇犽"}, {Source: "トンパ", Target: "多马"}}
+	if err := media.SaveSuggestions(media.SuggestionsPath(episode("4").VideoPath), media.Suggestions{Terms: suggested}); err != nil {
+		t.Fatal(err)
+	}
+	if err := media.SaveSuggestions(media.SuggestionsPath(filepath.Join(testVideos, "Tokyo Story.mkv")), media.Suggestions{Terms: []core.Term{{Source: "Hirayama", Target: "平山"}}}); err != nil {
+		t.Fatal(err)
+	}
+	job, terms := a.glossaryStart(episode("5"))
+	if names := media.SeriesNames(a.glossarySeriesFilms(job)); !reflect.DeepEqual(names, []string{"キルア", "トンパ"}) {
+		t.Fatalf("episode 5 is heard with %q", names)
+	}
+	if len(terms) != 0 {
+		t.Fatalf("episode 5 translates with %+v", terms)
+	}
+	if films := a.glossarySeriesFilms(a.library.Jobs[len(a.library.Jobs)-1]); len(films) != 0 {
+		t.Fatalf("a film that is no episode is heard with the names of %q", films)
+	}
+}

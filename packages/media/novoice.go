@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,6 +32,34 @@ func madeUp(s core.Segment, noVoice map[string]bool) bool {
 	}
 	return noVoice[voiceless(s.Text)]
 }
+
+// promptEcho reports whether text, a line whisper heard given words to spell as written (--prompt, hearingWords), is nothing but promptEchoWords of those words or more, but for its marks and case, as "キルア、トンパ、ハンター試験": over music or silence whisper says the prompt again, which no one in the film says. Fewer of them, as a name called twice, may be said.
+func promptEcho(text string, words []string) bool {
+	rest := voiceless(text)
+	if rest == "" || len(words) < promptEchoWords {
+		return false
+	}
+	var spoken []string
+	for _, w := range words {
+		if v := voiceless(w); v != "" {
+			spoken = append(spoken, v)
+		}
+	}
+	// The longest word is taken first where two start alike, as "ハンター試験" before "ハンター".
+	slices.SortStableFunc(spoken, func(a, b string) int { return len(b) - len(a) })
+	n := 0
+	for rest != "" {
+		i := slices.IndexFunc(spoken, func(w string) bool { return strings.HasPrefix(rest, w) })
+		if i < 0 {
+			return false
+		}
+		rest, n = rest[len(spoken[i]):], n+1
+	}
+	return n >= promptEchoWords
+}
+
+// promptEchoWords is the fewest of the prompt's words a line made of them alone holds for promptEcho to take it for the prompt said again.
+const promptEchoWords = 3
 
 // quietMinSyllables is the least a line heard over the quieter speech must say: whisper writes a single syllable over music as it does over a gasp, so one tells nothing of a voice.
 const quietMinSyllables = 2
@@ -63,7 +92,7 @@ var noVoices sync.Map
 // noVoiceFlight makes the lines of a key be found by one run of whisper-cli at a time.
 var noVoiceFlight sync.Mutex
 
-// noVoice is the lines, as voiceless writes them, whisper says in language over sound with no voice in it, by the speech model and the hints Tools hears with: it has whisper-cli hear noVoiceSounds and keeps the lines it says over noVoiceMinTimes of them, of noVoiceMinLetters at least. They are found once for a model, hints and language, and kept beside the model; nil when whisper-cli cannot hear them, as nothing is then told by them.
+// noVoice is the lines, as voiceless writes them, whisper says in language over sound with no voice in it, by the speech model and the hints Tools hears with: it has whisper-cli hear noVoiceSounds and keeps the lines it says over noVoiceMinTimes of them, of noVoiceMinLetters at least. They are found once for a model, hints and language, and kept beside the model: with the hints typed in the settings alone, not a film's names (hearingWords), so they are not found again for each film, and a line that says the film's names back is told by promptEcho; nil when whisper-cli cannot hear them, as nothing is then told by them.
 func (t Tools) noVoice(ctx context.Context, dir, language string) map[string]bool {
 	if language == "" || language == "auto" {
 		return nil
@@ -118,7 +147,7 @@ const noVoiceVersion = 1
 
 // hearNoVoice has whisper-cli hear noVoiceSounds in language and returns the lines it says over noVoiceMinTimes of them.
 func (t Tools) hearNoVoice(ctx context.Context, dir, language string) ([]string, error) {
-	args := append(t.whisperBase(language), "-np", "-oj")
+	args := append(t.whisperBase(language, WhisperPrompt(t.WhisperHints)), "-np", "-oj")
 	var paths []string
 	for i, pcm := range noVoiceSounds() {
 		path := filepath.Join(dir, fmt.Sprintf("novoice-%02d.wav", i))

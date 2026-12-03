@@ -131,6 +131,11 @@ func (a *app) glossaryStart(job core.Job) (core.Job, []core.Term) {
 	return job, plugins.AddTerms(core.MergeTerms(own, series, global), a.pluginTerms(job))
 }
 
+// glossarySeriesFilms are the films of the library that are of job's series, its own among them (media.SeriesFilms): those its series holds and the episodes of its show in its folder, whose suggested and kept terms its speech recognition and proofreading are given as names, not its translation (media.WithSeriesNames). The job reads their files as it runs (media.SeriesNames), not the engine's goroutine.
+func (a *app) glossarySeriesFilms(job core.Job) []string {
+	return media.SeriesFilms(job, a.library.Jobs)
+}
+
 // glossarySubscriptionOf is the subscription that is a series whose checks found the link of job, in job's library.
 func (a *app) glossarySubscriptionOf(job core.Job) (subscribe.Sub, bool) {
 	key := queueSourceKey(job.Source)
