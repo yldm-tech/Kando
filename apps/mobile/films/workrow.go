@@ -88,13 +88,19 @@ func workLabel(cx *core.Scope, w catalog.Work) string {
 	return label + ", " + locales.FilmsWorkAllWatched(cx)
 }
 
+// openWork opens w's page, putting the search's keyboard away first: the field stays under the page, and focused it would keep the keyboard up over it.
+func (v *view) openWork(w catalog.Work) {
+	v.field.Blur()
+	v.act.Work(w.Desktop, w.ID)
+}
+
 // workRow is a work's row of a phone's list.
 func (v *view) workRow(cx *core.Scope, r func() catalog.Row, i func() int) core.Node {
 	colors := ui.ColorsOf(cx)
 	w := func() catalog.Work { return workOf(r) }
 	id := r().Work.Desktop + "-" + r().Work.ID
 	return core.View{TestID: "films-work-" + id, Role: core.RoleButton, LabelFunc: func() string { return workLabel(cx, w()) },
-		OnPress: func(core.PressEvent) { v.act.Work(w().Desktop, w().ID) },
+		OnPress: func(core.PressEvent) { v.openWork(w()) },
 		Style:   core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Padding: core.Edges{Top: 10, Bottom: 10, Left: 12}, MinHeight: core.Pt(83)},
 		StyleFunc: func() core.Style {
 			st := core.Style{Active: &core.Style{Background: colors.Pressed()}, Opacity: core.Alpha(1)}
@@ -145,7 +151,7 @@ func (v *view) workCell(cx *core.Scope, r func() catalog.Row) core.Node {
 	id := r().Work.Desktop + "-" + r().Work.ID
 	return core.View{Style: core.Style{Width: core.Pct(33.333), Padding: core.Symmetric(0, 8)}, Children: []core.Node{
 		core.View{TestID: "films-work-" + id, Role: core.RoleButton, LabelFunc: func() string { return workLabel(cx, w()) },
-			OnPress: func(core.PressEvent) { v.act.Work(w().Desktop, w().ID) },
+			OnPress: func(core.PressEvent) { v.openWork(w()) },
 			Style:   core.Style{Gap: 8, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: func() core.Style {
 				if v.workUnreachable(w()) {
