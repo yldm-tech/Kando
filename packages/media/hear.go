@@ -53,12 +53,14 @@ func (t Tools) Hear(ctx context.Context, videoPath string, from, to time.Duratio
 		language = "auto"
 	}
 	out := filepath.Join(dir, "transcript")
-	// whisper-cli prints each line on stdout as it decodes it, 30 seconds of sound at a time, even with -np.
+	// whisper-cli prints each line on stdout as it decodes it, 30 seconds of sound at a time, even with -np. It prints no times of the words, so a line too long for a subtitle is cut by its characters (cutSegment).
 	follow := func(line string) {
 		if s, ok := parseWhisperLine(line); ok {
-			s.Start += from
-			s.End += from
-			heard(s)
+			for _, piece := range cutSegment(s) {
+				piece.Start += from
+				piece.End += from
+				heard(piece)
+			}
 		}
 	}
 	if _, _, err := runFollowing(ctx, false, follow, t.Whisper, t.WhisperArgs(language, out, audio)...); err != nil {

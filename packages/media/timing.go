@@ -46,14 +46,16 @@ type decodedLine struct {
 	until time.Duration
 }
 
-// decodedToken is a piece of a line's text as whisper read it, with the time DTW puts it at when timed.
+// decodedToken is a piece of a line's text as whisper read it, with the time DTW puts it at when timed, and the times whisper's own timestamps put it between when spanned: whisper-cli writes those with -ojf, DTW or not, and they are rougher than DTW's.
 type decodedToken struct {
-	text  string
-	at    time.Duration
-	timed bool
+	text     string
+	at       time.Duration
+	timed    bool
+	from, to time.Duration
+	spanned  bool
 }
 
-// whisperFullOutput is the file whisper-cli writes with -ojf: offsets are milliseconds, t_dtw centiseconds or -1 when the token was not timed.
+// whisperFullOutput is the file whisper-cli writes with -ojf: offsets are milliseconds, a token's left out when whisper did not time it, t_dtw centiseconds or -1 when DTW did not time the token.
 type whisperFullOutput struct {
 	Transcription []struct {
 		Offsets struct {
@@ -62,8 +64,12 @@ type whisperFullOutput struct {
 		} `json:"offsets"`
 		Text   string `json:"text"`
 		Tokens []struct {
-			Text string `json:"text"`
-			DTW  *int64 `json:"t_dtw"`
+			Text    string `json:"text"`
+			Offsets *struct {
+				From int64 `json:"from"`
+				To   int64 `json:"to"`
+			} `json:"offsets"`
+			DTW *int64 `json:"t_dtw"`
 		} `json:"tokens"`
 	} `json:"transcription"`
 }
@@ -92,6 +98,9 @@ func parseHeard(data []byte) ([]decodedLine, error) {
 			if k.DTW != nil && *k.DTW >= 0 {
 				tok.at, tok.timed = time.Duration(*k.DTW)*10*time.Millisecond, true
 			}
+			if k.Offsets != nil {
+				tok.from, tok.to, tok.spanned = time.Duration(k.Offsets.From)*time.Millisecond, time.Duration(k.Offsets.To)*time.Millisecond, true
+			}
 			l.tokens = append(l.tokens, tok)
 		}
 		lines = append(lines, l)
@@ -107,9 +116,10 @@ func (k decodedToken) word() bool {
 	return k.timed && !k.special() && strings.IndexFunc(k.text, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) >= 0
 }
 
-// timeLines is the lines heard in chunk c, in the time of the sound, each timed by its words when DTW timed them (wordTimes), else by whisper's own times (placeLine). A line heard in a quiet chunk, whose speech only quietThreshold finds, is left out when no voice there says it (madeUp, with what whisper says where no one speaks, noVoice), as told by the time it is said in, before it is kept up.
+// timeLines is the lines heard in chunk c, in the time of the sound, each timed by its words when DTW timed them (wordTimes), else by whisper's own times (placeLine). A line heard in a quiet chunk, whose speech only quietThreshold finds, is left out when no voice there says it (madeUp, with what whisper says where no one speaks, noVoice), as told by the time it is said in, before it is kept up. A line longer than a subtitle shows at once is then cut into shorter ones (cutText), each timed by its own words.
 func timeLines(heard []decodedLine, c chunk, wordTimes bool, noVoice map[string]bool) []core.Segment {
 	var out []core.Segment
+	said := func(s core.Segment) bool { return !c.quiet || !madeUp(s, noVoice) }
 	for _, l := range collapseRepeats(heard) {
 		var words []int
 		if wordTimes {
@@ -120,23 +130,31 @@ func timeLines(heard []decodedLine, c chunk, wordTimes bool, noVoice map[string]
 			}
 		}
 		if len(words) == 0 {
-			out = append(out, placeLine(core.Segment{Start: l.from, End: l.to, Text: l.text}, c))
+			if whole := placeLine(core.Segment{Start: l.from, End: l.to, Text: l.text}, c); said(whole) {
+				for _, s := range cutSpanned(l) {
+					out = append(out, placeLine(s, c))
+				}
+			}
 			continue
 		}
 		if !textOfTokens(l) {
-			// The tokens do not spell the line, so it is not cut: it is timed as a whole by its words.
-			out = append(out, timeWords(l, words, [][]int{words}, c))
+			// The tokens do not spell the line, so it is not cut between them: it is timed as a whole by its words, and cut by its characters.
+			if whole := timeWords(l, words, [][]int{words}, c); said(whole) {
+				out = append(out, cutSegment(whole)...)
+			}
 			continue
 		}
 		pieces := cutAtSentenceEnds(l, words, c)
 		for _, p := range pieces {
 			for _, q := range cutLong(l, p, c) {
-				out = append(out, timeWords(l, q, pieces, c))
+				if !said(timeWords(l, q, pieces, c)) {
+					continue
+				}
+				for _, r := range cutWords(l, q, pieces) {
+					out = append(out, timeWords(l, r, pieces, c))
+				}
 			}
 		}
-	}
-	if c.quiet {
-		out = slices.DeleteFunc(out, func(s core.Segment) bool { return madeUp(s, noVoice) })
 	}
 	slices.SortStableFunc(out, func(a, b core.Segment) int { return cmp.Compare(a.Start, b.Start) })
 	return keepUp(out, c)
@@ -209,6 +227,93 @@ func cutLong(l decodedLine, words []int, c chunk) [][]int {
 		return [][]int{words}
 	}
 	return append(cutLong(l, words[:best], c), cutLong(l, words[best:], c)...)
+}
+
+// cutWords is the words of a piece of line l, of the line cut into pieces, cut where its text is longer than a subtitle shows at once (cutText), between words: each word goes with the marks and spaces up to the next.
+func cutWords(l decodedLine, words []int, pieces [][]int) [][]int {
+	units := make([]string, len(words))
+	for i, w := range words {
+		from, to := w, len(l.tokens)
+		if i == 0 && w == pieces[0][0] {
+			from = 0
+		}
+		if i+1 < len(words) {
+			to = words[i+1]
+		} else if next := nextWord(l, w); next >= 0 {
+			to = next
+		}
+		units[i] = tokensText(l.tokens[from:to])
+	}
+	starts := cutText(units)
+	out := make([][]int, 0, len(starts))
+	for n, from := range starts {
+		to := len(words)
+		if n+1 < len(starts) {
+			to = starts[n+1]
+		}
+		out = append(out, words[from:to])
+	}
+	return out
+}
+
+// cutSpanned is line l, which DTW did not time, cut where its text is longer than a subtitle shows at once (cutText), between its tokens, in the time of its file: a cut falls where whisper's own timestamps put the token after it (decodedToken.spanned), the line's first piece starting and its last ending as whisper timed the line. A line whose tokens do not spell it or are not all timed so is cut by its characters (cutSegment).
+func cutSpanned(l decodedLine) []core.Segment {
+	whole := core.Segment{Start: l.from, End: l.to, Text: l.text}
+	var tokens []decodedToken
+	for _, k := range l.tokens {
+		if k.special() {
+			continue
+		}
+		if !k.spanned {
+			return cutSegment(whole)
+		}
+		tokens = append(tokens, k)
+	}
+	if len(tokens) == 0 || !textOfTokens(l) {
+		return cutSegment(whole)
+	}
+	units := make([]string, len(tokens))
+	for i, k := range tokens {
+		units[i] = k.text
+	}
+	starts := cutText(units)
+	out := make([]core.Segment, 0, len(starts))
+	for n, from := range starts {
+		to := len(tokens)
+		if n+1 < len(starts) {
+			to = starts[n+1]
+		}
+		s := core.Segment{Start: tokens[from].from, End: tokens[to-1].to, Text: strings.TrimSpace(strings.Join(units[from:to], ""))}
+		if n == 0 {
+			s.Start = l.from
+		}
+		if n == len(starts)-1 {
+			s.End = l.to
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// nextWord is the index of the first word of line l's tokens after token k, -1 when there is none.
+func nextWord(l decodedLine, k int) int {
+	for k++; k < len(l.tokens); k++ {
+		if l.tokens[k].word() {
+			return k
+		}
+	}
+	return -1
+}
+
+// tokensText is the text of tokens, whisper's own left out, spaces and all.
+func tokensText(tokens []decodedToken) string {
+	var b strings.Builder
+	for _, k := range tokens {
+		if !k.special() {
+			b.WriteString(k.text)
+		}
+	}
+	return b.String()
 }
 
 // timeWords is the piece of line l whose words are words, of the line cut into pieces: from wordLead before its first word to wordTail after its last, within the speech or pause each is in, saying the line's text, or once the line is cut the tokens from its first word up to the next piece's.

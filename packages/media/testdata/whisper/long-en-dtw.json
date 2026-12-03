@@ -1,0 +1,660 @@
+{
+  "systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | ACCELERATE = 1 | REPACK = 1 | ",
+  "model": {
+    "type": "large",
+    "multilingual": true,
+    "vocab": 51866,
+    "audio": {
+      "ctx": 1500,
+      "state": 1280,
+      "head": 20,
+      "layer": 32
+    },
+    "text": {
+      "ctx": 448,
+      "state": 1280,
+      "head": 20,
+      "layer": 4
+    },
+    "mels": 128,
+    "ftype": 8
+  },
+  "params": {
+    "model": "ggml-large-v3-turbo-q5_0.bin",
+    "language": "en",
+    "translate": false
+  },
+  "result": {
+    "language": "en"
+  },
+  "transcription": [
+    {
+      "timestamps": {
+        "from": "00:00:00,000",
+        "to": "00:00:04,180"
+      },
+      "offsets": {
+        "from": 0,
+        "to": 4180
+      },
+      "text": " Once you lose sight of me in the fog of the wetlands ahead, you will almost certainly",
+      "tokens": [
+        {
+          "text": "[_BEG_]",
+          "timestamps": {
+            "from": "00:00:00,000",
+            "to": "00:00:00,000"
+          },
+          "offsets": {
+            "from": 0,
+            "to": 0
+          },
+          "id": 50365,
+          "p": 0.985304,
+          "t_dtw": -1
+        },
+        {
+          "text": " Once",
+          "timestamps": {
+            "from": "00:00:00,010",
+            "to": "00:00:00,220"
+          },
+          "offsets": {
+            "from": 10,
+            "to": 220
+          },
+          "id": 3443,
+          "p": 0.925777,
+          "t_dtw": 26
+        },
+        {
+          "text": " you",
+          "timestamps": {
+            "from": "00:00:00,220",
+            "to": "00:00:00,390"
+          },
+          "offsets": {
+            "from": 220,
+            "to": 390
+          },
+          "id": 291,
+          "p": 0.999949,
+          "t_dtw": 40
+        },
+        {
+          "text": " lose",
+          "timestamps": {
+            "from": "00:00:00,390",
+            "to": "00:00:00,610"
+          },
+          "offsets": {
+            "from": 390,
+            "to": 610
+          },
+          "id": 3624,
+          "p": 0.999274,
+          "t_dtw": 62
+        },
+        {
+          "text": " sight",
+          "timestamps": {
+            "from": "00:00:00,610",
+            "to": "00:00:00,890"
+          },
+          "offsets": {
+            "from": 610,
+            "to": 890
+          },
+          "id": 7860,
+          "p": 0.999825,
+          "t_dtw": 88
+        },
+        {
+          "text": " of",
+          "timestamps": {
+            "from": "00:00:00,890",
+            "to": "00:00:01,000"
+          },
+          "offsets": {
+            "from": 890,
+            "to": 1000
+          },
+          "id": 295,
+          "p": 0.999851,
+          "t_dtw": 104
+        },
+        {
+          "text": " me",
+          "timestamps": {
+            "from": "00:00:01,000",
+            "to": "00:00:01,110"
+          },
+          "offsets": {
+            "from": 1000,
+            "to": 1110
+          },
+          "id": 385,
+          "p": 0.999779,
+          "t_dtw": 118
+        },
+        {
+          "text": " in",
+          "timestamps": {
+            "from": "00:00:01,110",
+            "to": "00:00:01,220"
+          },
+          "offsets": {
+            "from": 1110,
+            "to": 1220
+          },
+          "id": 294,
+          "p": 0.952966,
+          "t_dtw": 134
+        },
+        {
+          "text": " the",
+          "timestamps": {
+            "from": "00:00:01,220",
+            "to": "00:00:01,390"
+          },
+          "offsets": {
+            "from": 1220,
+            "to": 1390
+          },
+          "id": 264,
+          "p": 0.999935,
+          "t_dtw": 142
+        },
+        {
+          "text": " fog",
+          "timestamps": {
+            "from": "00:00:01,390",
+            "to": "00:00:01,560"
+          },
+          "offsets": {
+            "from": 1390,
+            "to": 1560
+          },
+          "id": 13648,
+          "p": 0.999447,
+          "t_dtw": 170
+        },
+        {
+          "text": " of",
+          "timestamps": {
+            "from": "00:00:01,560",
+            "to": "00:00:01,670"
+          },
+          "offsets": {
+            "from": 1560,
+            "to": 1670
+          },
+          "id": 295,
+          "p": 0.998809,
+          "t_dtw": 184
+        },
+        {
+          "text": " the",
+          "timestamps": {
+            "from": "00:00:01,670",
+            "to": "00:00:01,810"
+          },
+          "offsets": {
+            "from": 1670,
+            "to": 1810
+          },
+          "id": 264,
+          "p": 0.99975,
+          "t_dtw": 196
+        },
+        {
+          "text": " wet",
+          "timestamps": {
+            "from": "00:00:01,880",
+            "to": "00:00:02,010"
+          },
+          "offsets": {
+            "from": 1880,
+            "to": 2010
+          },
+          "id": 6630,
+          "p": 0.999474,
+          "t_dtw": 216
+        },
+        {
+          "text": "lands",
+          "timestamps": {
+            "from": "00:00:02,010",
+            "to": "00:00:02,290"
+          },
+          "offsets": {
+            "from": 2010,
+            "to": 2290
+          },
+          "id": 10230,
+          "p": 0.999947,
+          "t_dtw": 236
+        },
+        {
+          "text": " ahead",
+          "timestamps": {
+            "from": "00:00:02,290",
+            "to": "00:00:02,570"
+          },
+          "offsets": {
+            "from": 2290,
+            "to": 2570
+          },
+          "id": 2286,
+          "p": 0.99943,
+          "t_dtw": 270
+        },
+        {
+          "text": ",",
+          "timestamps": {
+            "from": "00:00:02,570",
+            "to": "00:00:02,740"
+          },
+          "offsets": {
+            "from": 2570,
+            "to": 2740
+          },
+          "id": 11,
+          "p": 0.983847,
+          "t_dtw": 292
+        },
+        {
+          "text": " you",
+          "timestamps": {
+            "from": "00:00:02,740",
+            "to": "00:00:02,750"
+          },
+          "offsets": {
+            "from": 2740,
+            "to": 2750
+          },
+          "id": 291,
+          "p": 0.740529,
+          "t_dtw": 312
+        },
+        {
+          "text": " will",
+          "timestamps": {
+            "from": "00:00:03,020",
+            "to": "00:00:03,260"
+          },
+          "offsets": {
+            "from": 3020,
+            "to": 3260
+          },
+          "id": 486,
+          "p": 0.999598,
+          "t_dtw": 330
+        },
+        {
+          "text": " almost",
+          "timestamps": {
+            "from": "00:00:03,260",
+            "to": "00:00:03,690"
+          },
+          "offsets": {
+            "from": 3260,
+            "to": 3690
+          },
+          "id": 1920,
+          "p": 0.995946,
+          "t_dtw": 368
+        },
+        {
+          "text": " certainly",
+          "timestamps": {
+            "from": "00:00:03,860",
+            "to": "00:00:04,180"
+          },
+          "offsets": {
+            "from": 3860,
+            "to": 4180
+          },
+          "id": 3297,
+          "p": 0.973794,
+          "t_dtw": 420
+        },
+        {
+          "text": "[_TT_209]",
+          "timestamps": {
+            "from": "00:00:04,180",
+            "to": "00:00:04,180"
+          },
+          "offsets": {
+            "from": 4180,
+            "to": 4180
+          },
+          "id": 50574,
+          "p": 0.259231,
+          "t_dtw": -1
+        }
+      ]
+    },
+    {
+      "timestamps": {
+        "from": "00:00:04,180",
+        "to": "00:00:09,360"
+      },
+      "offsets": {
+        "from": 4180,
+        "to": 9360
+      },
+      "text": " never find your way to the site of the second phase of the exam, so stay close behind me.",
+      "tokens": [
+        {
+          "text": " never",
+          "timestamps": {
+            "from": "00:00:04,190",
+            "to": "00:00:04,520"
+          },
+          "offsets": {
+            "from": 4190,
+            "to": 4520
+          },
+          "id": 1128,
+          "p": 0.999556,
+          "t_dtw": 454
+        },
+        {
+          "text": " find",
+          "timestamps": {
+            "from": "00:00:04,520",
+            "to": "00:00:04,790"
+          },
+          "offsets": {
+            "from": 4520,
+            "to": 4790
+          },
+          "id": 915,
+          "p": 0.999979,
+          "t_dtw": 484
+        },
+        {
+          "text": " your",
+          "timestamps": {
+            "from": "00:00:04,790",
+            "to": "00:00:05,060"
+          },
+          "offsets": {
+            "from": 4790,
+            "to": 5060
+          },
+          "id": 428,
+          "p": 0.999969,
+          "t_dtw": 504
+        },
+        {
+          "text": " way",
+          "timestamps": {
+            "from": "00:00:05,060",
+            "to": "00:00:05,270"
+          },
+          "offsets": {
+            "from": 5060,
+            "to": 5270
+          },
+          "id": 636,
+          "p": 0.999992,
+          "t_dtw": 522
+        },
+        {
+          "text": " to",
+          "timestamps": {
+            "from": "00:00:05,270",
+            "to": "00:00:05,410"
+          },
+          "offsets": {
+            "from": 5270,
+            "to": 5410
+          },
+          "id": 281,
+          "p": 0.999989,
+          "t_dtw": 538
+        },
+        {
+          "text": " the",
+          "timestamps": {
+            "from": "00:00:05,410",
+            "to": "00:00:05,590"
+          },
+          "offsets": {
+            "from": 5410,
+            "to": 5590
+          },
+          "id": 264,
+          "p": 0.999992,
+          "t_dtw": 552
+        },
+        {
+          "text": " site",
+          "timestamps": {
+            "from": "00:00:05,690",
+            "to": "00:00:05,870"
+          },
+          "offsets": {
+            "from": 5690,
+            "to": 5870
+          },
+          "id": 3621,
+          "p": 0.539856,
+          "t_dtw": 578
+        },
+        {
+          "text": " of",
+          "timestamps": {
+            "from": "00:00:05,890",
+            "to": "00:00:05,990"
+          },
+          "offsets": {
+            "from": 5890,
+            "to": 5990
+          },
+          "id": 295,
+          "p": 0.999985,
+          "t_dtw": 592
+        },
+        {
+          "text": " the",
+          "timestamps": {
+            "from": "00:00:06,060",
+            "to": "00:00:06,240"
+          },
+          "offsets": {
+            "from": 6060,
+            "to": 6240
+          },
+          "id": 264,
+          "p": 0.999973,
+          "t_dtw": 604
+        },
+        {
+          "text": " second",
+          "timestamps": {
+            "from": "00:00:06,240",
+            "to": "00:00:06,650"
+          },
+          "offsets": {
+            "from": 6240,
+            "to": 6650
+          },
+          "id": 1150,
+          "p": 0.998753,
+          "t_dtw": 636
+        },
+        {
+          "text": " phase",
+          "timestamps": {
+            "from": "00:00:06,650",
+            "to": "00:00:06,920"
+          },
+          "offsets": {
+            "from": 6650,
+            "to": 6920
+          },
+          "id": 5574,
+          "p": 0.999661,
+          "t_dtw": 672
+        },
+        {
+          "text": " of",
+          "timestamps": {
+            "from": "00:00:07,130",
+            "to": "00:00:07,130"
+          },
+          "offsets": {
+            "from": 7130,
+            "to": 7130
+          },
+          "id": 295,
+          "p": 0.999943,
+          "t_dtw": 686
+        },
+        {
+          "text": " the",
+          "timestamps": {
+            "from": "00:00:07,190",
+            "to": "00:00:07,340"
+          },
+          "offsets": {
+            "from": 7190,
+            "to": 7340
+          },
+          "id": 264,
+          "p": 0.999969,
+          "t_dtw": 698
+        },
+        {
+          "text": " exam",
+          "timestamps": {
+            "from": "00:00:07,340",
+            "to": "00:00:07,610"
+          },
+          "offsets": {
+            "from": 7340,
+            "to": 7610
+          },
+          "id": 1139,
+          "p": 0.999558,
+          "t_dtw": 746
+        },
+        {
+          "text": ",",
+          "timestamps": {
+            "from": "00:00:07,610",
+            "to": "00:00:07,740"
+          },
+          "offsets": {
+            "from": 7610,
+            "to": 7740
+          },
+          "id": 11,
+          "p": 0.608984,
+          "t_dtw": 774
+        },
+        {
+          "text": " so",
+          "timestamps": {
+            "from": "00:00:07,740",
+            "to": "00:00:07,870"
+          },
+          "offsets": {
+            "from": 7740,
+            "to": 7870
+          },
+          "id": 370,
+          "p": 0.998388,
+          "t_dtw": 802
+        },
+        {
+          "text": " stay",
+          "timestamps": {
+            "from": "00:00:07,880",
+            "to": "00:00:08,150"
+          },
+          "offsets": {
+            "from": 7880,
+            "to": 8150
+          },
+          "id": 1754,
+          "p": 0.999859,
+          "t_dtw": 830
+        },
+        {
+          "text": " close",
+          "timestamps": {
+            "from": "00:00:08,150",
+            "to": "00:00:08,490"
+          },
+          "offsets": {
+            "from": 8150,
+            "to": 8490
+          },
+          "id": 1998,
+          "p": 0.999817,
+          "t_dtw": 866
+        },
+        {
+          "text": " behind",
+          "timestamps": {
+            "from": "00:00:08,490",
+            "to": "00:00:08,900"
+          },
+          "offsets": {
+            "from": 8490,
+            "to": 8900
+          },
+          "id": 2261,
+          "p": 0.999073,
+          "t_dtw": 900
+        },
+        {
+          "text": " me",
+          "timestamps": {
+            "from": "00:00:08,900",
+            "to": "00:00:09,040"
+          },
+          "offsets": {
+            "from": 8900,
+            "to": 9040
+          },
+          "id": 385,
+          "p": 0.999281,
+          "t_dtw": 934
+        },
+        {
+          "text": ".",
+          "timestamps": {
+            "from": "00:00:09,040",
+            "to": "00:00:09,360"
+          },
+          "offsets": {
+            "from": 9040,
+            "to": 9360
+          },
+          "id": 13,
+          "p": 0.987909,
+          "t_dtw": 934
+        },
+        {
+          "text": "[_TT_468]",
+          "timestamps": {
+            "from": "00:00:09,360",
+            "to": "00:00:09,360"
+          },
+          "offsets": {
+            "from": 9360,
+            "to": 9360
+          },
+          "id": 50833,
+          "p": 0.520767,
+          "t_dtw": -1
+        }
+      ]
+    }
+  ]
+}
