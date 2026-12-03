@@ -660,6 +660,103 @@ func runRemove(e *env, args []string) error {
 	return err
 }
 
+func runTrash(e *env, args []string) error {
+	id, err := e.oneID(args, "a film id")
+	if err != nil {
+		return err
+	}
+	var gone remote.Trashed
+	if done, err := e.answer(remote.MethodTrash, remote.IDParams{ID: id}, &gone); done || err != nil {
+		return err
+	}
+	// A local video kept outside the library stays where it is: only its place in the library went.
+	if !gone.Trashed {
+		fmt.Fprintf(e.stderr, "kando trash: %s is kept outside the library, so it stays where it is and only left the library\n", printable(gone.Title))
+	}
+	_, err = fmt.Fprintf(e.stdout, "%s\t%s\n", printable(gone.ID), printable(gone.Title))
+	return err
+}
+
+func runRename(e *env, args []string) error {
+	fs := e.flags()
+	reset := fs.Bool("reset", false, "drop the title given in Kando, so the film shows the one its site or its file gives")
+	positional, err := e.parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(positional) == 0 {
+		return usagef("needs a film id")
+	}
+	title := strings.TrimSpace(strings.Join(positional[1:], " "))
+	switch {
+	case *reset && title != "":
+		return usagef("--reset drops the title; give either a title or --reset")
+	case !*reset && title == "":
+		return usagef("needs the title to give the film, or --reset")
+	}
+	var film remote.Film
+	if done, err := e.answer(remote.MethodRename, remote.RenameParams{ID: positional[0], Title: title}, &film); done || err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(e.stdout, "%s\t%s\n", printable(film.ID), printable(film.Title))
+	return err
+}
+
+// runLibrary lists the libraries the app knows, or with open opens one of them, which the other commands then work in.
+func runLibrary(e *env, args []string) error {
+	positional, err := e.parse(e.flags(), args)
+	if err != nil {
+		return err
+	}
+	verb := "list"
+	if len(positional) > 0 {
+		verb, positional = positional[0], positional[1:]
+	}
+	switch verb {
+	case "list":
+		if len(positional) > 0 {
+			return usagef("list takes no arguments, got %d", len(positional))
+		}
+		// The libraries are status's, which lists them with how many films each holds.
+		var status remote.Status
+		if err := e.call(remote.MethodStatus, nil, &status); err != nil {
+			return err
+		}
+		if e.json {
+			data, err := json.Marshal(status.Libraries)
+			if err != nil {
+				return err
+			}
+			return writeJSON(e.stdout, data)
+		}
+		if len(status.Libraries) == 0 {
+			fmt.Fprintln(e.stderr, "No libraries.")
+			return nil
+		}
+		return writeLibraries(e.stdout, status.Libraries)
+	case "open":
+		if len(positional) != 1 {
+			return usagef("open takes one library, by its name or its folder, got %d arguments", len(positional))
+		}
+		var lib remote.Library
+		if done, err := e.answer(remote.MethodLibraryOpen, remote.LibraryParams{Library: libraryArg(positional[0])}, &lib); done || err != nil {
+			return err
+		}
+		return writeLibraries(e.stdout, []remote.Library{lib})
+	}
+	return usagef("unknown subcommand %q: use list or open", verb)
+}
+
+// libraryArg is a library as given on the command line, sent as the app knows it: a folder as its absolute path, as the app runs in another directory, and a name as it is.
+func libraryArg(given string) string {
+	if info, err := os.Stat(given); err == nil && info.IsDir() {
+		if abs, err := filepath.Abs(given); err == nil {
+			return abs
+		}
+	}
+	return given
+}
+
 func runMove(e *env, args []string) error {
 	fs := e.flags()
 	to := fs.String("to", "", "the library to move the film to: its name, as kando status lists it, or its folder")
@@ -675,22 +772,15 @@ func runMove(e *env, args []string) error {
 	case strings.TrimSpace(*to) == "":
 		return usagef("needs --to and the library to move the film to")
 	}
-	// A library named by its folder is sent as its absolute path, as the app knows its libraries by theirs.
-	library := *to
-	if info, err := os.Stat(library); err == nil && info.IsDir() {
-		if abs, err := filepath.Abs(library); err == nil {
-			library = abs
-		}
-	}
 	var moved remote.Moved
-	if done, err := e.answer(remote.MethodMove, remote.MoveParams{ID: positional[0], To: library}, &moved); done || err != nil {
+	if done, err := e.answer(remote.MethodMove, remote.MoveParams{ID: positional[0], To: libraryArg(*to)}, &moved); done || err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(e.stdout, "%s\t%s\n", printable(moved.ID), printable(moved.Library))
 	return err
 }
 
-// runSubscriptions lists the open library's subscriptions, or with add subscribes it to a list, or with check lists a subscription's videos now.
+// runSubscriptions lists the open library's subscriptions, or with add subscribes it to a list, with check lists a subscription's videos now, with pause and resume stops or starts its checks, and with remove unsubscribes.
 func runSubscriptions(e *env, args []string) error {
 	positional, err := e.parse(e.flags(), args)
 	if err != nil {
@@ -739,8 +829,30 @@ func runSubscriptions(e *env, args []string) error {
 			return err
 		}
 		return writeChecked(e.stdout, got)
+	case "pause", "resume":
+		if len(positional) != 1 {
+			return usagef("%s takes one subscription id, got %d arguments", verb, len(positional))
+		}
+		var sub remote.Subscription
+		if done, err := e.answer(remote.MethodSubscriptionPause, remote.SubscriptionPauseParams{ID: positional[0], Paused: verb == "pause"}, &sub); done || err != nil {
+			return err
+		}
+		return writeSubscriptions(e.stdout, []remote.Subscription{sub})
+	case "remove":
+		if len(positional) != 1 {
+			return usagef("remove takes one subscription id, got %d arguments", len(positional))
+		}
+		var sub remote.Subscription
+		if done, err := e.answer(remote.MethodUnsubscribe, remote.IDParams{ID: positional[0]}, &sub); done || err != nil {
+			return err
+		}
+		if sub.Added > 0 {
+			fmt.Fprintf(e.stderr, "The %s it added stay in the library.\n", videoCount(sub.Added))
+		}
+		_, err := fmt.Fprintf(e.stdout, "%s\t%s\n", printable(sub.ID), printable(sub.Name))
+		return err
 	}
-	return usagef("unknown subcommand %q: use list, add or check", verb)
+	return usagef("unknown subcommand %q: use list, add, check, pause, resume or remove", verb)
 }
 
 func runSites(e *env, args []string) error {

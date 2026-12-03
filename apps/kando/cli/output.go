@@ -118,22 +118,39 @@ func writeStatus(w io.Writer, s remote.Status) error {
 		if i == 0 {
 			key = "libraries"
 		}
-		mark := " "
-		if lib.Open {
-			mark = "*"
-		}
-		films := fmt.Sprintf("%d films", lib.Films)
-		switch {
-		case lib.Locked:
-			films = "locked"
-		case lib.Missing:
-			films = "missing"
-		case lib.Films == 1:
-			films = "1 film"
-		}
-		rows = append(rows, []string{key, mark + " " + lib.Name + "  " + films + "  " + lib.Path})
+		rows = append(rows, []string{key, libraryMark(lib) + " " + lib.Name + "  " + libraryFilms(lib) + "  " + lib.Path})
 	}
 	return table(w, rows)
+}
+
+// writeLibraries writes the libraries the app knows, as `kando library` lists them, the open one marked.
+func writeLibraries(w io.Writer, libs []remote.Library) error {
+	rows := [][]string{{"", "NAME", "FILMS", "PATH"}}
+	for _, lib := range libs {
+		rows = append(rows, []string{libraryMark(lib), lib.Name, libraryFilms(lib), lib.Path})
+	}
+	return table(w, rows)
+}
+
+// libraryMark marks the open library with "*".
+func libraryMark(lib remote.Library) string {
+	if lib.Open {
+		return "*"
+	}
+	return " "
+}
+
+// libraryFilms is how many films lib holds in words, or why that is not told: it is locked, or its folder cannot be read.
+func libraryFilms(lib remote.Library) string {
+	switch {
+	case lib.Locked:
+		return "locked"
+	case lib.Missing:
+		return "missing"
+	case lib.Films == 1:
+		return "1 film"
+	}
+	return fmt.Sprintf("%d films", lib.Films)
 }
 
 // stageText is a job's stage as the command line shows it: with its progress while it works, and "canceled" for a job that was stopped.

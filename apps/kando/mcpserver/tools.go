@@ -54,6 +54,20 @@ type moveFilmInput struct {
 	To string `json:"to" jsonschema:"The library to move the film to: its name or its folder's path, as kando_status lists the libraries."`
 }
 
+type renameFilmInput struct {
+	ID    string `json:"id" jsonschema:"The film's id, as kando_list_films reports it."`
+	Title string `json:"title,omitempty" jsonschema:"The title Kando shows for the film. Leave it out to drop the title given in Kando, so the film shows the one its site or its file gives."`
+}
+
+type openLibraryInput struct {
+	Library string `json:"library" jsonschema:"The library to open: its name or its folder's path, as kando_status lists the libraries."`
+}
+
+type pauseSubscriptionInput struct {
+	ID     string `json:"id" jsonschema:"The subscription's id, as kando_list_subscriptions or kando_subscribe reports it."`
+	Paused bool   `json:"paused" jsonschema:"true to pause the subscription, so Kando stops checking it; false to resume it."`
+}
+
 type removeJobOutput struct {
 	Removed string `json:"removed" jsonschema:"The id of the job that was removed."`
 }
@@ -375,6 +389,42 @@ func addTools(server *mcp.Server, a *app) {
 	})
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name:        "kando_rename_film",
+		Description: "Give a film of the open library the title Kando shows for it, by the film's id, as the app's Rename does; its files keep their names. An empty title drops the title given in Kando, so the film shows the one its site or its file gives. Returns the film as kando_list_films lists it. Call it only when the user asked to rename the film.",
+		Annotations: &mcp.ToolAnnotations{Title: "Rename a Kando film", ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in renameFilmInput) (*mcp.CallToolResult, remote.Film, error) {
+		var film remote.Film
+		if err := a.call(ctx, remote.MethodRename, remote.RenameParams{ID: in.ID, Title: in.Title}, &film); err != nil {
+			return nil, remote.Film{}, err
+		}
+		return nil, film, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "kando_trash_film",
+		Description: "Move a film of the open library to the Trash and take it off the library, by the film's id, as the app's Move to Trash does: its video, subtitles and folder go to the system Trash, where the user can put them back, and its job, where it stopped playing and its saved lines go. A film whose video is kept outside the library only leaves the library; its video stays where it is (trashed is false). A film still being processed is refused. Call it only when the user asked to delete the film or move it to the Trash.",
+		Annotations: &mcp.ToolAnnotations{Title: "Move a Kando film to the Trash", ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in filmInput) (*mcp.CallToolResult, remote.Trashed, error) {
+		var gone remote.Trashed
+		if err := a.call(ctx, remote.MethodTrash, remote.IDParams{ID: in.ID}, &gone); err != nil {
+			return nil, remote.Trashed{}, err
+		}
+		return nil, gone, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "kando_open_library",
+		Description: "Open another library Kando knows, by its name or its folder's path, as choosing it in the Kando window's library switcher does; the window and every other Kando tool then work in it. Returns the library with how many films it holds. A library locked with a password is refused, as only the Kando window takes its password, and so is one whose drive is not connected, or any switch while a dialog is open in the window. Call it only when the user asked to open or switch to the library.",
+		Annotations: &mcp.ToolAnnotations{Title: "Open a Kando library", ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in openLibraryInput) (*mcp.CallToolResult, remote.Library, error) {
+		var lib remote.Library
+		if err := a.call(ctx, remote.MethodLibraryOpen, remote.LibraryParams{Library: in.Library}, &lib); err != nil {
+			return nil, remote.Library{}, err
+		}
+		return nil, lib, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:        "kando_list_subscriptions",
 		Description: "List the open library's subscriptions to channels, Bilibili uploaders' spaces, collections and playlists, whose new videos Kando adds by itself while it runs: each one's id, name, link, kind, rules (mode auto queues at most add_per_check new videos a check and leaves the rest waiting, ask leaves them all waiting for the user; filter, keywords, cadence), whether it is paused, deleted on its site (gone) or renamed there, when it was last checked and why that failed, the new videos waiting for the user to add or skip in the Kando window, and how many it added.",
 		Annotations: readOnly("List Kando subscriptions"),
@@ -411,6 +461,30 @@ func addTools(server *mcp.Server, a *app) {
 			return nil, remote.SubscriptionChecked{}, err
 		}
 		return nil, got, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "kando_pause_subscription",
+		Description: "Pause or resume one of the open library's subscriptions, by its id, as the Kando window's Pause and Resume do: a paused subscription is not checked until it is resumed. Returns the subscription afterwards. Call it only when the user asked to pause or resume it.",
+		Annotations: &mcp.ToolAnnotations{Title: "Pause a Kando subscription", ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pauseSubscriptionInput) (*mcp.CallToolResult, remote.Subscription, error) {
+		var sub remote.Subscription
+		if err := a.call(ctx, remote.MethodSubscriptionPause, remote.SubscriptionPauseParams{ID: in.ID, Paused: in.Paused}, &sub); err != nil {
+			return nil, remote.Subscription{}, err
+		}
+		return nil, sub, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "kando_unsubscribe",
+		Description: "Remove one of the open library's subscriptions, by its id, as the Kando window's Unsubscribe does: Kando stops checking it and drops the new videos waiting in it. The videos it already added stay in the library. Returns the subscription as it was. Call it only when the user asked to unsubscribe.",
+		Annotations: &mcp.ToolAnnotations{Title: "Unsubscribe in Kando", ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in subscriptionInput) (*mcp.CallToolResult, remote.Subscription, error) {
+		var sub remote.Subscription
+		if err := a.call(ctx, remote.MethodUnsubscribe, remote.IDParams{ID: in.ID}, &sub); err != nil {
+			return nil, remote.Subscription{}, err
+		}
+		return nil, sub, nil
 	})
 
 	mcp.AddTool(server, &mcp.Tool{

@@ -30,6 +30,18 @@ func (a *app) remoteSubscribeHandle(ctx context.Context, method string, params j
 			return nil, err
 		}
 		return a.remoteSubscriptionCheck(ctx, p.ID)
+	case remote.MethodSubscriptionPause:
+		p, err := remote.Params[remote.SubscriptionPauseParams](params)
+		if err != nil {
+			return nil, err
+		}
+		return a.remoteSubscriptionPause(ctx, p)
+	case remote.MethodUnsubscribe:
+		p, err := remote.Params[remote.IDParams](params)
+		if err != nil {
+			return nil, err
+		}
+		return a.remoteUnsubscribe(ctx, p.ID)
 	}
 	return a.remoteSubscriptions(ctx)
 }
@@ -141,19 +153,53 @@ func (a *app) remoteSubscribe(ctx context.Context, p remote.SubscribeParams) (re
 
 // remoteSubscribeFind is the open library's subscription with id, and why it cannot be checked: it is not there, it is paused, or it is kept after its site deleted the list.
 func (a *app) remoteSubscribeFind(id string) (*subscribe.Sub, error) {
-	if _, err := a.remoteSubscribeLibrary(); err != nil {
-		return nil, err
-	}
-	sub, ok := a.subscribeFind(id)
+	sub, err := a.remoteSubscribeOf(id)
 	switch {
-	case !ok || !a.subscribeOfOpen(*sub):
-		return nil, remote.Errorf(remote.CodeNotFound, "no subscription %q in the open library", id)
+	case err != nil:
+		return nil, err
 	case sub.Paused:
-		return nil, remote.Errorf(remote.CodeNotReady, "subscription %q is paused; resume it in the Kando window first", sub.Name)
+		return nil, remote.Errorf(remote.CodeNotReady, "subscription %q is paused; resume it first", sub.Name)
 	case sub.Stopped:
 		return nil, remote.Errorf(remote.CodeNotReady, "subscription %q is no longer checked, as its site deleted the list", sub.Name)
 	}
 	return sub, nil
+}
+
+// remoteSubscribeOf is the open library's subscription with id, paused or not. UI thread only.
+func (a *app) remoteSubscribeOf(id string) (*subscribe.Sub, error) {
+	if _, err := a.remoteSubscribeLibrary(); err != nil {
+		return nil, err
+	}
+	sub, ok := a.subscribeFind(id)
+	if !ok || !a.subscribeOfOpen(*sub) {
+		return nil, remote.Errorf(remote.CodeNotFound, "no subscription %q in the open library", id)
+	}
+	return sub, nil
+}
+
+// remoteSubscriptionPause stops or starts the checks of the open library's subscription p.ID, as the switch of its page does (subscribePause), pausing also the check that runs, and answers it as it is then.
+func (a *app) remoteSubscriptionPause(ctx context.Context, p remote.SubscriptionPauseParams) (remote.Subscription, error) {
+	return remote.OnUI(ctx, a.update, func() (remote.Subscription, error) {
+		sub, err := a.remoteSubscribeOf(p.ID)
+		if err != nil {
+			return remote.Subscription{}, err
+		}
+		a.subscribePause(sub, p.Paused)
+		return remoteSubscription(*sub), nil
+	})
+}
+
+// remoteUnsubscribe removes the open library's subscription id, as 取消订阅 does (subscribeRemove), and answers it as it was; the videos it added stay. A page of the window that shows it goes back to the library.
+func (a *app) remoteUnsubscribe(ctx context.Context, id string) (remote.Subscription, error) {
+	return remote.OnUI(ctx, a.update, func() (remote.Subscription, error) {
+		sub, err := a.remoteSubscribeOf(id)
+		if err != nil {
+			return remote.Subscription{}, err
+		}
+		was := remoteSubscription(*sub)
+		a.subscribeRemove(id)
+		return was, nil
+	})
 }
 
 // remoteSubscriptionCheck checks the open library's subscription with id now, as the window's 立即检查 does, and says what it found. yt-dlp lists it outside the window's own line of checks, and what it found is folded in as a check of the window's is (subscribeTook), so the page says it too; a check the window runs at the same time finds nothing new after it.

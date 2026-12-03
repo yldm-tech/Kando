@@ -34,9 +34,9 @@ import (
 func (a *app) remoteHandle(method string, params json.RawMessage) (any, error) {
 	ctx, cancel := context.WithTimeout(a.remote.ctx, remote.TimeoutOf(method))
 	defer cancel()
-	// While the open library is locked, only the status, the sites and what the browser extension's buttons say (which tells nothing of the library's films, lockVisible) answer; every other method says it is locked.
+	// While the open library is locked, only the status, the sites, what the browser extension's buttons say (which tells nothing of the library's films, lockVisible) and opening another library answer; every other method says it is locked.
 	switch method {
-	case remote.MethodStatus, remote.MethodSites, remote.MethodBrowserState:
+	case remote.MethodStatus, remote.MethodSites, remote.MethodBrowserState, remote.MethodLibraryOpen:
 	default:
 		if err := a.lockRemoteGate(ctx); err != nil {
 			return nil, err
@@ -119,13 +119,31 @@ func (a *app) remoteHandle(method string, params json.RawMessage) (any, error) {
 			return nil, err
 		}
 		return a.remoteMove(ctx, p)
+	case remote.MethodRename:
+		p, err := remote.Params[remote.RenameParams](params)
+		if err != nil {
+			return nil, err
+		}
+		return a.remoteRename(ctx, p)
+	case remote.MethodTrash:
+		p, err := remote.Params[remote.IDParams](params)
+		if err != nil {
+			return nil, err
+		}
+		return a.remoteTrash(ctx, p.ID)
+	case remote.MethodLibraryOpen:
+		p, err := remote.Params[remote.LibraryParams](params)
+		if err != nil {
+			return nil, err
+		}
+		return a.remoteLibraryOpen(ctx, p)
 	case remote.MethodSites:
 		p, err := remote.Params[remote.SitesParams](params)
 		if err != nil {
 			return nil, err
 		}
 		return remoteSites(p), nil
-	case remote.MethodSubscriptions, remote.MethodSubscribe, remote.MethodSubscriptionCheck:
+	case remote.MethodSubscriptions, remote.MethodSubscribe, remote.MethodSubscriptionCheck, remote.MethodSubscriptionPause, remote.MethodUnsubscribe:
 		return a.remoteSubscribeHandle(ctx, method, params)
 	case remote.MethodShow:
 		p, err := remote.Params[remote.ShowParams](params)

@@ -133,6 +133,47 @@ func (f *fakeApp) handle(method string, params json.RawMessage) (any, error) {
 			return nil, remote.Errorf(remote.CodeNotFound, "no film %s", p.ID)
 		}
 		return remote.Moved{ID: "f1", Library: "/Movies/English.kando", Name: "English"}, nil
+	case remote.MethodRename:
+		p, err := remote.Params[remote.RenameParams](params)
+		if err != nil {
+			return nil, err
+		}
+		if p.ID != "f1" {
+			return nil, remote.Errorf(remote.CodeNotFound, "no film %s", p.ID)
+		}
+		film := sampleFilms[0]
+		if p.Title != "" {
+			film.Title = p.Title
+		}
+		return film, nil
+	case remote.MethodTrash:
+		p, err := remote.Params[remote.IDParams](params)
+		if err != nil {
+			return nil, err
+		}
+		if p.ID != "f1" {
+			return nil, remote.Errorf(remote.CodeInvalid, "film %s is still being processed", p.ID)
+		}
+		return remote.Trashed{ID: "f1", Title: "Rivers of Light", Trashed: true}, nil
+	case remote.MethodLibraryOpen:
+		p, err := remote.Params[remote.LibraryParams](params)
+		if err != nil {
+			return nil, err
+		}
+		if p.Library != "English" {
+			return nil, remote.Errorf(remote.CodeNotReady, "library %q is locked", p.Library)
+		}
+		return remote.Library{Path: "/Movies/English.kando", Name: "English", Open: true, Films: 4}, nil
+	case remote.MethodSubscriptionPause:
+		p, err := remote.Params[remote.SubscriptionPauseParams](params)
+		if err != nil {
+			return nil, err
+		}
+		sub := sampleSubscription
+		sub.Paused = p.Paused
+		return sub, nil
+	case remote.MethodUnsubscribe:
+		return sampleSubscription, nil
 	case remote.MethodSites:
 		return []remote.Site{{Name: "Vimeo", Domain: "vimeo.com"}}, nil
 	case remote.MethodSubscriptions:
@@ -308,6 +349,11 @@ func TestListTools(t *testing.T) {
 		"kando_translate_film":     {openWorld: true},
 		"kando_remove_job":         {destructive: true, idempotent: true},
 		"kando_move_film":          {},
+		"kando_rename_film":        {idempotent: true},
+		"kando_trash_film":         {destructive: true},
+		"kando_open_library":       {idempotent: true},
+		"kando_pause_subscription": {idempotent: true},
+		"kando_unsubscribe":        {destructive: true},
 		"kando_search_sites":       {readOnly: true, idempotent: true},
 		"kando_open":               {idempotent: true},
 		"kando_list_subscriptions": {readOnly: true, idempotent: true},
@@ -508,6 +554,36 @@ func TestChangingTools(t *testing.T) {
 	}
 	if res := call(t, cs, "kando_move_film", map[string]any{"id": "f7", "to": "English"}); !res.IsError || !strings.Contains(text(t, res), "no film f7") {
 		t.Errorf("move of an unknown film = %v %q", res.IsError, text(t, res))
+	}
+
+	renamed := structured[remote.Film](t, call(t, cs, "kando_rename_film", map[string]any{"id": "f1", "title": "Rivers"}))
+	if renamed.ID != "f1" || renamed.Title != "Rivers" {
+		t.Errorf("renamed = %+v", renamed)
+	}
+	if got := string(f.lastParams(remote.MethodRename)); got != `{"id":"f1","title":"Rivers"}` {
+		t.Errorf("rename params = %s", got)
+	}
+	if res := call(t, cs, "kando_rename_film", map[string]any{"id": "f1"}); res.IsError {
+		t.Errorf("rename without a title = %q", text(t, res))
+	}
+	if got := string(f.lastParams(remote.MethodRename)); got != `{"id":"f1","title":""}` {
+		t.Errorf("rename params without a title = %s", got)
+	}
+
+	gone := structured[remote.Trashed](t, call(t, cs, "kando_trash_film", map[string]any{"id": "f1"}))
+	if gone.ID != "f1" || !gone.Trashed {
+		t.Errorf("trashed = %+v", gone)
+	}
+	if res := call(t, cs, "kando_trash_film", map[string]any{"id": "f2"}); !res.IsError || !strings.Contains(text(t, res), "still being processed") {
+		t.Errorf("trash of a film in the queue = %v %q", res.IsError, text(t, res))
+	}
+
+	lib := structured[remote.Library](t, call(t, cs, "kando_open_library", map[string]any{"library": "English"}))
+	if lib.Name != "English" || !lib.Open || lib.Films != 4 {
+		t.Errorf("opened = %+v", lib)
+	}
+	if res := call(t, cs, "kando_open_library", map[string]any{"library": "Secret"}); !res.IsError || !strings.Contains(text(t, res), "locked") {
+		t.Errorf("open of a locked library = %v %q", res.IsError, text(t, res))
 	}
 
 	res = call(t, cs, "kando_open", map[string]any{"id": "f1"})
@@ -847,5 +923,19 @@ func TestSubscriptionTools(t *testing.T) {
 	}
 	if res := call(t, cs, "kando_check_subscription", map[string]any{"id": "s9"}); !res.IsError || !strings.Contains(text(t, res), "no subscription") {
 		t.Errorf("unknown subscription = %+v", res)
+	}
+	paused := structured[remote.Subscription](t, call(t, cs, "kando_pause_subscription", map[string]any{"id": "s1", "paused": true}))
+	if !paused.Paused {
+		t.Errorf("paused = %+v", paused)
+	}
+	if params := string(f.lastParams(remote.MethodSubscriptionPause)); params != `{"id":"s1","paused":true}` {
+		t.Errorf("pause params = %s", params)
+	}
+	gone := structured[remote.Subscription](t, call(t, cs, "kando_unsubscribe", map[string]any{"id": "s1"}))
+	if gone.ID != "s1" {
+		t.Errorf("unsubscribed = %+v", gone)
+	}
+	if params := string(f.lastParams(remote.MethodUnsubscribe)); params != `{"id":"s1"}` {
+		t.Errorf("unsubscribe params = %s", params)
 	}
 }

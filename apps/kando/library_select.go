@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"kando/apps/kando/film/subtitle"
 	"kando/apps/kando/films"
 	"kando/apps/kando/locales"
+	"kando/apps/kando/remote"
 	"kando/apps/kando/settings"
 	"kando/apps/kando/sidebar"
 	"kando/packages/core"
@@ -116,6 +118,47 @@ func (a *app) TrashFilms(items ...films.Film) {
 			a.librarySay(len(items), len(gone), reason, "", m.LibraryRemovedMany, m.LibraryTrashedSome)
 		}
 	})
+}
+
+// remoteTrash moves the files of film id of the open library to the Trash and takes it off the library, as 从资料库移除 does (TrashFilms), and answers once the system took them. A film still running or waiting in the queue is refused, as stopping it is 取消's, and so is one being moved to another library or a storage location; one whose files the system would not take stays, and says why.
+func (a *app) remoteTrash(ctx context.Context, id string) (remote.Trashed, error) {
+	type ended struct {
+		gone, trashed bool
+		reason        string
+	}
+	end := make(chan ended, 1)
+	film, err := remote.OnUI(ctx, a.update, func() (remote.Film, error) {
+		item, err := a.remoteFind(id)
+		if err != nil {
+			return remote.Film{}, err
+		}
+		if job, ok := a.library.Find(item.JobID); item.JobID != "" && ok && (job.ID == a.queue.active || job.Stage == core.StageQueued) {
+			return remote.Film{}, remote.Errorf(remote.CodeInvalid, "film %s is still running or waiting in the queue; cancel it first, or wait until it ends", id)
+		}
+		if a.libraryMoveBusy(item) {
+			return remote.Film{}, remote.Errorf(remote.CodeInvalid, "film %s is being moved; wait until the move ends", id)
+		}
+		film := a.remoteFilmOf(item)
+		root := a.snap().LibraryDir
+		a.libraryTrashIn(root, []films.Film{item}, remoteMessages(), func(gone []films.Film, trashed bool, reason string) {
+			a.libraryForget(root, gone)
+			a.Changed()
+			end <- ended{gone: len(gone) > 0, trashed: trashed, reason: reason}
+		})
+		return film, nil
+	})
+	if err != nil {
+		return remote.Trashed{}, err
+	}
+	select {
+	case e := <-end:
+		if !e.gone {
+			return remote.Trashed{}, remote.Errorf(remote.CodeFailed, "%s", e.reason)
+		}
+		return remote.Trashed{ID: film.ID, Title: film.Title, Trashed: e.trashed}, nil
+	case <-ctx.Done():
+		return remote.Trashed{}, remote.Errorf(remote.CodeFailed, "Kando is still moving the film to the Trash; its window shows when it is done")
+	}
 }
 
 // libraryTrashIn moves the files of items, films of the library at root, to the Trash, one unit after another (films.Units), as TrashFilms does, and once the last was tried calls done, on the engine's goroutine, with the films whose files went, or that had none to go, for libraryForget to take off the shelf; whether any file went; and why the first film that stayed did, in the language of m. It neither takes them off the shelf nor says anything.
