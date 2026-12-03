@@ -11696,7 +11696,7 @@ func (msgs Messages) FilmLines() string { return msgs.text(textFilmLines) }
 // FilmStorageFailed says "Couldn't read it from your storage. Try again in a moment."
 // in the language the app shows under cx.
 //
-// Shown on a film's page when its lines could not be read from the user's storage, away from the computer.
+// Shown on a film's page when its lines could not be read from the user's storage, away from the computer; and as a toast when a done job's Open finds its film not yet in the storage.
 func FilmStorageFailed(cx *core.Scope) string { return For(cx).FilmStorageFailed() }
 
 // FilmStorageFailed is the package's FilmStorageFailed in the language of msgs.
