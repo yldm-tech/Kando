@@ -27,6 +27,8 @@ type memBucket struct {
 	files   []string
 	resumed []string
 	fail    map[string]bool
+	// hold, when set, is called with the file's name as each PutFile begins, which it may hold up until the test lets it go on.
+	hold func(name string)
 }
 
 func (m *memBucket) Get(_ context.Context, key string) ([]byte, error) {
@@ -84,7 +86,11 @@ func (m *memBucket) PutFile(_ context.Context, key, path, _ string, resume cloud
 	m.mu.Lock()
 	m.files = append(m.files, key)
 	failing := m.fail[filepath.Base(path)]
+	hold := m.hold
 	m.mu.Unlock()
+	if hold != nil {
+		hold(filepath.Base(path))
+	}
 	if failing {
 		if err := save(cloud.Resume{UploadID: "u1", PartSize: 1, Size: int64(len(body)), Parts: []cloud.UploadedPart{{N: 1, ETag: "e1"}}}); err != nil {
 			return err

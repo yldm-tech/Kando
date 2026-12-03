@@ -177,3 +177,43 @@ func TestAwayFromTheComputerADoneJobOpensItsFilmFromTheStorage(t *testing.T) {
 		t.Fatal("a job whose film is not in the storage opened a page, or keeps its Open busy")
 	}
 }
+
+// A film removed on the computer, as `kando remove` takes its done job off the queue, leaves the Library: on the computer's network, as the computer tells only that the job is gone, the phone lists its films again; away from it, once the computer lists its films in the storage without it.
+func TestAFilmRemovedOnTheComputerLeavesTheLibrary(t *testing.T) {
+	d := newDesktop(t)
+	d.AddFilm(synctest.Film{Library: "lib", Cues: talkCues, Film: sync.Film{ID: "f2", Title: "Evening Notes", Source: "youtube", DurationMS: 10_000, Updated: now()}})
+	talk := moved(d, "job1", "https://youtu.be/dQw4w9WgXcQ", sync.JobDone, 3, 0)
+	talk.Film = "f1"
+	d.SetJob(talk)
+	notes := moved(d, "job2", "https://youtu.be/later000001", sync.JobDone, 3, 0)
+	notes.Film = "f2"
+	d.SetJob(notes)
+	bucket := synctest.NewBucket(t, now)
+	d.StartRelay(t, bucket, now, relayTurn)
+	d.ShareFilms(true)
+	dir := t.TempDir()
+	p := startPhone(t, dir, pairedWith(t, d, dir))
+	id := store.DesktopID(d.Fingerprint)
+	folder := sync.RelayPrefix(d.Fingerprint)
+	p.app.WaitUntil(wait, func() bool { return d.RelayJoins() == 1 && len(bucket.Keys(folder+"outbox/")) > 0 })
+	p.waitRelayJoined(id)
+	p.app.WaitFor(talkRow(id), wait)
+	p.app.WaitFor(filmRow(id, "f2"), wait)
+
+	d.RemoveFilm("f1")
+	p.app.WaitForGone(talkRow(id), wait)
+	if !p.app.Exists(filmRow(id, "f2")) {
+		t.Fatalf("the film left on the computer is gone too: %q", p.app.Texts())
+	}
+
+	d.ShareFilms(true)
+	d.SetOff(true)
+	p.waitRelayed(id)
+	p.app.WaitFor(filmRow(id, "f2"), wait)
+	if p.app.Exists(talkRow(id)) {
+		t.Fatal("away from the computer, the storage brought back the film removed")
+	}
+	d.RemoveFilm("f2")
+	d.ShareFilms(true)
+	p.app.WaitForGone(filmRow(id, "f2"), reconnect)
+}
