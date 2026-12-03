@@ -383,3 +383,25 @@ func Position(film string, at time.Duration, now time.Time) sync.Record {
 	}
 	return sync.Record{Kind: sync.KindPosition, ID: film, Film: film, Fields: map[string]sync.Field{sync.FieldPositionMS: {Value: v, Stamp: sync.Stamp{At: now}}}}
 }
+
+// Furthest is the change of how far film was watched to at, at now: the furthest point it played to on the phone, played on to from no further than how far it was watched on any device (sync.FieldFurthestMS). The computer keeps the further of it and its own.
+func Furthest(film string, at time.Duration, now time.Time) sync.Record {
+	return sync.Record{Kind: sync.KindPosition, ID: film, Film: film, Fields: map[string]sync.Field{sync.FieldFurthestMS: {Value: sync.Value(at.Milliseconds()), Stamp: sync.Stamp{At: now}}}}
+}
+
+// FurthestOf is how far film was watched on any device as the phone knows it, the computer's with the phone's change laid over it (View), 0 for not at all.
+func FurthestOf(l Library, film string) time.Duration {
+	r, ok := View(l, sync.KindPosition, film)
+	if !ok {
+		return 0
+	}
+	f, ok := r.Fields[sync.FieldFurthestMS]
+	if !ok || sync.IsNull(f.Value) {
+		return 0
+	}
+	var ms float64
+	if json.Unmarshal(f.Value, &ms) != nil || ms <= 0 {
+		return 0
+	}
+	return time.Duration(ms * float64(time.Millisecond))
+}
