@@ -115,6 +115,17 @@ func TestScreenshotsPlayerFullScreenWide(t *testing.T) {
 	shot(p, "player-fullscreen-small-16x9")
 }
 
+// An iPhone XR on its side, 896 by 414, 44 at its sides and 21 under in its safe area for the home indicator, in full screen with the controls showing: the bilingual line held over the capsule, its original whole.
+func TestScreenshotsPlayerFullScreenXR(t *testing.T) {
+	shot := screenshots(t)
+	p := playerScene(t, "talk.mp4", core.Size{Width: 1280, Height: 720}, nsgotest.Size(896, 414), nsgotest.Environment(core.Environment{Locale: lang, SafeArea: core.Edges{Left: 44, Right: 44, Bottom: 21}}))
+	p.app.WaitFor("id:player-transport", wait)
+	if p.texts("id:player-subtitles") == "" {
+		t.Fatal("no line shows over the picture")
+	}
+	shot(p, "player-fullscreen-xr-controls")
+}
+
 // A film streamed from its computer, minimized: the mini player shows the poster its computer gives, as the film's page does.
 func TestScreenshotsPlayerMiniStreamed(t *testing.T) {
 	shot := screenshots(t)
