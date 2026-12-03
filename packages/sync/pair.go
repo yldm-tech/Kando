@@ -48,23 +48,43 @@ const (
 	PairHost   = "pair"
 )
 
-// String is the URL, its query in the order of the protocol: a, c, fp, n, h, r, k.
+// String is the URL, its query in the order of the protocol: a, c, fp, n, h, r, k. Each value is escaped by queryValue, which leaves the characters a query may hold as they are, so the QR code of a URL carrying a relay's link stays small.
 func (p PairURL) String() string {
 	addrs := make([]string, len(p.Addrs))
 	for i, a := range p.Addrs {
 		addrs[i] = a.String()
 	}
-	query := "a=" + url.QueryEscape(strings.Join(addrs, ",")) +
-		"&c=" + url.QueryEscape(p.Code) +
+	query := "a=" + queryValue(strings.Join(addrs, ",")) +
+		"&c=" + queryValue(p.Code) +
 		"&fp=" + base64.RawURLEncoding.EncodeToString(p.Fingerprint) +
-		"&n=" + url.QueryEscape(p.Name)
+		"&n=" + queryValue(p.Name)
 	if p.Host != "" {
-		query += "&h=" + url.QueryEscape(p.Host)
+		query += "&h=" + queryValue(p.Host)
 	}
 	if p.Relay != nil {
-		query += "&r=" + url.QueryEscape(p.Relay.Box) + "&k=" + base64.RawURLEncoding.EncodeToString(p.Relay.Key)
+		query += "&r=" + queryValue(p.Relay.Box) + "&k=" + base64.RawURLEncoding.EncodeToString(p.Relay.Key)
 	}
 	return PairScheme + "://" + PairHost + "?" + query
+}
+
+// queryValue escapes s as a value of the pairing URL's query, which url.ParseQuery reads back to s: a space becomes "+", and every byte but the letters, digits and the characters RFC 3986 lets a query hold that do not end or change a value there becomes %XX. url.QueryEscape escapes those as well (: / = ? and the like), which takes a relay's presigned link, full of them, to three times their length in the QR code; ParsePairURL, as every phone already has it, reads a value either way.
+func queryValue(s string) string {
+	const hex = "0123456789ABCDEF"
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == ' ':
+			b.WriteByte('+')
+		case 'a' <= c && c <= 'z', 'A' <= c && c <= 'Z', '0' <= c && c <= '9', strings.IndexByte("-._~!$'()*,:@/?=", c) >= 0:
+			b.WriteByte(c)
+		default:
+			b.WriteByte('%')
+			b.WriteByte(hex[c>>4])
+			b.WriteByte(hex[c&15])
+		}
+	}
+	return b.String()
 }
 
 // ErrNotPairURL is ParsePairURL's error for text that is not a kando://pair URL.

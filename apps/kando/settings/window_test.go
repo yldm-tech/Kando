@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"kando/apps/kando/live"
 	"kando/apps/kando/locales"
 	"kando/apps/kando/locales/testlocale"
+	"kando/apps/kando/phonesync"
 	"kando/apps/kando/theme"
 	kcore "kando/packages/core"
 	"kando/packages/media"
@@ -1125,6 +1127,14 @@ func TestPhonePageSaysWhereTheCodeStands(t *testing.T) {
 	})
 	if got := app.Find("id:settings-phone-code").Text; got != "482 913" || !app.Exists("id:settings-phone-qr") || app.Find("id:settings-phone-fingerprint").Text != "MZXW 6YTB OJUW U3DP" {
 		t.Fatalf("code %q, texts %q", got, app.Texts())
+	}
+	// The code sits in a white tile of the same side whatever its URL, its modules whole pixels on a 2x screen; a plain code of 49 modules and one with the relay's link of 93 take the same place.
+	for _, modules := range []int{49, 93} {
+		change(app, a, func() { a.phone.QR, a.phone.QRModules = []byte("png"), modules })
+		tile, qr := app.Find("id:settings-phone-qr-tile").Frame.Size, app.Find("id:settings-phone-qr").Frame.Size
+		if tile.Width != phonesync.QRSide || tile.Height != phonesync.QRSide || qr.Width < tile.Width*0.85 || math.Abs(float64(qr.Width)-float64(modules)*phonesync.QRPoints(modules)) > 1 {
+			t.Errorf("%d modules: a tile of %v, the code %v", modules, tile, qr)
+		}
 	}
 	for _, c := range []struct {
 		state func(*PhoneSync)

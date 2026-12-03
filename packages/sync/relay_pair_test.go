@@ -3,8 +3,10 @@ package sync
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/netip"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +39,25 @@ func TestPairURLCarriesTheRelaysMailbox(t *testing.T) {
 		if _, err := ParsePairURL(bad); !errors.Is(err, ErrNotPairURL) {
 			t.Errorf("%s: read with error %v", name, err)
 		}
+	}
+}
+
+// A relay's presigned link goes into the pairing URL with its : / = ? as they are, which a phone of before reads as it read the link escaped by url.QueryEscape (ParsePairURL is the phone's), and the URL is shorter for it, so its QR code has fewer modules.
+func TestPairURLKeepsTheRelaysLinkShort(t *testing.T) {
+	box := "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/kando-films/kando-relay/5c1e0a77d2b3f4e1/pair/9f2b6c0d4e8a1b3c5d7e9f0a2b4c6d8e/box?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0123456789abcdef0123456789abcdef%2F20261125%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261125T094100Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=71e19abd75a8a05c71e9c630d2dc14b70100453847a8f2b1d313fe2956e1ed43"
+	key := bytes.Repeat([]byte{7}, RelayKeySize)
+	p := PairURL{Addrs: []netip.AddrPort{netip.MustParseAddrPort("192.168.1.20:52817")}, Code: "123456", Fingerprint: Fingerprint([]byte("c")), Name: "Evan's MacBook Pro", Host: "Evans-MacBook-Pro.local", Relay: &PairRelay{Box: box, Key: key}}
+	s := p.String()
+	// What String wrote before, every value through url.QueryEscape.
+	before := "kando://pair?a=" + url.QueryEscape("192.168.1.20:52817") + "&c=123456&fp=" + base64.RawURLEncoding.EncodeToString(p.Fingerprint) + "&n=" + url.QueryEscape(p.Name) + "&h=" + url.QueryEscape(p.Host) + "&r=" + url.QueryEscape(box) + "&k=" + base64.RawURLEncoding.EncodeToString(key)
+	for _, text := range []string{s, before} {
+		got, err := ParsePairURL(text)
+		if err != nil || got.Relay == nil || got.Relay.Box != box || !bytes.Equal(got.Relay.Key, key) || got.Name != p.Name || got.Host != p.Host || got.Addrs[0] != p.Addrs[0] {
+			t.Fatalf("%s read back as %+v, %v", text, got, err)
+		}
+	}
+	if !strings.Contains(s, "&r=https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/kando-films/") || len(s) >= len(before)-30 {
+		t.Fatalf("pairing URL of %d bytes, %d before: %s", len(s), len(before), s)
 	}
 }
 

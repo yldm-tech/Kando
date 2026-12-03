@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	stdpng "image/png"
 	"io"
 	"net"
 	"net/http"
@@ -419,9 +420,25 @@ func TestPickAddrsKeepsTheLocalNetwork(t *testing.T) {
 }
 
 func TestQRCodeIsAPNG(t *testing.T) {
-	png, modules, err := QRCode("kando://pair?a=192.168.1.20%3A52817&c=123456&fp=" + strings.Repeat("A", 43) + "&n=Mac")
+	png, modules, err := QRCode("kando://pair?a=192.168.1.20:52817&c=123456&fp=" + strings.Repeat("A", 43) + "&n=Mac")
 	if err != nil || !bytes.HasPrefix(png, []byte("\x89PNG")) || modules < 29 {
 		t.Fatalf("QR code of %d bytes, %d modules, %v", len(png), modules, err)
+	}
+	img, err := stdpng.Decode(bytes.NewReader(png))
+	if want := modules * int(2*QRPoints(modules)); err != nil || img.Bounds().Dx() != want || img.Bounds().Dy() != want {
+		t.Fatalf("a picture of %v, want %d pixels a side, %v", img.Bounds(), want, err)
+	}
+}
+
+// The code takes QRSide on screen, the most half points a module that fit it, and grows past it only at QRMinPoints.
+func TestQRPointsFitTheSide(t *testing.T) {
+	for _, c := range []struct {
+		modules int
+		points  float64
+	}{{29, 6.5}, {53, 3.5}, {93, 2}, {101, 2}, {121, 2}} {
+		if got := QRPoints(c.modules); got != c.points {
+			t.Errorf("%d modules take %v points each, want %v", c.modules, got, c.points)
+		}
 	}
 }
 
