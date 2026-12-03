@@ -69,6 +69,42 @@ func TestMergeRecordTakesTheLaterChangeOfEachField(t *testing.T) {
 	}
 }
 
+// How far a film was watched only grows by a device's change: a later change that played less of it lowers nothing and clashes with nothing, a further one is taken, and the position beside it still takes the later change.
+func TestMergeRecordKeepsTheFurthestWatched(t *testing.T) {
+	have := Record{Kind: KindPosition, ID: "f1", Film: "f1", Fields: map[string]Field{
+		FieldPositionMS: field(425_000, at(1, "desk")),
+		FieldFurthestMS: field(425_000, at(1, "desk")),
+	}}
+	in := Record{Kind: KindPosition, ID: "f1", Fields: map[string]Field{
+		FieldPositionMS: field(60_000, at(5, "phone")),
+		FieldFurthestMS: field(60_000, at(5, "phone")),
+	}}
+	out, changed, clashes := MergeRecord(have, in)
+	if !changed || len(clashes) != 0 {
+		t.Fatalf("changed %t, clashes %+v", changed, clashes)
+	}
+	if got := string(out.Fields[FieldFurthestMS].Value); got != "425000" || out.Fields[FieldFurthestMS].Stamp != at(1, "desk") {
+		t.Errorf("furthest = %s %+v, want the desk's further one kept as it was", got, out.Fields[FieldFurthestMS].Stamp)
+	}
+	if got := string(out.Fields[FieldPositionMS].Value); got != "60000" {
+		t.Errorf("position = %s, want the phone's later one", got)
+	}
+	for _, v := range []any{nil, "far"} {
+		low := Record{Kind: KindPosition, ID: "f1", Fields: map[string]Field{FieldFurthestMS: field(v, at(9, "phone"))}}
+		if v == nil {
+			low.Fields[FieldFurthestMS] = Field{Value: Null, Stamp: at(9, "phone")}
+		}
+		if got, _, _ := MergeRecord(out, low); string(got.Fields[FieldFurthestMS].Value) != "425000" {
+			t.Errorf("furthest after %v = %s, want it kept", v, got.Fields[FieldFurthestMS].Value)
+		}
+	}
+	further := Record{Kind: KindPosition, ID: "f1", Fields: map[string]Field{FieldFurthestMS: field(500_000, at(0, "phone"))}}
+	got, changed, _ := MergeRecord(out, further)
+	if !changed || string(got.Fields[FieldFurthestMS].Value) != "500000" {
+		t.Errorf("furthest after a further one = %s, changed %t, want 500000 whatever its stamp", got.Fields[FieldFurthestMS].Value, changed)
+	}
+}
+
 // A phone whose clock runs behind the desktop's edits the desktop's latest value: its edit came after that value, so it wins, stamped just after it, rather than being dropped without a conflict.
 func TestMergeRecordKeepsAnEditOfTheLatestValueFromAPhoneBehindTheDesk(t *testing.T) {
 	desk := at(60, "desk")

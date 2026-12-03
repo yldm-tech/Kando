@@ -41,6 +41,8 @@ const (
 const (
 	// FieldPositionMS is where the film was left, in milliseconds from its start, as a number; null for a film to start from the beginning.
 	FieldPositionMS = "position_ms"
+	// FieldFurthestMS is how far the film has been watched, in milliseconds from its start, as a number: the furthest point it played to on any device, played on to from no further than the furthest point before, so a seek past it does not count. A device's change of it never lowers it (MergeRecord); the desktop lowers it, as marking the film unwatched does, by observing a lower value of its own.
+	FieldFurthestMS = "furthest_ms"
 )
 
 // The fields of a KindLine record: a saved line, whose ID is the line's own (study.Line.ID) and Film the film it was saved from. Its start, end, title and when it was saved do not change after it is saved.
@@ -315,7 +317,19 @@ func empty(v json.RawMessage) bool {
 	return false
 }
 
-// MergeRecord is have, the desktop's copy of a record (Kind "" for none yet), with in, a device's change of it, taken in field by field, the later change of each winning, and whether that changed have. A change made from the value have holds (its Base is have's stamp) is later than it, and is stamped so when the device's clock says otherwise. A tombstone on either side wins over every field. It returns, for each field where two changes made apart of a Conflictable field both had text and the one set aside was not the device's own earlier change, the field kept and the one set aside, for the caller to record as a Conflict.
+// furthestBelow reports whether v, a FieldFurthestMS value, is no further than have: null, a number no greater, or not a number.
+func furthestBelow(v, have json.RawMessage) bool {
+	var a, b float64
+	if IsNull(v) || json.Unmarshal(v, &a) != nil {
+		return true
+	}
+	if json.Unmarshal(have, &b) != nil {
+		return false
+	}
+	return a <= b
+}
+
+// MergeRecord is have, the desktop's copy of a record (Kind "" for none yet), with in, a device's change of it, taken in field by field, the later change of each winning (a position's FieldFurthestMS the further one), and whether that changed have. A change made from the value have holds (its Base is have's stamp) is later than it, and is stamped so when the device's clock says otherwise. A tombstone on either side wins over every field. It returns, for each field where two changes made apart of a Conflictable field both had text and the one set aside was not the device's own earlier change, the field kept and the one set aside, for the caller to record as a Conflict.
 func MergeRecord(have, in Record) (out Record, changed bool, clashes []Clash) {
 	if have.Kind == "" {
 		out = Record{Kind: in.Kind, ID: in.ID, Film: in.Film, Removed: cloneStamp(in.Removed)}
@@ -351,6 +365,17 @@ func MergeRecord(have, in Record) (out Record, changed bool, clashes []Clash) {
 		if !ok {
 			out.Fields[name] = Field{Value: f.Value, Stamp: f.Stamp}
 			changed = true
+			continue
+		}
+		if have.Kind == KindPosition && name == FieldFurthestMS && !IsNull(h.Value) {
+			// How far a film was watched only grows by a device's change: one that played less of it, or has not heard yet how far another device got, lowers nothing, and a further one is taken whatever the device's clock says, stamped after the value it passes so every device hears of it.
+			if furthestBelow(f.Value, h.Value) {
+				continue
+			}
+			if !f.Stamp.After(h.Stamp) {
+				f.Stamp.At = h.At.Add(time.Millisecond)
+			}
+			out.Fields[name], changed = Field{Value: f.Value, Stamp: f.Stamp}, true
 			continue
 		}
 		if SameValue(h.Value, f.Value) {
