@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"kando/apps/kando/films"
 	"kando/apps/kando/locales/testlocale"
 	"kando/apps/kando/phonesync"
 	"kando/apps/kando/settings"
@@ -727,6 +728,66 @@ func TestPhoneSyncRemovesAFailedJob(t *testing.T) {
 	}
 	if _, ok := a.library.Find("clip"); !ok {
 		t.Fatal("the waiting clip went with it")
+	}
+}
+
+// A link whose film plays its sound while its video downloads is one film on the phones: the video its download writes beside the sound before the job takes it in is not listed as a film of its own, and once the job reports itself complete, before the queue has counted it ran, the phones are told it is done, never that it is gone, so a phone that lists the films again as it hears the job finished lists the film made.
+func TestAPhoneListsALinkBeingMadeAsOneFilm(t *testing.T) {
+	a, tt, updates, dir, _ := phoneSyncApp(t)
+	phoneSyncOn(t, a, tt, updates)
+	c := phoneClient(t, a, "")
+	if _, err := phonePair(t, a, tt, updates, c, a.phone.offer.Code); err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(dir, "Me at the zoo [jNQXAC9IVRw]")
+	sound, video, subtitles := filepath.Join(folder, ".video.sound.m4a"), filepath.Join(folder, "video.mp4"), filepath.Join(folder, "video.bilingual.srt")
+	writeFiles(t, map[string]string{sound: "the sound"})
+	making := core.Job{ID: "zoo", Source: "https://www.youtube.com/watch?v=jNQXAC9IVRw", Title: "Me at the zoo", Language: "简体中文", LibraryDir: dir, Stage: core.StageTranscribing, SoundPath: sound}
+	apply(tt, a, func() {
+		a.queue.paused = true
+		a.library.Jobs = append(a.library.Jobs, making)
+		a.queue.active = "zoo"
+	})
+	t.Cleanup(func() { onEngine(a, func() { a.queue.active = "" }) })
+	lib := phoneLibraryID(dir)
+
+	// The video's download writes it beside the sound; the job has not taken it in yet.
+	writeFiles(t, map[string]string{video: "the video"})
+	listed, err := phoneCall(t, a, tt, updates, func(ctx context.Context) ([]psync.Film, error) { return c.Films(ctx, lib) })
+	// The ID a video no job holds is listed by.
+	alone := phoneFilmID(films.Film{VideoPath: video})
+	if err != nil || slices.ContainsFunc(listed, func(f psync.Film) bool { return f.ID == alone }) {
+		t.Fatalf("while the link is made, the library lists %+v, %v: its coming video is a film of its own", listed, err)
+	}
+	beingMade, err := phoneCall(t, a, tt, updates, func(ctx context.Context) ([]psync.Film, error) { return c.Making(ctx, lib) })
+	if err != nil || !slices.ContainsFunc(beingMade, func(f psync.Film) bool { return f.ID == "zoo" }) {
+		t.Fatalf("the films being made are %+v, %v", beingMade, err)
+	}
+	jobs, err := phoneCall(t, a, tt, updates, c.Jobs)
+	if err != nil || !slices.ContainsFunc(jobs.Jobs, func(j psync.Job) bool { return j.ID == "zoo" && j.State == psync.JobRunning }) {
+		t.Fatalf("jobs %+v, %v: the link is not running", jobs.Jobs, err)
+	}
+
+	// The job reports itself complete; its pipeline has not returned, so the queue has not counted it ran.
+	writeFiles(t, map[string]string{subtitles: "1\n00:00:01,000 --> 00:00:02,000\n我在动物园\nMe at the zoo\n"})
+	done := making
+	done.Stage, done.VideoPath, done.SoundPath, done.SubtitlePath = core.StageComplete, video, "", subtitles
+	apply(tt, a, func() { a.show(done) })
+	if a.queue.ran["zoo"] {
+		t.Fatal("the queue counted the job ran before its pipeline returned")
+	}
+	ev, err := phoneCall(t, a, tt, updates, func(ctx context.Context) (psync.Events, error) {
+		return c.Events(ctx, jobs.Epoch, jobs.Rev, time.Second)
+	})
+	if err != nil || slices.ContainsFunc(ev.Events, func(e psync.Event) bool { return e.ID == "zoo" && e.Kind == psync.EventJobGone }) ||
+		!slices.ContainsFunc(ev.Events, func(e psync.Event) bool {
+			return e.Kind == psync.EventJob && e.Job != nil && e.Job.ID == "zoo" && e.Job.State == psync.JobDone
+		}) {
+		t.Fatalf("events %+v, %v: the phones are not told the link is done", ev.Events, err)
+	}
+	listed, err = phoneCall(t, a, tt, updates, func(ctx context.Context) ([]psync.Film, error) { return c.Films(ctx, lib) })
+	if err != nil || !slices.ContainsFunc(listed, func(f psync.Film) bool { return f.ID == "zoo" }) || slices.ContainsFunc(listed, func(f psync.Film) bool { return f.ID == alone }) {
+		t.Fatalf("once the link is done, the library lists %+v, %v", listed, err)
 	}
 }
 
