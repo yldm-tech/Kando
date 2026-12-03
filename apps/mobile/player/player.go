@@ -206,6 +206,7 @@ func view(cx *core.Scope, l *Layer, key string) core.Node {
 			AudioSession:     core.AudioSessionPlayback,
 			ResizeMode:       core.Contain,
 			Style:            fill,
+			OnLoadStart:      p.reopen,
 			OnLoad: func(info core.VideoInfo) {
 				p.length.Set(info.Duration)
 				if info.Size.Width > 0 && info.Size.Height > 0 {

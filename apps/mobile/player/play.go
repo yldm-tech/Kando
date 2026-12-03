@@ -338,6 +338,13 @@ func (p *play) line(i int) cues.Cue {
 // speed is the speed playing.
 func (p *play) speed() float32 { return p.rate.Get() }
 
+// reopen is the video opening a source anew (OnLoadStart), as a streamed film's link changes when its computer goes out of reach and back: where it plays now is where the new source starts once loaded (open), and the start of the file the system's player reports before it loads neither moves the playhead nor is kept as the film's place (opening).
+func (p *play) reopen() {
+	if at := p.at.GetUntracked(); at > 0 && p.opening < 0 {
+		p.opening, p.openedAt = at, time.Time{}
+	}
+}
+
 // furthestSlack is how far past the furthest point watched the video may be as it plays on and still move that point, as its reports come apart: the computer's (lines.Slack).
 const furthestSlack = 500 * time.Millisecond
 
