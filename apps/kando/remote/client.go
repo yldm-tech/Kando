@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -45,6 +46,12 @@ func Dial(ctx context.Context, launch bool) (*Client, error) {
 	}
 	if !launch {
 		return nil, fmt.Errorf("%w (no socket at %s)", ErrNotRunning, path)
+	}
+	// The app would not listen in a folder that is not the user's alone (Listen), and only keeps its own folder so (ListenDefault), so a folder KANDO_SOCKET or XDG_RUNTIME_DIR names that fails the check is said at once: starting the app would only wait out Timeout, and with KANDO_SOCKET each such Dial starts another copy of it (launchCommand).
+	if kandoFolder() == "" {
+		if err := privateFolder(filepath.Dir(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%w: %w", ErrNotRunning, err)
+		}
 	}
 	if err := Launch(); err != nil {
 		return nil, fmt.Errorf("start Kando: %w", err)

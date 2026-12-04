@@ -141,6 +141,28 @@ func TestDialLaunchesTheApp(t *testing.T) {
 	c.Close()
 }
 
+// TestDialSaysWhyTheAppWouldNotListen points KANDO_SOCKET into a folder other users can write to, where the app refuses to listen (privateFolder): Dial says so at once, naming the folder, rather than starting the app and waiting out Timeout for a socket that never comes, and it starts no copy of the app, as each such Dial would start another.
+func TestDialSaysWhyTheAppWouldNotListen(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("folder modes are Unix's")
+	}
+	path := shortSocket(t)
+	dir := filepath.Dir(path)
+	if err := os.Chmod(dir, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("KANDO_SOCKET", path)
+	saved := Launch
+	t.Cleanup(func() { Launch = saved })
+	launched := false
+	Launch = func() error { launched = true; return nil }
+	start := time.Now()
+	_, err := Dial(context.Background(), true)
+	if err == nil || !strings.Contains(err.Error(), dir) || launched || time.Since(start) > time.Second {
+		t.Fatalf("Dial = %v after %v, launched %v; want the folder's fault at once and no launch", err, time.Since(start), launched)
+	}
+}
+
 func TestOnUIWaitsForTheAnswer(t *testing.T) {
 	post := func(fn func()) { go fn() }
 	v, err := OnUI(context.Background(), post, func() (int, error) { return 7, nil })
