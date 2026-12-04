@@ -288,3 +288,20 @@ func TestShowingACategoryLeavesTheFilmsItHidesOutOfTheSelection(t *testing.T) {
 		t.Fatalf("after showing 动漫 the selection is %v, File's rows act on %v; %s is hidden", a.Selection().Keys, selected, station)
 	}
 }
+
+// TestCategoryNamingClosesOnEscape opens the naming dialog from the sidebar's + and presses Escape with the keyboard in its field: the dialog closes, letting go of the window, and no category is made.
+func TestCategoryNamingClosesOnEscape(t *testing.T) {
+	a, tt, _, _ := categoryLibrary(t)
+	tt.Press("id:category-add")
+	refresh(tt, a)
+	if !a.CategoryNaming().Open || !tt.Find("id:category-name-field").Focused {
+		t.Fatal("the + did not open the naming dialog with the keyboard in its field")
+	}
+	typeFocused(t, tt, "动漫")
+	tt.Key("escape")
+	tt.Advance(time.Second)
+	refresh(tt, a)
+	if a.CategoryNaming().Open || a.modalOpen() || tt.Exists("id:category-name-field") {
+		t.Fatal("Escape left the naming dialog open")
+	}
+}
